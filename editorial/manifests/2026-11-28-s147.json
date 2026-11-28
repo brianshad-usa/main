@@ -1,0 +1,180 @@
+{
+  "post": "A backup system can send a \"success\" email every night for years and still fail the one time it matters. The email confirms the job ran. It does not confirm anyone can get the data back.\n\nYet a line reading \"Backups: OK\" on an owner's report tends to end the conversation.\n\nA better one-page technology report puts every item in one of three groups:\n\nVerified: someone tested it and can show the result.\nAssumed: probably true, never proven.\nUnknown: not clear yet, with a name and a date attached to finding out.\n\nIn our view, owners take the third group in stride. The surprise that hurts is something from the second group turning out false on a bad day.\n\nPro Link Systems verifies backups by restore testing rather than trusting job reports, because \"assumed\" is not a recovery plan.",
+  "headline": "The riskiest line on a board report is green",
+  "cta_label": "Learn more",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com",
+  "image_file": "2026-11-28-s147-card.png",
+  "image_file_jpg": "2026-11-28-s147-card.jpg",
+  "theme": "exec_strategy",
+  "idea_id": "S147",
+  "core_idea": "On a board's one-page technology risk summary, the honest unknown is not the dangerous line; the untested assumption reported as green is. Sorting every item into Verified, Assumed, and Unknown, and asking who verified each green, gives directors evidence instead of reassurance.",
+  "channels": {
+    "linkedin": "The riskiest line on a board technology report is a green status nobody has tested.\n\n\"Backups: healthy\" can mean only that the backup software reported success. That is a job report, not a restore. Until someone has recovered real data and timed it, the honest label is \"assumed,\" and a board deserves to know the difference.\n\nA one-page risk summary sorts every item into three columns:\n\nVerified: tested, with evidence and a date. A restore completed this quarter. Administrator accounts reviewed by name. Phishing-resistant sign-in enforced, not just purchased.\n\nAssumed: believed true, never proven. Ask \"how do we know?\" of each green line and expect this column to grow.\n\nUnknown: no reliable view yet. Each gets an owner, a date, and the protection in place meanwhile.\n\nAround them: the few risks that could halt operations, expose data, or let money move fraudulently; what changed since the last meeting; the decisions required.\n\nAn illustrative unknown: \"We do not yet know which AI tools staff use outside approved ones. IT will deliver an inventory before the next meeting. Until then, client data stays out of unapproved tools.\"\n\nOne more question sharpens the page: who verified it? A status confirmed only by the team whose work it grades belongs closer to Assumed.\n\nMy opinion: directors handle an admitted unknown well. What damages trust is learning, on the day it matters, that a green light was only ever an assumption.\n\nThe column that should worry a CEO is not Unknown. It is Assumed.",
+    "facebook": "A backup system can send a \"success\" email every night for years and still fail the one time it matters. The email confirms the job ran. It does not confirm anyone can get the data back.\n\nYet a line reading \"Backups: OK\" on an owner's report tends to end the conversation.\n\nA better one-page technology report puts every item in one of three groups:\n\nVerified: someone tested it and can show the result.\nAssumed: probably true, never proven.\nUnknown: not clear yet, with a name and a date attached to finding out.\n\nIn our view, owners take the third group in stride. The surprise that hurts is something from the second group turning out false on a bad day.\n\nPro Link Systems verifies backups by restore testing rather than trusting job reports, because \"assumed\" is not a recovery plan.",
+    "gbp": "For Los Angeles business owners who report to a board or ownership group: put your technology risk on one page, sorted into three columns.\n\nVerified means tested with evidence, such as a backup actually restored. Assumed means believed but unproven. Unknown means no clear view yet, with an owner and a date to close it.\n\nThe Assumed column is where surprises live.\n\nPro Link Systems has served LA businesses from Woodland Hills since 1999, and we verify backups by restore testing rather than trusting job reports. Our incident-response playbook is published publicly and free, with no form to fill out.",
+    "x": [
+      "A board tech report has a column nobody labels: Assumed. \"Backups: green\" can mean the job ran, not that anyone restored data. Sort every line into Verified, Assumed, Unknown. Directors can govern an unknown. The assumption is the risk."
+    ],
+    "instagram_caption": "A one-page technology risk report is only as honest as its labels.\n\nMost reports show green or red. The more useful question is how each status is known. Verified has evidence, a date, and a checker behind it. Assumed is a belief nobody has tested. Unknown is an admitted gap with an owner and a date.\n\nSort every line that way and the board conversation changes: fewer reassurances, better decisions.\n\nSave this for your next board prep.\n\n#BoardGovernance #CyberRisk #ExecutiveLeadership"
+  },
+  "carousel": {
+    "png": [
+      "2026-11-28-s147-01.png",
+      "2026-11-28-s147-02.png",
+      "2026-11-28-s147-03.png",
+      "2026-11-28-s147-04.png",
+      "2026-11-28-s147-05.png",
+      "2026-11-28-s147-06.png",
+      "2026-11-28-s147-07.png",
+      "2026-11-28-s147-08.png"
+    ],
+    "jpg": [
+      "2026-11-28-s147-01.jpg",
+      "2026-11-28-s147-02.jpg",
+      "2026-11-28-s147-03.jpg",
+      "2026-11-28-s147-04.jpg",
+      "2026-11-28-s147-05.jpg",
+      "2026-11-28-s147-06.jpg",
+      "2026-11-28-s147-07.jpg",
+      "2026-11-28-s147-08.jpg"
+    ]
+  },
+  "variety": {
+    "style": "bright_accent",
+    "format": "carousel",
+    "ground": "gold",
+    "layout": "left_block",
+    "register": "positive",
+    "channels": {
+      "linkedin": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "facebook": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "gbp": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "instagram": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "x": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 93,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 88,
+      "originality": 93,
+      "hook_strength": 94,
+      "educational_value": 95,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 89,
+      "platform_fit": 95,
+      "shareability": 93,
+      "saveability": 96,
+      "brand_authority": 94,
+      "trust": 97,
+      "strategic_value": 93
+    }
+  },
+  "claims_audit": [
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills (GBP)",
+    "FACT(F013): Pro Link Systems recovers from tested backups, verified by restore testing rather than assumed from job reports (Facebook, GBP)",
+    "FACT(F014): Pro Link Systems publishes its incident-response playbook publicly, free and ungated (GBP)",
+    "ANALYSIS: a backup job success report confirms the job ran, not that data can be recovered",
+    "ANALYSIS: sorting board risk items into Verified, Assumed, and Unknown separates evidence from belief",
+    "ANALYSIS: a status confirmed only by the team whose work it grades is weaker evidence than independent verification",
+    "ANALYSIS: a one-page summary needs business-critical risks, changes since last meeting, and decisions required",
+    "PREDICTION: asking 'how do we know?' of each green line will move items into the Assumed column (framed conditionally, no number, no client data implied)",
+    "ANALYSIS: the AI-tool inventory line and the column examples are illustrative hypotheticals, not real cases or clients",
+    "OPINION: directors handle an admitted unknown well; trust is damaged when a green status proves to have been an assumption (labeled as opinion in LinkedIn)",
+    "OPINION: owners take the Unknown group in stride; the harmful surprise comes from the Assumed group (labeled 'In our view' in Facebook)"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "Fails the final test: any MSP could have published this draft. 'One page, say what you don't know' is sound but common advice, and nothing ties it to what Pro Link actually does. The revision builds the piece on a distinction Pro Link practices itself: verified by restore test versus assumed from a job report (F013)."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The concept is warm but soft. 'We do not know yet' is the safe half of the idea. The sharper, counterintuitive half is that the dangerous line on a board report is the green status nobody tested, not the admitted unknown. The concept was replaced around a three-column system (Verified, Assumed, Unknown) rather than polished."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel has no visual system. Slides 3 to 5 are text lists with nothing a designer can turn into a recognizable ProLink graphic. The three-column Verified/Assumed/Unknown structure gives a repeatable editorial diagram across slides and one consistent visual idea."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The LinkedIn post runs at or above the 1,600-character ceiling and carries filler: 'This framework holds up', 'The upside is real'. Its closing claim that boards 'tend to ask sharper questions and fund the right work sooner' reads as fact but is opinion and is not flagged in the text. The revision is trimmed and labels its opinion explicitly."
+    },
+    {
+      "role": "CIO",
+      "finding": "'The state of core safeguards' invites exactly the unearned green checkmarks a board should distrust. The draft never tells the reader how to tell a tested control from a believed one, which is the practitioner's real problem. The revision makes evidence the organizing principle."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The illustrative interim protection ('guidance has already gone out') is a memo, not a control. Presented as reassurance, it models weak practice. The revised example pairs the unknown with a prohibition and an approved alternative, and stays labeled as illustrative. Facebook's 'secure sign-in' was also vague and has been cut in favor of the backup scenario."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "Shadow AI is used only as a convenient example. That is appropriate: the standards forbid manufacturing urgency around AI, and the piece is not about AI. Keeping it as the Unknown example is correct. No change beyond strengthening the interim control."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "Most 20–500 seat firms have an owner group rather than a formal board, and only the GBP post acknowledged this. 'Directors want clarity, not certainty' also told me something I already believe. The new insight, that green can mean 'assumed', is something I would forward to my CFO."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The Instagram hook 'Your board's technology update can fit on one page' is a statement of format, not a reason to swipe. The X post was a compressed summary, not a sharp observation. Both were rebuilt around the 'most dangerous line is green' turn."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The GBP post's CTA ('second opinion on your draft') is generic, and the package ignores two distinctive verified facts that fit this topic exactly: restore-tested backups (F013) and a public, ungated incident-response playbook (F014). The revision uses both, phrased within their rules, with no compliance positioning."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Several soft constructions needed fixing: 'They need not', 'The best part is', and 'That is what good IT reporting looks like' as a generic close. In the revised LinkedIn example, consecutive sentences risked starting with 'An'; that was reworded to obey the no-repeated-opener rule. No emoji, no exclamation marks, no banned phrases confirmed."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The draft makes empirical claims without evidence. 'In our analysis, this column is larger than most leadership teams expect' (LinkedIn), 'shows up on owner and board reports more often than it should' (Facebook), and 'Most board tech reports hide' (X) all imply observed client data that verified_facts.json does not contain. The revision recasts them as labeled prediction, conditional phrasing, or opinion. It also labels the Facebook claim about how owners react as opinion."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Visual Sophistication was the weakest dimension last round and is still the main gap. The carousel never shows the artifact the post is about: the one-page summary itself. The column examples also read as a text stack rather than a designed comparison. The revision adds a page-anatomy slide that can be drawn as a diagram of the page and frames the examples as a three-row table. It adds a consistent numbered footer so the series reads as one editorial system. Execution still depends on rendering, which this review cannot see."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "Originality was the other weak dimension. The three columns are useful, but a competent MSP could publish them, and 'Verified' never asks who did the verifying. A director's sharpest follow-up is whether the evidence was produced by the team whose work it grades. The revision adds that test to LinkedIn, the carousel, and the caption, which makes the frame more distinctive and more credible. It also trims Facebook back under its 900-character ceiling."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
