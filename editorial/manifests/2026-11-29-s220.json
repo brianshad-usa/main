@@ -1,0 +1,163 @@
+{
+  "post": "Picture the Friday before the holiday break. Your IT person has a long list of updates: laptops, the server, the firewall, the VPN everyone uses from home. There is time for about half of it.\n\nStart with whatever connects your office to the internet: the firewall, the VPN and any remote-access tools. Those are the doors facing the street. Anyone online can try them, and no employee has to make a mistake for a flaw there to be used against you.\n\nA laptop sits behind the door. The firewall is the door.\n\nIdeally, though, this shouldn't wait for Friday. These updates sometimes knock out remote access, so do them early in the week. Afterward, ask to see the new version on the device itself, not just a note saying it's done. Then switch off remote access nobody needs and agree on who keeps an eye on things until January.",
+  "headline": "Patch the edge first, then confirm it on the device itself",
+  "cta_label": "Review your edge",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/cybersecurity-services",
+  "image_file": "2026-11-29-s220-card.png",
+  "image_file_jpg": "2026-11-29-s220-card.jpg",
+  "theme": "network_edge",
+  "idea_id": "S220",
+  "core_idea": "Before the holiday break, patch the internet-facing devices first: firewalls, VPN gateways and remote-access portals. They can be attacked without anyone inside clicking anything. Then treat 'patched' as a claim until someone confirms the running version on the device itself. A patch also closes the door without removing anyone who already came through it.",
+  "channels": {
+    "linkedin": "Over the holidays, the office goes quiet. The firewall does not.\n\nMost year-end plans treat updates as one pile, worked in whatever order is convenient.\n\nThat order is backwards.\n\nFirewalls, VPN gateways and remote-access portals face the internet. Anyone can reach them at any hour, and many of their flaws can be exploited without an employee clicking anything. A laptop usually needs a user to make a mistake first. An edge device often needs only an attacker who arrives before the patch does.\n\nSo the question for a CEO or CFO is not \"are we patched?\" It is \"who checked the running version on each internet-facing device, and when?\" A ticket marked complete is a report, not proof. We hold backups to the same standard: one counts when a restore test succeeds, not when the job log says it ran.\n\nBefore the break:\n\n1. Inventory the edge, including the forgotten pieces: an old VPN appliance, a vendor's remote-support box. Past end of support, patches can't be counted on. Replace or unplug it.\n\n2. Check each device against CISA's Known Exploited Vulnerabilities catalog. Matches go first.\n\n3. Save the configuration, then patch early in the week. Edge updates can break remote access.\n\n4. Confirm the version on the device itself, then follow the vendor's guidance on compromise checks and credential resets. A patch closes the door. It does not remove anyone already inside.\n\n5. Switch off remote access nobody needs over the break, and name who watches the rest.\n\nThe internal backlog can wait until January if it has to. Your edge should not.",
+    "facebook": "Picture the Friday before the holiday break. Your IT person has a long list of updates: laptops, the server, the firewall, the VPN everyone uses from home. There is time for about half of it.\n\nStart with whatever connects your office to the internet: the firewall, the VPN and any remote-access tools. Those are the doors facing the street. Anyone online can try them, and no employee has to make a mistake for a flaw there to be used against you.\n\nA laptop sits behind the door. The firewall is the door.\n\nIdeally, though, this shouldn't wait for Friday. These updates sometimes knock out remote access, so do them early in the week. Afterward, ask to see the new version on the device itself, not just a note saying it's done. Then switch off remote access nobody needs and agree on who keeps an eye on things until January.",
+    "gbp": "For Los Angeles business owners closing for the holidays: if there is only time for some updates, patch the internet-facing equipment first. That means the firewall, the VPN and any remote-access tools. Anyone online can reach them, and a known flaw there can be exploited without an employee clicking anything. Patch early in the week, then confirm the new version on each device rather than trusting a status report. Switch off remote access nobody needs over the break. Pro Link Systems has served LA businesses from Woodland Hills since 1999, and our incident-response playbook is published free, with no form required.",
+    "x": [
+      "Holiday patching has an order. Firewall, VPN and remote-access portals first: anyone online can reach them, and no employee has to click anything. Then check the version on the device, not the ticket. A patch closes the door. It doesn't remove anyone already inside."
+    ],
+    "instagram_caption": "Year-end IT lists tend to treat every update the same. They shouldn't. Before the office closes for the holidays, patch whatever faces the internet first: the firewall, the VPN and any remote-access tools. Those devices can be reached directly, at any hour, and many of their flaws need no mistake from anyone on your team. Check each device against CISA's Known Exploited Vulnerabilities catalog, save the configuration, and patch early in the week. Then confirm the version on the device itself, because a completed ticket is a report, not proof. A patch also closes the door without removing anyone already inside, so follow the vendor's guidance on compromise checks. Save this for your pre-break checklist. #CyberResilience #ITLeadership #LosAngelesBusiness"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "split",
+    "format": "single_image",
+    "ground": "split",
+    "layout": "split",
+    "register": "seasonal",
+    "channels": {
+      "linkedin": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "facebook": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "gbp": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "instagram": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "x": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 91,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 94,
+      "originality": 89,
+      "hook_strength": 91,
+      "educational_value": 95,
+      "technical_accuracy": 95,
+      "executive_value": 94,
+      "writing_quality": 94,
+      "visual_sophistication": 87,
+      "platform_fit": 94,
+      "shareability": 89,
+      "saveability": 96,
+      "brand_authority": 93,
+      "trust": 97,
+      "strategic_value": 92
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: internet-facing devices (firewalls, VPN gateways, remote-access portals) are reachable by anyone online at any hour",
+    "ANALYSIS: many edge-device flaws can be exploited without an employee clicking anything, while endpoint flaws usually require user action",
+    "ANALYSIS: edge device updates can disrupt remote access, so saving the configuration and patching early in the week leaves room to recover",
+    "ANALYSIS: devices past end of support cannot be counted on to receive patches",
+    "ANALYSIS: a ticket or console status does not by itself confirm the version running on a device",
+    "ANALYSIS: patching closes a vulnerability but does not remove access an attacker gained before the patch",
+    "OPINION: prioritize edge-first patching before the holiday break; the internal backlog can wait until January if it must",
+    "OPINION: disable unneeded remote access during the closure and assign monitoring",
+    "FACT: CISA maintains a public Known Exploited Vulnerabilities catalog",
+    "FACT(F013): Pro Link Systems verifies backups by restore testing rather than relying on job reports",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "FACT(F014): Pro Link Systems publishes its incident-response playbook publicly, free and ungated"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft fails the final test. Edge-first patching before a holiday is advice any MSP could publish. The GBP close leans on F001 24/7 availability, which every competitor also claims. The revision adds two angles most holiday posts skip: a patch does not evict an intruder already inside, and remote access nobody needs should be switched off for the break. It also swaps F001 for F014, the free, ungated incident-response playbook, which is distinctive to Pro Link."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The concept is a 2016-era subject ('install your updates') rescued only by its prioritization angle. It needed a second, non-obvious turn to justify a cycle. 'Patching closes the door; it does not remove whoever came through it' is that turn and now carries the back half of every channel."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Slide 5 packs three steps into one body paragraph, which is the 'paragraphs of tiny text' failure. The revision splits the steps across three slides with numbered kickers. That gives the carousel a visible system: a door/rooms spatial metaphor on slides 3-4, then a stepped sequence. Slide copy is also tightened so each slide holds one idea."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'An edge-device flaw needs only an attacker who finds it first' overgeneralizes. Some edge vulnerabilities require authentication. The revision says 'many' and 'often'. 'Laptops can wait a week' on X contradicted the LinkedIn 'January' framing and was careless advice, so it was removed."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft says to patch on the last afternoon but never warns that edge firmware updates can break VPN and remote access. An outage then lands when nobody is around to fix it. The revision adds 'patch early in the week'. It also covers end-of-support appliances, which receive no patch at all and must be replaced or disconnected."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The biggest substantive gap: for internet-facing flaws that were exploited before disclosure, patching does not remove existing access. Persistence, stolen sessions and harvested credentials survive the update. The revision adds a step to follow vendor guidance on compromise checks and credential resets. It also adds attack-surface reduction: disable unused remote access during the closure."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "No AI angle, and none should be forced. The standards forbid manufacturing urgency through AI, and nothing in the brief supports a claim about AI-accelerated exploit development. The finding is that the omission is correct and should stay that way."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The LinkedIn question 'is everything facing the internet patched, and who confirmed it?' is the most useful line in the package and should stay. 'In my view' reads oddly from a company voice and was replaced with 'our recommendation', which labels it as opinion. Executives also need a decision they can make themselves: turning off unneeded remote access is one."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The Instagram hook 'Short on time before the holidays? Patch in this order.' is a generic utility opener. It also reads close to a withheld payoff. The revision leads with the counterintuitive mechanism: your firewall can be attacked without anyone clicking anything. #Cybersecurity was replaced with the more specific #CyberResilience."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "GBP is the only channel with a Pro Link mention, and it used the most commodity fact available. The revision uses F012 for local credibility and F014, the public playbook, as the trust signal. It stays clear of compliance and makes no claims outside verified facts."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Both LinkedIn and Instagram end with consecutive sentences starting with 'The' ('The internal backlog... The edge...'), which the standards prohibit. 'Which half?' in Facebook was rhetorical-question padding and was removed. The GBP draft was close to the 700-character ceiling and has been tightened."
+    },
+    {
+      "role": "Chief Marketing Officer / Brand Director (merged: originality and the 'any MSP' test)",
+      "finding": "Edge-first holiday patching is common advice, and the draft fails the any-MSP test: nothing in it is distinctly Pro Link. The strongest unique line, 'who confirmed it', was raised and then dropped. Revision: make verification the spine. 'Patched' stays a claim until someone checks the running version on the device itself. Tie this to Pro Link's verified practice of trusting restore tests over backup job logs (F013), so the brand's operating discipline becomes the argument and not a sign-off."
+    },
+    {
+      "role": "Senior Technology Editor / Cybersecurity Expert",
+      "finding": "Two accuracy and practice gaps. First, 'anything past end of support gets no patch' overstates the case: vendors occasionally ship emergency fixes for end-of-life gear. The defensible claim is that patches cannot be counted on. Second, the steps skip saving the device configuration before an edge update, which is the practical rollback when an update breaks remote access. That is the exact risk the draft cites for patching early in the week."
+    },
+    {
+      "role": "Copy Editor / Social Growth Strategist",
+      "finding": "Length and CTA discipline are off. LinkedIn ran close to the 1,600-character ceiling and would exceed it once the verification angle was added. Facebook sat at roughly 900 characters. The GBP post carried two calls to action (the playbook mention plus 'we're glad to talk it through') on top of the Learn More button. Revision: tighten LinkedIn and Facebook, and cut GBP to a single pointer."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
