@@ -673,7 +673,8 @@ that I would like to host on our site similarly". Every app follows this one pat
 - **App #2, Google Workspace Security Assessment (2026-11-30; spec section "Google Workspace Security
   Assessment" of the agent's `docs/website-integration.md`).** Same rules, price, checkout, webhook,
   hand-off and `terms_version` 2026-11 as Microsoft 365 (the order page's authorization text is the
-  approved wording with only the product name changed). Differences: product id `gws-security-assessment`
+  approved wording with only the product name changed; Brian approved it 2026-11-30, together with the
+  hub links and pushing a preview). Differences: product id `gws-security-assessment`
   but pages at `/google-workspace-security-assessment` (+ `/order`, `/thank-you`; NO access-granted
   page: Google has no redirect for this step); order ids `GWS-YYMMDD-XXXX`; `access_method`
   `google_dwd`; a REQUIRED `google_admin_email` (label "Your Google Workspace super admin's email",
@@ -687,8 +688,9 @@ that I would like to host on our site similarly". Every app follows this one pat
   never guessed. Sample report: the agent's `docs/examples/website-gws/` (regenerated 2026-11-24:
   39 issues, 2 critical / 8 high / 15 medium / 14 low; older copies said 40 and 9 high -- never use
   them) -> `assets/apps/google-workspace-security-assessment/` + `downloads/prolink-google-workspace-
-  security-assessment-sample-report.pdf`. It shares the Microsoft 365 Bookings link (meeting type
-  named for Microsoft 365 until Brian renames it). Google Ads purchase conversion: none yet, so the
+  security-assessment-sample-report.pdf`. It shares the Microsoft 365 Bookings link (`data-bookings-link=
+  "gws-security-assessment"`); Brian chose 2026-11-30 to rename that private meeting type so it covers
+  both assessments (the link doesn't change). Google Ads purchase conversion: none yet, so the
   thank-you page's `data-ads-send-to` is empty.
 - **Adding app #3+:** (1) `functions/_lib/checkout/products/<id>.js` built from `assessment-base.js`
   (id, name, amount, orderPrefix, pages, intake, buildOrder, schema, handoff) + register it in
