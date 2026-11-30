@@ -108,13 +108,11 @@
 /waste-management-it-services.html         /waste-management-it-services        301
 
 # ---- Self-service apps: hub + one product page per app (CONVENTIONS "Self-service apps") ----
-/self-service.html                         /m365-security-assessment            302
+# Since app #2 (Google Workspace, 2026-11-30) the hub /self-service is a real page again: the temporary
+# 302s that sent it to the only app are gone (they were 302 on purpose, so no browser kept them).
+/self-service.html                         /self-service                        301
 /m365-security-assessment.html             /m365-security-assessment            301
-# While there is only ONE app (Brian 2026-11-20), the hub sends visitors straight to it. TEMPORARY (302,
-# never 301: browsers cache 301s for good). When app #2 launches, delete this line, point /self-service.html
-# back to /self-service (301), remove the hub's noindex and put /self-service back in sitemap.xml + llms.txt.
-# (/self-service.html goes straight to the app meanwhile, so no visitor takes two hops.)
-/self-service                              /m365-security-assessment            302
+/google-workspace-security-assessment.html /google-workspace-security-assessment 301
 
 # ---- Duplicate blog post -> canonical (t5) version ----
 /blog/2026-06-signs-your-los-angeles-business-has-outgrown-your-current-it.html   /blog/2026-06-t5-signs-your-los-angeles-business-has-outgrown-your-curre   301

@@ -133,13 +133,19 @@ export function clientIp(request) {
 // --------------------------------------------------------------------------
 // JSON Schema (the subset the order contracts use): type, const, enum, required,
 // properties, additionalProperties:false, minLength, maxLength, pattern,
-// format: date-time. Returns a list of "path: problem" strings (empty = valid).
+// format: date-time, allOf, if/then/else and boolean schemas (true / false =
+// "this field must not appear"). Object keywords apply to any object value, with
+// or without "type" (the agent's per-product if/then rules carry no type).
+// Returns a list of "path: problem" strings (empty = valid).
 // --------------------------------------------------------------------------
 const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
 
 export function validate(schema, value, path, errors) {
   path = path || "$";
   errors = errors || [];
+  if (schema === true) return errors;
+  if (schema === false) { errors.push(`${path}: not allowed`); return errors; }
+  if (!schema || typeof schema !== "object") return errors;
   if (Object.prototype.hasOwnProperty.call(schema, "const") && value !== schema.const) {
     errors.push(`${path}: must be ${JSON.stringify(schema.const)}`);
   }
@@ -164,7 +170,7 @@ export function validate(schema, value, path, errors) {
       errors.push(`${path}: not a date-time`);
     }
   }
-  if (t === "object") {
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
     const props = schema.properties || {};
     for (const k of schema.required || []) {
       if (!Object.prototype.hasOwnProperty.call(value, k)) errors.push(`${path}.${k}: required`);
@@ -173,6 +179,14 @@ export function validate(schema, value, path, errors) {
       if (Object.prototype.hasOwnProperty.call(props, k)) validate(props[k], v, `${path}.${k}`, errors);
       else if (schema.additionalProperties === false) errors.push(`${path}.${k}: unknown field`);
     }
+  }
+  if (Array.isArray(schema.allOf)) {
+    for (const sub of schema.allOf) validate(sub, value, path, errors);
+  }
+  if (Object.prototype.hasOwnProperty.call(schema, "if")) {
+    const matched = validate(schema.if, value, path, []).length === 0;
+    if (matched && Object.prototype.hasOwnProperty.call(schema, "then")) validate(schema.then, value, path, errors);
+    if (!matched && Object.prototype.hasOwnProperty.call(schema, "else")) validate(schema.else, value, path, errors);
   }
   return errors;
 }

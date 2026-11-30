@@ -37,7 +37,10 @@ SOLUTIONS = {
     "governance-risk-compliance", "identity-access-management", "network-security-services",
     "security-awareness-training", "virtual-cio", "ai-automation-services", "microsoft-365-support-los-angeles",
     "network-support-los-angeles", "outsourced-it-services-los-angeles", "m365-security-assessment", "self-service",
+    "google-workspace-security-assessment",
 }
+# Self-service app folders (<slug>/order, <slug>/thank-you, ...): their pages belong to Solutions too.
+APP_DIRS = ("m365-security-assessment/", "google-workspace-security-assessment/")
 INDUSTRIES = {
     "aerospace-defense-it-services", "education-it-services", "entertainment-it-services", "financial-services-it",
     "healthcare-it-services", "law-firm-it-services-los-angeles", "logistics-it-services",
@@ -108,7 +111,7 @@ def section_for(rel):
         return "success"
     if base in INDUSTRIES:
         return "industries"
-    if base in SOLUTIONS or rel.replace("\\", "/").startswith("m365-security-assessment/"):
+    if base in SOLUTIONS or rel.replace("\\", "/").startswith(APP_DIRS):
         return "solutions"
     if base in ABOUT or rel.replace("\\", "/").startswith("leadership/") or (
             base.startswith("managed-it-services-") and base != "managed-it-services-pricing-los-angeles"):

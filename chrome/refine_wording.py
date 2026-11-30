@@ -75,7 +75,8 @@ def process(t):
 
 def main():
     check = "--check" in sys.argv
-    files = sorted(glob.glob(os.path.join(ROOT, "*.html")) + glob.glob(os.path.join(ROOT, "m365-security-assessment", "*.html")))
+    files = sorted(glob.glob(os.path.join(ROOT, "*.html")) + glob.glob(os.path.join(ROOT, "m365-security-assessment", "*.html"))
+                   + glob.glob(os.path.join(ROOT, "google-workspace-security-assessment", "*.html")))
     n = 0
     for f in files:
         raw = io.open(f, encoding="utf-8", newline="").read()

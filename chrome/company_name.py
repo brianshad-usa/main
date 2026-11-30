@@ -108,7 +108,8 @@ def process(t):
 
 def targets():
     files = []
-    for pat in ("*.html", "blog/*.html", "case-studies/*.html", "leadership/*.html", "m365-security-assessment/*.html"):
+    for pat in ("*.html", "blog/*.html", "case-studies/*.html", "leadership/*.html", "m365-security-assessment/*.html",
+                "google-workspace-security-assessment/*.html"):
         files += glob.glob(os.path.join(ROOT, *pat.split("/")))
     files += [os.path.join(ROOT, "chrome", "header.html"), os.path.join(ROOT, "chrome", "footer.html")]
     return sorted(set(files))

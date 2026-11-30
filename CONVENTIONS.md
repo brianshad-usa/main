@@ -544,18 +544,19 @@ that I would like to host on our site similarly". Every app follows this one pat
   name/email required) does NOT apply to order forms: a purchase legitimately requires what its
   order contract requires.
 - **Hub.** `/self-service` lists every app (a card + an `ItemList` entry). Site-wide links go to the
-  hub, never to an individual app: the top menu item **"Assessments"** right after Services
-  (`update_site_links.py` step 7: desktop + mobile menus of every page, the app pages mark it active,
-  blog template too; `case-studies.html`'s custom bar included; the Ads landing page
-  `managed-it-services.html` has no menu on purpose), the footer Services column (step 6;
-  `ai-automation-services.html` and `case-studies.html` hand-edited) and the `services.html` "More
-  services" grid. Adding an app = a hub card, never a site-wide edit.
-- **One app = no hub (Brian 2026-11-20).** While there is a single app, `_redirects` sends
-  `/self-service` to it with a **302** (temporary; never 301, browsers cache those for good), the hub
-  page is `noindex` and out of `sitemap.xml` + `llms.txt`, and the app's BreadcrumbList uses Home ›
-  Services. When app #2 launches: delete that `_redirects` line, set the hub back to `index, follow`,
-  re-add it to the sitemap and `llms.txt`, and point the breadcrumbs at the hub again. Hub cards are
-  fixed-width and centred (one card used to sit left of the centred heading).
+  hub, never to an individual app. Since the 2026 redesign they live in the shared chrome
+  (`chrome/header.html` + `chrome/footer.html`, written into every page by `chrome/apply_chrome.py`):
+  the utility bar, the Solutions menu's feature box, the mobile drawer and the footer's Company column,
+  all labelled **"Security Assessments"** -> `/self-service` (2026-11-30, with app #2; they pointed at the
+  Microsoft 365 page while it was the only app). The two product pages link each other ("On Google
+  Workspace instead?" / "On Microsoft 365 instead?" under the hero options). Adding an app = a hub
+  card, never a site-wide edit. (The pre-redesign "Assessments" top-menu item of `update_site_links.py`
+  step 7 and its footer step 6 belong to the old templates.)
+- **One app = no hub (Brian 2026-11-20) -- undone 2026-11-30 with app #2.** While there was a single
+  app, `_redirects` sent `/self-service` to it with a 302 and the hub was `noindex` and out of
+  `sitemap.xml` + `llms.txt`. Now the hub is `index, follow`, in the sitemap and `llms.txt`,
+  `/self-service.html` 301s to `/self-service`, and each app's BreadcrumbList is Home › Self-Service
+  Assessments › app. Hub cards are fixed-width and centred (`.app-cards`).
 - **Top menu fit.** With 8 items the desktop menu needs ~1,100px, so `_shared.css` tightens it below
   1200px, hides "Home" below 1040px (the logo is the home link) and shows the ☰ menu below 920px
   (measured on home, services, industry and blog pages: no overflow or wrapping at any width).
@@ -566,7 +567,10 @@ that I would like to host on our site similarly". Every app follows this one pat
   the CTA box in the Microsoft 365 / Copilot blog posts (t4 Microsoft 365 vs Google, t89 tenant prep,
   t90 Copilot data governance, t106 OAuth app grants, t49 Copilot safely). Every claim matches the
   product page (about 80 controls, 13 areas, read-only, findings by severity, review call, $2,500).
-  **Naming rule (Brian 2026-11-20):** "assessment" means the PAID product only. The free discovery
+  The Google Workspace assessment (2026-11-30) is reachable from the hub, the shared chrome and the
+  Microsoft 365 page only; any further promotion (home band, callouts, Ads, posts) waits for Brian.
+  **Naming rule (Brian 2026-11-20):** "assessment" means the PAID products only (Microsoft 365, Google
+  Workspace). The free discovery
   offer is the "Free IT Consultation" (or "free security/cloud/network consultation"): renamed from
   "free ... assessment" on 70 pages, the generators (gen_location_pages, generate_gbp_post,
   social_render, social_graphic, build_industries_1) and the Google Ads copy. Never reintroduce
@@ -646,11 +650,17 @@ that I would like to host on our site similarly". Every app follows this one pat
   keywords, 40 negatives (the account's compliance list + DIY/jobs/training), one RSA with product-page
   facts only, suffix `utm_campaign=m365_assessment&utm_content=m365_assessment`. Google's planner:
   ~100 US searches/month, top-of-page bids $16.50-$50, so $10/day buys at most ~1 click/day.
+- **Shared order contract + code.** One schema for every assessment app, copied VERBATIM from the
+  agent's `config/order-schema.json` into `functions/_lib/checkout/schemas/m365-assessment-order-v1.js`
+  (keep in sync; unknown fields make the agent reject an order). Its `allOf` / `if` / `then` rules pair
+  each `product` with its order-id prefix and `access_method`, and `false` forbids a field (an M365
+  order must not carry `google_admin_email`); `core.validate` supports exactly that subset (object
+  keywords apply to any object, with or without `type`). `functions/_lib/checkout/products/assessment-base.js`
+  holds what the assessment apps share (price, contact/authorization intake, order key order, the
+  GitHub hand-off); a product module only adds its id, prefix, pages, access method and own fields.
 - **App #1, M365 Security Assessment** (spec: private repo `brianshad-usa/m365-security-agent`,
   `docs/website-integration.md`). `/m365-security-assessment/access-granted` is the redirect URI of
-  Pro Link's Microsoft Entra app: never move or rename it. The order JSON must satisfy the agent's
-  schema, copied VERBATIM into `functions/_lib/checkout/schemas/m365-assessment-order-v1.js` (keep
-  in sync; unknown fields make the agent reject an order). `terms_version` 2026-11 = the
+  Pro Link's Microsoft Entra app: never move or rename it. `terms_version` 2026-11 = the
   authorization wording on the order page, approved by Brian 2026-11-19; changing that text
   requires a new `terms_version` (so each order records the wording it accepted). Copy rules: the report lists findings by severity and
   has NO remediation steps; the review call is free with no prices given; remediation pricing never
@@ -660,16 +670,41 @@ that I would like to host on our site similarly". Every app follows this one pat
   can't rewrite it; clicks = GA4 `book_call_click`); Pro Link approves every engagement (full refund if declined); access is
   read-only by app consent only; never suggest giving us an account or a password. Numbers quoted
   from the sample report are labelled sample data.
-- **Adding app #2+:** (1) `functions/_lib/checkout/products/<slug>.js` (id, name, amount,
-  orderPrefix, pages, intake, buildOrder, schema, handoff) + register it in `products.js`;
-  (2) `<slug>.html` + `<slug>/order.html` + `<slug>/thank-you.html` from the M365 pages; (3) a hub
-  card + `ItemList` entry on `self-service.html`, and for the SECOND app undo "One app = no hub"
-  above; (4) sitemap, `llms.txt`, `_redirects`; (5) extend
-  `tests/checkout.test.mjs` (run `node --test tests/checkout.test.mjs`; 28 checks for app #1:
-  validation, signatures, idempotency, payment states, privacy guard, alerts), `site_guard.py`, then
-  an Authorize.net SANDBOX order end to end before production (Cloudflare Pages project `plsmain`:
-  a pushed branch previews at `https://<branch>.plsmain.pages.dev` with the Preview variables; the
-  sandbox webhook points there; the Turnstile widget allows `plsmain.pages.dev`).
+- **App #2, Google Workspace Security Assessment (2026-11-30; spec section "Google Workspace Security
+  Assessment" of the agent's `docs/website-integration.md`).** Same rules, price, checkout, webhook,
+  hand-off and `terms_version` 2026-11 as Microsoft 365 (the order page's authorization text is the
+  approved wording with only the product name changed). Differences: product id `gws-security-assessment`
+  but pages at `/google-workspace-security-assessment` (+ `/order`, `/thank-you`; NO access-granted
+  page: Google has no redirect for this step); order ids `GWS-YYMMDD-XXXX`; `access_method`
+  `google_dwd`; a REQUIRED `google_admin_email` (label "Your Google Workspace super admin's email",
+  help "The person who will authorize read-only access. We never ask for a password."); domain label
+  "Google Workspace email domain". Copy facts (agent spec): about 60 controls aligned with the CISA
+  SCuBA Google Workspace baselines; access in about three minutes: the super admin authorizes Pro
+  Link's read-only service account in admin.google.com > Security > Access and data control > API
+  controls > Manage Domain Wide Delegation; the client ID and scopes come only in the agent's email
+  (never on the site); every permission read-only, no access to email or file content; removing
+  access = delete Pro Link's entry; services the client doesn't use are reported as not assessed,
+  never guessed. Sample report: the agent's `docs/examples/website-gws/` (regenerated 2026-11-24:
+  39 issues, 2 critical / 8 high / 15 medium / 14 low; older copies said 40 and 9 high -- never use
+  them) -> `assets/apps/google-workspace-security-assessment/` + `downloads/prolink-google-workspace-
+  security-assessment-sample-report.pdf`. It shares the Microsoft 365 Bookings link (meeting type
+  named for Microsoft 365 until Brian renames it). Google Ads purchase conversion: none yet, so the
+  thank-you page's `data-ads-send-to` is empty.
+- **Adding app #3+:** (1) `functions/_lib/checkout/products/<id>.js` built from `assessment-base.js`
+  (id, name, amount, orderPrefix, pages, intake, buildOrder, schema, handoff) + register it in
+  `products.js`; the product id may differ from the page slug (checkout.js never derives URLs from it);
+  (2) `<slug>.html` + `<slug>/order.html` + `<slug>/thank-you.html` from an existing app, with empty
+  `<!-- PL:HEADER -->` / `<!-- PL:FOOTER -->` markers, then `python chrome/apply_chrome.py`; (3) a hub
+  card + `ItemList` entry on `self-service.html`; (4) sitemap, `llms.txt`, `_redirects` (static rule
+  above the dynamic banner); (5) add the `<slug>` folder to `APP_DIRS` in `chrome/apply_chrome.py`
+  and to the globs of `bump_shared_css.py`, `chrome/company_name.py`, `chrome/refine_wording.py` and
+  `chrome/update_messaging.py` (product page in its SKIP list); (6) tests: `node --test
+  tests/checkout.test.mjs` (app #1: validation, signatures, idempotency, payment states, privacy guard,
+  alerts) and one file per app like `tests/checkout-gws.test.mjs`; then `site_guard.py`,
+  `chrome/link_check.py`, `chrome/golive_check.py --seo`, and an Authorize.net SANDBOX order end to end
+  before production (Cloudflare Pages project `plsmain`: a pushed branch previews at
+  `https://<branch>.plsmain.pages.dev` with the Preview variables; the sandbox webhook points there;
+  the Turnstile widget allows `plsmain.pages.dev`).
 
 ## Redesign 2026 (branch `redesign-2026`, staging only until Brian approves go-live)
 
@@ -784,7 +819,7 @@ that I would like to host on our site similarly". Every app follows this one pat
     claims on industry pages match the approved case-study notes.
   - **Authorship:** the three guide pages (report, how-to-choose, pricing) name the organization as author in their
     structured data until Brian records an approval (A1).
-  - **Offer wording:** "assessment" means the paid Microsoft 365 product only, also in form confirmation messages.
+  - **Offer wording:** "assessment" means the paid assessment products only (Microsoft 365, Google Workspace), also in form confirmation messages.
   - **Site checks:** `chrome/link_check.py`, `form_labels.py`, `refine_wording.py`, `company_name.py --check` and
     `insights.py --check` are part of `golive_check.py`.
 - **Iteration 5 (2026-11-22):** branch `redesign-2026-v4` freezes iteration 4 (preview `https://redesign-2026-v4.plsmain.pages.dev`).
@@ -822,7 +857,7 @@ that I would like to host on our site similarly". Every app follows this one pat
     URL resolving in at most one hop, no staging labels) on its own.
 - **Before go-live (checklist):** `python chrome/golive_check.py` must pass: no `pl-flag` left, no
   `functions/_middleware.js`, a new `_shared.css?v=` (`bump_shared_css.py` now covers `case-studies/`,
-  `leadership/` and `m365-security-assessment/`), and `gen_location_pages.py` / `update_site_links.py`
+  `leadership/`, `m365-security-assessment/` and `google-workspace-security-assessment/`), and `gen_location_pages.py` / `update_site_links.py`
   emitting the new header/footer markers (`generate_blog.py` does). Merge `main` into this branch first, then
   run `python chrome/build_blog_registry.py <classification.json>` only for posts published since (or add their
   registry entries by hand) and `python chrome/insights.py --rebuild`, because Tuesday posts arrive in the old

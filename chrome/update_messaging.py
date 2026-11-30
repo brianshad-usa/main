@@ -5,7 +5,7 @@ consultation language (Brian, iteration 3). Idempotent.
 
     python chrome/update_messaging.py [--check]
 
-- Scope: root pages and m365-security-assessment/ pages, EXCEPT the pages rebuilt by hand (home, about,
+- Scope: root pages and the app folders (m365-security-assessment/, google-workspace-security-assessment/), EXCEPT the pages rebuilt by hand (home, about,
   services, contact, case studies, support), legal/privacy/404, and the Google Ads landing page
   managed-it-services.html (its wording matches the live ads). Blog posts are handled by the article template.
 - Only the page body (between the PL:HEADER and PL:FOOTER markers) and JSON-LD blocks are edited, so visible
@@ -22,7 +22,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP = {"index.html", "about.html", "services.html", "contact.html", "case-studies.html", "support.html",
         "404.html", "legal.html", "privacy.html", "managed-it-services.html",
-        "m365-security-assessment.html"}   # paid product page: wording approved by Brian 2026-11-20
+        "m365-security-assessment.html",   # paid product page: wording approved by Brian 2026-11-20
+        "google-workspace-security-assessment.html"}   # paid product page: wording from the agent's spec (2026-11-30)
 
 PHRASES = [  # (exact text, replacement) applied in order
     ("Schedule a Free Discovery Call", "Schedule a Technology Consultation"),
@@ -118,6 +119,7 @@ def main():
     check = "--check" in sys.argv
     files = [f for f in glob.glob(os.path.join(ROOT, "*.html")) if os.path.basename(f) not in SKIP]
     files += glob.glob(os.path.join(ROOT, "m365-security-assessment", "*.html"))
+    files += glob.glob(os.path.join(ROOT, "google-workspace-security-assessment", "*.html"))
     changed, leftovers = [], []
     for f in sorted(files):
         raw = io.open(f, encoding="utf-8", newline="").read()

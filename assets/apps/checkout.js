@@ -314,7 +314,10 @@
       if (!p || p.done) return;
       p.done = true;
       clearTimers(p);
-      location.href = p.returnUrl || ("/" + product + "/thank-you?order=" + encodeURIComponent(p.id));
+      // return_url comes from the server; the fallback is the order page's sibling (the product id is
+      // not always the page slug: gws-security-assessment lives at /google-workspace-security-assessment).
+      location.href = p.returnUrl
+        || (location.pathname.replace(/\/order(?:\.html)?\/?$/, "") + "/thank-you?order=" + encodeURIComponent(p.id));
     }
     function pollNow() {
       if (!pay || pay.done) return;
