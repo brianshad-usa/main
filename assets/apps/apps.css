@@ -69,6 +69,11 @@
 
 /* ---------- hub ---------- */
 /* Cards keep a fixed width and the row is centred, so one or two cards sit under the centred heading. */
+/* Assessment marks: Pro Link's own icons (assets/apps/assessment-icons.svg), never Microsoft or Google logos */
+.app-mark { display: block; width: 64px; height: 64px; margin: 0 0 18px; border-radius: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,.22); }
+.app-card .app-mark { width: 56px; height: 56px; margin: 0 0 16px; border-radius: 12px; box-shadow: none; }
+.checkout-summary .app-mark { width: 48px; height: 48px; margin: 0 0 12px; border-radius: 10px; box-shadow: none; }
+.app-tm { max-width: 820px; margin: 0 auto; padding: 20px 20px 26px; font-size: .8rem; line-height: 1.55; color: var(--text-muted); text-align: center; }
 .app-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 380px)); justify-content: center; gap: 24px; }
 .app-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 30px 28px; display: flex; flex-direction: column; box-shadow: var(--sh-sm); }
 .app-card .tag { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-text); margin-bottom: 10px; }
