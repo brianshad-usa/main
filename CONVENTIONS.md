@@ -696,17 +696,21 @@ that I would like to host on our site similarly". Every app follows this one pat
   "gws-security-assessment"`); Brian chose 2026-11-30 to rename that private meeting type so it covers
   both assessments (the link doesn't change). Google Ads purchase conversion: none yet, so the
   thank-you page's `data-ads-send-to` is empty.
-- **Product logos = trademarks (Brian 2026-11-30).** Never show the Microsoft 365 logo or app icons
-  (Microsoft requires a trademark licence; partner-programme membership is not one) or the Google
-  Workspace logo (Google allows it only inside its partner programmes, with approval). Product names in
-  plain text are fine. Each assessment has Pro Link's OWN mark in `assets/apps/assessment-icons.svg`
-  (symbols `#m365` = app window with a user, `#gws` = envelope; navy ground, white linework, one amber
-  shield; no third-party colours, shapes or letters), used as decorative inline SVG next to the product
-  name (`<svg class="app-mark" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href=
-  "/assets/apps/assessment-icons.svg#gws"/></svg>`; `.app-mark` sizes in `apps.css`): product hero, order
-  summary, hub card, and both side by side in the Solutions menu box (`chrome/header.html`). Each
-  product page and the hub end with a one-line trademark notice (`p.app-tm`). Also per Microsoft's
-  guidelines, write "Microsoft 365", not "M365", in visible copy.
+- **Platform logos (Brian's decision 2026-11-30).** Microsoft's guidelines require a trademark licence for
+  Microsoft 365 app icons (partner-programme membership is not one) and Google limits its product icons
+  to its partner programmes; Brian was told and chose to show them anyway ("it really won't matter"),
+  after rejecting Pro Link-designed icons as unrecognizable. Neither vendor shows a single suite logo any
+  more: both present the suite as a row of app icons, and so do we. Files in `assets/apps/brand/`,
+  downloaded 2026-11-30 from the vendors' own sites, artwork UNMODIFIED (never recolour, crop, combine
+  or redraw; the only edit is a `viewBox` added to google-drive/-calendar/-chat so they scale in every
+  browser): `microsoft-{outlook,teams,sharepoint,onedrive,word,excel}.svg` (microsoft.com
+  m365-app-icons-fy26) and `google-{gmail,drive,calendar,chat,docs,meet}.svg` (gstatic.com
+  productlogos *_2026). Rows: `<ul class="app-apps" aria-label="Microsoft 365 apps">` with `<img>` alt
+  "Microsoft Outlook" etc. (Microsoft wants "Microsoft" before the app name) on the product heroes (six
+  icons, on a white strip), hub cards (six), order summaries (four), and three + three in the Solutions
+  menu box (`chrome/header.html`, `loading="lazy"`). Each product page and the hub end with a trademark
+  notice (`p.app-tm`) naming every product shown. If Microsoft or Google objects, swap the rows back to
+  plain product names. Also per Microsoft's guidelines, write "Microsoft 365", not "M365", in visible copy.
 - **Adding app #3+:** (1) `functions/_lib/checkout/products/<id>.js` built from `assessment-base.js`
   (id, name, amount, orderPrefix, pages, intake, buildOrder, schema, handoff) + register it in
   `products.js`; the product id may differ from the page slug (checkout.js never derives URLs from it);
