@@ -561,14 +561,33 @@ that I would like to host on our site similarly". Every app follows this one pat
   1200px, hides "Home" below 1040px (the logo is the home link) and shows the ☰ menu below 920px
   (measured on home, services, industry and blog pages: no overflow or wrapping at any width).
   Re-measure before adding another menu item; `bump_shared_css.py <date>` after any `_shared.css` change.
-- **Where the M365 assessment is promoted (2026-11-20):** the home page band after the stats ("New ·
-  Order online"), and the shared `.assess-callout` box (styles in `_shared.css`) above the CTA band
-  on `cybersecurity-services`, `email-security-services` and `identity-access-management`, and above
-  the CTA box in the Microsoft 365 / Copilot blog posts (t4 Microsoft 365 vs Google, t89 tenant prep,
-  t90 Copilot data governance, t106 OAuth app grants, t49 Copilot safely). Every claim matches the
-  product page (about 80 controls, 13 areas, read-only, findings by severity, review call, $2,500).
-  The Google Workspace assessment (2026-11-30) is reachable from the hub, the shared chrome and the
-  Microsoft 365 page only; any further promotion (home band, callouts, Ads, posts) waits for Brian.
+- **Where the assessments are promoted (Microsoft 365 2026-11-20; Google Workspace added 2026-11-30 at
+  Brian's request: "the home page has a banner about assessment which only displays microsoft").**
+  Every claim matches the product pages: Microsoft 365 about 80 controls / 13 areas, Google Workspace
+  about 60 controls (CISA SCuBA-aligned) / 10 areas; both read-only, findings by severity, checked by
+  our team, review call, $2,500, remediation quoted separately.
+  - BOTH platforms (one button per platform: visible text "Microsoft 365" / "Google Workspace", full
+    product name in `aria-label`, so the label never wraps at 360px; equal widths via `min-width:200px`
+    in rows, or a `flex-direction:column` wrapper when stacked): home page `.pl-feature-strip` after the
+    practices grid (3 + 3 app icons, 28px, like the Solutions menu box), the home Cybersecurity practice
+    link (-> hub) and closing note; `services.html` "PAID ASSESSMENTS" `.pl-offer` (icons too);
+    the `.assess-callout` above the CTA band on `cybersecurity-services`, `email-security-services` and
+    `identity-access-management`; the t4 "Microsoft 365 vs Google Workspace" post; the notes on
+    `cloud-services` (checklist) and `contact`; the `about` timeline ("Today"); the "Service of
+    interest" dropdown on `managed-it-services` (free text in `/api/contact`, no allowlist); and
+    `privacy.html` sections 1, 2, 3, 5 (see below).
+  - Microsoft 365 ONLY (the topic is Microsoft-specific): t89 tenant prep, t106 OAuth app grants
+    (Entra consent), t49 Copilot, the 2026-11-20 assessment article (Brian-approved wording, plus its
+    registry CTA), `microsoft-365-support-los-angeles`. The menu, footer and drawer go to the hub.
+  - New CSS stays inline (no `_shared.css` change, so no site-wide `?v=` bump); if the two-button
+    pattern spreads, move it into `_shared.css` and run `bump_shared_css.py`.
+  - **Privacy policy:** the counsel-approved text (2026-11-25) named only the Microsoft 365 checkout;
+    the GWS branch adds the Google Workspace order (incl. the super admin's email) and a change-log
+    line, and resets the effective date to "on publication", so `golive_check` 15 fails until the
+    release commit runs `python chrome/set_policy_date.py <go-live date>` (also set the sitemap
+    `lastmod` of /privacy to that date). Brian approves the wording before go-live.
+  - Off the site (Ads, GBP, LinkedIn, Bing) the Google Workspace assessment is not promoted yet: each
+    waits for Brian.
   **Naming rule (Brian 2026-11-20):** "assessment" means the PAID products only (Microsoft 365, Google
   Workspace). The free discovery
   offer is the "Free IT Consultation" (or "free security/cloud/network consultation"): renamed from
@@ -850,7 +869,7 @@ that I would like to host on our site similarly". Every app follows this one pat
     Cooke's, Optical Zonu, Cunico, Snitzer, LISI), framework, perspectives, industries, Insights, consultation + FAQ.
   - **Calls to action:** the header and footer say "Talk to Our Team"; the main action stays "Schedule a Technology
     Consultation" (free, no obligation); a tap-to-call button shows in the header below 920px. The consultation is never
-    called an assessment; the Microsoft 365 Security Assessment is the separately priced product.
+    called an assessment; the Microsoft 365 and Google Workspace Security Assessments are the separately priced products.
   - **Lead forms:** contact page and the Ads landing page have an optional "Number of users" select named `firm_size`,
     which `functions/api/contact.js` already writes into the lead email. Only name and email are required.
   - **Service pages:** the hero sentence leads with the business benefit; titles, H1 keywords, technical sections and
