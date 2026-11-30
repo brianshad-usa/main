@@ -685,7 +685,11 @@ that I would like to host on our site similarly". Every app follows this one pat
   controls > Manage Domain Wide Delegation; the client ID and scopes come only in the agent's email
   (never on the site); every permission read-only, no access to email or file content; removing
   access = delete Pro Link's entry; services the client doesn't use are reported as not assessed,
-  never guessed. Sample report: the agent's `docs/examples/website-gws/` (regenerated 2026-11-24:
+  never guessed. Agent emails (confirmed from the agent's `orders/intake.py` + `orders/lifecycle.py`,
+  2026-11-30): the access email and its reminders go To the super admin (`google_admin_email`), Cc the
+  buyer (the buyer alone when both addresses are the same); "Access confirmed" and "Your report" go to
+  the buyer only. The site is US English (the report template's spelling is the agent's call).
+  Sample report: the agent's `docs/examples/website-gws/` (regenerated 2026-11-24:
   39 issues, 2 critical / 8 high / 15 medium / 14 low; older copies said 40 and 9 high -- never use
   them) -> `assets/apps/google-workspace-security-assessment/` + `downloads/prolink-google-workspace-
   security-assessment-sample-report.pdf`. It shares the Microsoft 365 Bookings link (`data-bookings-link=
