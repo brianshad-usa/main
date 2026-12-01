@@ -291,6 +291,10 @@ if __name__ == "__main__":
     if "--refresh" in sys.argv:
         # Local maintenance: extend the token, then paste the printed value into
         # the IG_ACCESS_TOKEN GitHub secret. Do NOT run this in a public CI log.
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print("Refusing to print a token inside GitHub Actions (the logs are "
+                  "public). ig_refresh_and_store.py refreshes and stores it instead.")
+            sys.exit(1)
         new_token = refresh_long_lived_token()
         print("\nNEW IG_ACCESS_TOKEN (update the GitHub secret with this value):")
         print(new_token)

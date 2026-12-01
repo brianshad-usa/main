@@ -56,7 +56,11 @@ def _refresh_access_token(client_id, client_secret, refresh_token):
         payload = json.loads(resp.read().decode("utf-8"))
     access = payload.get("access_token")
     if not access:
-        raise RuntimeError(f"No access_token in Google response: {payload}")
+        # Key names only: never echo a token response into the public CI log.
+        raise RuntimeError(
+            "No access_token in Google response "
+            f"(keys: {', '.join(sorted(payload)) or 'none'})"
+        )
     return access
 
 
