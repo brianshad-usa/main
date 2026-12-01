@@ -109,7 +109,10 @@ def post_update(summary, cta_type="LEARN_MORE", cta_url=None, image_url=None):
     }
     if cta_type in VALID_CTA_TYPES and (cta_url or cta_type == "CALL"):
         body["callToAction"] = {"actionType": cta_type}
-        if cta_url:
+        # CALL dials the profile's phone number; Google rejects a url on it
+        # (400 call_to_action.url "URL is not needed for CALL actions" -- the
+        # daily social job's GBP post failed that way 11/21, 11/22 and 11/25).
+        if cta_url and cta_type != "CALL":
             body["callToAction"]["url"] = cta_url
 
     if image_url:

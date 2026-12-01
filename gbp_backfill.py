@@ -30,6 +30,14 @@ STATE / LEDGER:
   If the profile can't be listed, the run refuses to post. The workflow keeps the
   ledger on the unprotected 'social-state' branch.
 
+POST PHOTO (2026-11-30):
+  Every post carries ONE fixed, Google-compliant photo (post_image_url()), not the
+  article's og:image. All blog og:images are the site logo.png, which shrank to
+  700x179 on 2026-11-10 -- below Google's 250x250 minimum -- and from 11/15 Google
+  answered most backfill posts with a bare "400 INVALID_ARGUMENT" (the queue
+  stalled on the first article from 11/18). Before posting, each run fetches the
+  photo once (read-only) and refuses to post if Google would reject it.
+
 USAGE:
   python gbp_backfill.py --check          # show progress, post nothing
   python gbp_backfill.py --dry-run        # build the next batch, post nothing
@@ -50,7 +58,9 @@ import re
 import sys
 import json
 import html
+import struct
 import datetime
+import urllib.request
 
 import gbp_post
 
@@ -62,11 +72,32 @@ LOG_PATH = os.path.join(HERE, "gbp_backfill_log.json")
 SITE = "https://prolinksystems.com"
 DEFAULT_PER_RUN = 5          # Brian's chosen backfill pace (5/day until done)
 HARD_CAP_PER_RUN = 10        # safety rail: never post more than this in one run
-DEFAULT_IMAGE = f"{SITE}/logo.png"
+
+# The photo on every backfill post: a 1200x900 card (logo centred on white) in
+# this repo, served from raw.githubusercontent.com -- the same host the daily
+# social job's GBP photos use. Override with the repo Actions VARIABLE
+# GBP_BACKFILL_IMAGE_URL. Never the blog og:image (logo.png, 700x179: too small).
+DEFAULT_POST_IMAGE = ("https://raw.githubusercontent.com/brianshad-usa/main/"
+                      "main/social/gbp/blog-post-card.png")
+
+# Google Business Profile photo rules (support.google.com/business/answer/6103862):
+# JPG or PNG, 10 KB - 5 MB, at least 250 x 250 px.
+MIN_IMAGE_PX = 250
+MIN_IMAGE_BYTES = 10 * 1024
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+# Cloudflare 403s the default Python-urllib User-Agent on prolinksystems.com.
+FETCH_UA = "Mozilla/5.0 (compatible; ProLinkGBPBackfill/1.0)"
 
 
 def _log(msg):
     print(f"[gbp-backfill] {msg}", flush=True)
+
+
+def _annotate(level, msg):
+    """GitHub Actions annotation (level = warning | error) on one line."""
+    msg = " ".join(str(msg).split())
+    msg = msg.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::{level}::{msg}", flush=True)
 
 
 # --------------------------------------------------------------------------
@@ -103,9 +134,10 @@ def _meta(content, prop_patterns):
 
 
 def post_meta(url):
-    """Pull title, summary and image for a blog URL from its HTML file."""
+    """Pull title and summary for a blog URL from its HTML file. (The photo is
+    the fixed post_image_url() card, not the page's og:image -- see the docstring.)"""
     path = os.path.join(BLOG_DIR, _slug_of(url) + ".html")
-    title = summary = image = ""
+    title = summary = ""
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
             c = fh.read()
@@ -113,14 +145,64 @@ def post_meta(url):
                           r"<title>([^<]+)</title>"])
         summary = _meta(c, [r'<meta name="description" content="([^"]+)"',
                             r'<meta property="og:description" content="([^"]+)"'])
-        image = _meta(c, [r'<meta property="og:image" content="([^"]+)"'])
     # Strip the site suffix from the title for a cleaner hook.
     title = re.sub(r"\s*\|\s*Pro Link Systems\s*$", "", title).strip()
     return {
         "title": title,
         "summary": summary,
-        "image": image or DEFAULT_IMAGE,
     }
+
+
+# --------------------------------------------------------------------------
+# Post photo
+# --------------------------------------------------------------------------
+def post_image_url():
+    return (os.environ.get("GBP_BACKFILL_IMAGE_URL") or "").strip() or DEFAULT_POST_IMAGE
+
+
+def _image_dims(data):
+    """(width, height) of PNG or JPEG bytes, or None if neither."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        return struct.unpack(">II", data[16:24])
+    if data[:2] == b"\xff\xd8":                      # JPEG: walk to the SOF segment
+        i = 2
+        while i + 9 <= len(data):
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            if marker == 0xFF:                       # fill byte
+                i += 1
+                continue
+            if marker in (0x01, 0xD8) or 0xD0 <= marker <= 0xD7:
+                i += 2                               # markers without a length
+                continue
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                          0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                h, w = struct.unpack(">HH", data[i + 5:i + 9])
+                return w, h
+            i += 2 + struct.unpack(">H", data[i + 2:i + 4])[0]
+    return None
+
+
+def check_post_image(url):
+    """Fetch the post photo once (read-only) and check it against Google's photo
+    rules. Returns None when Google should accept it, else the reason."""
+    req = urllib.request.Request(url, headers={"User-Agent": FETCH_UA})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = resp.read(MAX_IMAGE_BYTES + 1)
+    except Exception as e:
+        return f"could not fetch {url} ({e})"
+    dims = _image_dims(data)
+    if dims is None:
+        return f"{url} is not a PNG or JPEG"
+    if not MIN_IMAGE_BYTES <= len(data) <= MAX_IMAGE_BYTES:
+        return f"{url} is {len(data)} bytes (Google needs 10 KB to 5 MB)"
+    w, h = dims
+    if w < MIN_IMAGE_PX or h < MIN_IMAGE_PX:
+        return f"{url} is {w}x{h} px (Google needs at least {MIN_IMAGE_PX}x{MIN_IMAGE_PX})"
+    return None
 
 
 def build_summary(meta):
@@ -273,13 +355,26 @@ def run(cli_max=None, dry_run=False):
         _log("Nothing to do -- backfill complete or per_run=0.")
         return 0
 
+    # Never send Google a photo it will refuse (that is what stalled the queue
+    # 11/15-11/30: a bare 400 INVALID_ARGUMENT on every post). Read-only check.
+    image_url = post_image_url()
+    problem = check_post_image(image_url)
+    if problem:
+        if not dry_run:
+            _log(f"ERROR: Google would reject the post photo: {problem}. Posting nothing.")
+            _annotate("error", f"GBP backfill posted nothing: bad post photo - {problem}")
+            return 1
+        _log(f"WARNING: post photo problem ({problem}); dry run continues.")
+    else:
+        _log(f"post photo OK: {image_url}")
+
     posted_now = 0
     attempted = 0
     last_error = None
     for url in batch:
         meta = post_meta(url)
         summary = build_summary(meta)
-        _log(f"-> {_slug_of(url)}  (img={meta['image']})")
+        _log(f"-> {_slug_of(url)}  (img={image_url})")
         if dry_run:
             print("----- DRY RUN POST BODY -----")
             print(summary)
@@ -292,7 +387,7 @@ def run(cli_max=None, dry_run=False):
                 summary,
                 cta_type="LEARN_MORE",
                 cta_url=url,
-                image_url=meta["image"],
+                image_url=image_url,
             )
         except Exception as e:
             last_error = str(e)
@@ -317,7 +412,13 @@ def run(cli_max=None, dry_run=False):
     # reason so a dead token / API error is never hidden behind a green check.
     if attempted and posted_now == 0:
         _log(f"ERROR: attempted {attempted} but posted 0. Last error: {last_error}")
+        _annotate("error", f"GBP backfill posted 0 of {len(batch)}: {last_error}")
         return 1
+    # A partial batch stays green (the posts that went up are real) but must not
+    # be silent: 11/24 posted 3, then failed on the 4th, and the run looked fine.
+    if attempted > posted_now:
+        _annotate("warning", f"GBP backfill posted {posted_now} of {len(batch)}, "
+                             f"then stopped on an error: {last_error}")
     return 0
 
 
