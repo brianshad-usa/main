@@ -57,6 +57,64 @@
 <link rel="preload" href="/assets/fonts/Manrope-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/_shared.css?v=20261125s">
+<style>
+.pl-exec-hero { padding: 56px 0 0; }
+.pl-exec-hero .pl-crumbs { margin-bottom: 32px; }
+.pl-exec-hero-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap: 64px; }
+.pl-exec-hero-text { align-self: center; padding-bottom: 48px; }
+.pl-exec-hero .pl-h1 { margin-bottom: 14px; }
+.pl-exec-hero .pl-lead { max-width: 36rem; }
+.pl-exec-facts { display: flex; flex-wrap: wrap; gap: 22px 56px; margin-top: 36px; padding-top: 26px; border-top: 1px solid var(--line-dark); }
+.pl-exec-facts dt { font: 600 .7rem/1.3 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+.pl-exec-facts dd { margin-top: 8px; max-width: 22rem; font-size: 1rem; line-height: 1.5; color: #fff; }
+.pl-exec-connect { margin-top: 30px; }
+.pl-exec-connect .pl-arrow { color: #fff; }
+.pl-exec-portrait { position: relative; align-self: end; margin: 0; }
+.pl-exec-portrait img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; }
+.pl-exec-portrait figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pl-exec-bio { padding: 96px 0; }
+.pl-exec-bio-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 72px; align-items: start; }
+.pl-exec-bio .pl-body { margin-top: 28px; }
+.pl-exec-bio .pl-body p:last-child { margin-bottom: 0; }
+.pl-exec-aside { padding: 32px 32px 34px; background: var(--mist); border-top: 2px solid var(--accent); }
+.pl-exec-k { font: 600 .72rem/1.25 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--steel); }
+.pl-exec-aside .pl-checks { margin-top: 18px; gap: 12px; }
+.pl-exec-related { margin-top: 30px; padding-top: 26px; border-top: 1px solid var(--line); }
+.pl-exec-related ul { display: grid; gap: 12px; margin-top: 16px; list-style: none; }
+.pl-exec-persp { padding: 88px 0; }
+.pl-exec-persp .pl-head { margin-bottom: 36px; }
+.pl-ins-grid.pl-exec-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1024px) {
+  .pl-exec-hero-grid { grid-template-columns: minmax(0, 1.2fr) minmax(240px, .8fr); gap: 40px; }
+  .pl-exec-hero-text { padding-bottom: 40px; }
+  .pl-exec-bio { padding: 80px 0; }
+  .pl-exec-bio-grid { grid-template-columns: minmax(0, 1.4fr) minmax(250px, 1fr); gap: 48px; }
+  .pl-exec-persp { padding: 76px 0; }
+  .pl-exec-persp .pl-feature a { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pl-exec-persp .pl-lead-img .pl-art-img { height: 100%; min-height: 300px; aspect-ratio: auto; }
+  .pl-exec-persp .pl-lead-text { padding: 30px 30px 32px; }
+}
+@media (max-width: 768px) {
+  .pl-exec-hero { padding-top: 44px; }
+  .pl-exec-hero .pl-crumbs { margin-bottom: 24px; }
+  .pl-exec-hero-text { padding-bottom: 32px; }
+  .pl-exec-facts { gap: 18px 40px; }
+  .pl-exec-bio { padding: 64px 0; }
+  .pl-exec-bio-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .pl-exec-aside { padding: 26px 22px 28px; }
+  .pl-exec-persp { padding: 64px 0; }
+  .pl-ins-grid.pl-exec-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .pl-exec-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .pl-exec-hero-text { padding-bottom: 0; }
+  .pl-exec-portrait { max-width: 480px; }
+  .pl-exec-portrait img { aspect-ratio: 4 / 3; object-position: 50% 25%; }
+  .pl-exec-persp .pl-feature a { grid-template-columns: minmax(0, 1fr); }
+  .pl-exec-persp .pl-lead-img .pl-art-img { height: auto; min-height: 0; aspect-ratio: 2 / 1; }
+  .pl-exec-persp .pl-lead-text { padding: 24px 20px 28px; }
+}
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -350,36 +408,44 @@
 <!-- /PL:HEADER -->
 
 <main>
-<section class="pl-pagehead">
+<section class="pl-pagehead pl-exec-hero">
   <div class="pl-wrap">
     <nav class="pl-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/about">About</a><span>/</span>Brian Shad</nav>
-    <p class="pl-eyebrow">Leadership</p>
-    <h1 class="pl-h1">Brian Shad</h1>
-    <p class="pl-lead">Founder &amp; CEO, Pro Link Systems</p>
-  </div>
-</section>
-<section class="pl-section" aria-labelledby="bio-h">
-  <div class="pl-wrap">
-    <div class="pl-split pl-split--wide-text pl-profile">
-      <div>
-        <h2 class="pl-h2" id="bio-h">Biography</h2>
-        <div class="pl-body" style="margin-top:28px"><p>Brian Shad is the founder and CEO of Pro Link Systems, which he established in 1999. He leads the firm’s technology direction and works directly with client leadership teams on strategy, architecture and major initiatives.</p><p>Over more than 25 years in technology leadership, his work has spanned enterprise infrastructure, cybersecurity, strategic consulting and digital transformation. He holds a degree in Computer Science from California State University, Northridge.</p><p>He served as virtual CIO (vCIO) for CR&amp;R Environmental Services from December 2023 to April 2025, during Pro Link Systems’ co-managed engagement alongside CR&amp;R’s internal technology team. The firm’s longest client relationships include The Waverly School, a client since 2003, and the Law Offices of Alan B. Snitzer, a client since 2006.</p></div>
-
-        <p class="pl-profile-k">Areas of focus</p>
-        <ul class="pl-checks"><li>Technology leadership</li><li>Enterprise infrastructure</li><li>Cybersecurity</li><li>Strategic consulting</li><li>Digital transformation</li><li>Virtual CIO (vCIO) leadership</li></ul>
-        <div class="pl-actions"><a class="pl-arrow" href="https://www.linkedin.com/in/brianshad/" rel="me">LinkedIn profile</a><a class="pl-arrow" href="/case-studies/crr">CR&amp;R client story</a><a class="pl-arrow" href="/co-managed-it-services">Co-managed IT</a><a class="pl-arrow" href="/virtual-cio">Virtual CIO services</a><a class="pl-arrow" href="/about">About Pro Link Systems</a></div>
+    <div class="pl-exec-hero-grid">
+      <div class="pl-exec-hero-text">
+        <p class="pl-eyebrow">Leadership</p>
+        <h1 class="pl-h1">Brian Shad</h1>
+        <p class="pl-lead">Founder &amp; CEO, Pro Link Systems</p>
+        <dl class="pl-exec-facts"><div><dt>Founded</dt><dd>Pro Link Systems, in Woodland Hills in 1999</dd></div><div><dt>Education</dt><dd>Computer Science degree, California State University, Northridge</dd></div></dl>
+        <div class="pl-exec-connect"><a class="pl-arrow" href="https://www.linkedin.com/in/brianshad/" rel="me">LinkedIn profile</a></div>
       </div>
-      <figure>
-        <img src="/assets/photos/web/brian-shad-portrait-1100.webp" srcset="/assets/photos/web/brian-shad-portrait-720.webp 720w, /assets/photos/web/brian-shad-portrait-1100.webp 1100w" sizes="(max-width: 1024px) 92vw, 520px" width="1100" height="687" alt="Brian Shad in a navy blazer and striped tie, photographed outdoors" decoding="async">
+      <figure class="pl-exec-portrait">
+        <img src="/assets/photos/web/brian-shad-portrait-1100.webp" srcset="/assets/photos/web/brian-shad-portrait-720.webp 720w, /assets/photos/web/brian-shad-portrait-1100.webp 1100w" sizes="(max-width: 768px) 92vw, 440px" width="1100" height="687" alt="Brian Shad in a navy blazer and striped tie, photographed outdoors" decoding="async">
         <figcaption>Brian Shad, Founder &amp; CEO</figcaption>
       </figure>
     </div>
   </div>
 </section>
-<section class="pl-section pl-mist" aria-labelledby="by-h">
+<section class="pl-section pl-exec-bio" aria-labelledby="bio-h">
+  <div class="pl-wrap pl-exec-bio-grid">
+    <div>
+      <h2 class="pl-h2" id="bio-h">Biography</h2>
+      <div class="pl-body"><p>Brian Shad is the founder and CEO of Pro Link Systems, which he established in 1999. He leads the firm’s technology direction and works directly with client leadership teams on strategy, architecture and major initiatives.</p><p>Over more than 25 years in technology leadership, his work has spanned enterprise infrastructure, cybersecurity, strategic consulting and digital transformation. He holds a degree in Computer Science from California State University, Northridge.</p><p>He served as virtual CIO (vCIO) for CR&amp;R Environmental Services from December 2023 to April 2025, during Pro Link Systems’ co-managed engagement alongside CR&amp;R’s internal technology team. The firm’s longest client relationships include The Waverly School, a client since 2003, and the Law Offices of Alan B. Snitzer, a client since 2006.</p></div>
+    </div>
+    <aside class="pl-exec-aside" aria-labelledby="focus-h">
+      <h3 class="pl-exec-k" id="focus-h">Areas of focus</h3>
+      <ul class="pl-checks"><li>Technology leadership</li><li>Enterprise infrastructure</li><li>Cybersecurity</li><li>Strategic consulting</li><li>Digital transformation</li><li>Virtual CIO (vCIO) leadership</li></ul>
+      <div class="pl-exec-related">
+        <h3 class="pl-exec-k">Related</h3>
+        <ul><li><a class="pl-arrow" href="/case-studies/crr">CR&amp;R client story</a></li><li><a class="pl-arrow" href="/co-managed-it-services">Co-managed IT</a></li><li><a class="pl-arrow" href="/virtual-cio">Virtual CIO services</a></li><li><a class="pl-arrow" href="/about">About Pro Link Systems</a></li></ul>
+      </div>
+    </aside>
+  </div>
+</section>
+<section class="pl-section pl-mist pl-exec-persp" aria-labelledby="by-h">
   <div class="pl-wrap">
     <div class="pl-head pl-head--stack"><p class="pl-eyebrow">Insights</p><h2 class="pl-h2" id="by-h">Perspectives by Brian Shad</h2></div>
-    <ul class="pl-ins-grid"><li class="pl-icard" data-cat="cybersecurity-risk" data-text="what a microsoft 365 security assessment checks (and how to order one online) a microsoft 365 security assessment reviews about 80 settings across identity, email, sharing and devices. here&#x27;s what gets checked and how ours works. cybersecurity &amp; risk what a microsoft 365 security assessment checks"><a href="/blog/2026-11-20-what-a-microsoft-365-security-assessment-checks"><img class="pl-art-img" src="/assets/insights/2026-11-20-what-a-microsoft-365-security-assessment-checks.svg" width="1200" height="675" alt="A ring of thirteen segments with one highlighted, feeding a findings report sorted by severity" loading="lazy" decoding="async"><span class="pl-cat">Cybersecurity &amp; Risk</span><h3>What a Microsoft 365 Security Assessment Checks (and How to Order One Online)</h3><p>A Microsoft 365 security assessment reviews about 80 settings across identity, email, sharing and devices. Here's what gets checked and how ours works.</p><span class="pl-meta"><time datetime="2026-11-20">November 20, 2026</time><span>4 min read</span></span></a></li></ul>
+    <article class="pl-feature"><a href="/blog/2026-11-20-what-a-microsoft-365-security-assessment-checks"><div class="pl-lead-img"><img class="pl-art-img" src="/assets/insights/2026-11-20-what-a-microsoft-365-security-assessment-checks.svg" width="1200" height="675" alt="A ring of thirteen segments with one highlighted, feeding a findings report sorted by severity" loading="lazy" decoding="async"></div><div class="pl-lead-text"><p class="pl-lead-k">Featured perspective</p><span class="pl-cat">Cybersecurity &amp; Risk</span><h3 class="pl-lead-title">What a Microsoft 365 Security Assessment Checks (and How to Order One Online)</h3><p class="pl-lead-dek">A Microsoft 365 security assessment reviews about 80 settings across identity, email, sharing and devices. Here's what gets checked and how ours works.</p><span class="pl-meta"><time datetime="2026-11-20">November 20, 2026</time><span>4 min read</span></span><span class="pl-lead-more">Read the article</span></div></a></article>
   </div>
 </section>
 <section class="pl-cta" aria-labelledby="cta-heading">

@@ -144,6 +144,16 @@
         "caption": "Brian Shad, Founder & CEO",
         "lastmod": "2026-11-25",
         "flags": [],
+        "facts": [
+          {
+            "label": "Founded",
+            "value": "Pro Link Systems, in Woodland Hills in 1999"
+          },
+          {
+            "label": "Education",
+            "value": "Computer Science degree, California State University, Northridge"
+          }
+        ],
         "links": [
           {
             "href": "/case-studies/crr",
