@@ -744,7 +744,11 @@ that I would like to host on our site similarly". Every app follows this one pat
   `chrome/link_check.py`, `chrome/golive_check.py --seo`, and an Authorize.net SANDBOX order end to end
   before production (Cloudflare Pages project `plsmain`: a pushed branch previews at
   `https://<branch>.plsmain.pages.dev` with the Preview variables; the sandbox webhook points there;
-  the Turnstile widget allows `plsmain.pages.dev`).
+  the Turnstile widget allows `plsmain.pages.dev`). Preview's `TURNSTILE_SECRET_KEY` must be the CURRENT
+  secret: the 2026-11-27 rotation (release 1b) updated Production only, so preview orders failed with
+  "Please complete the security check again" (siteverify `invalid-input-secret`) until Brian copied the
+  secret into Preview on 2026-11-30. Variables bind per deployment, so redeploy the preview after any
+  change; older previews keep their dead key. A dummy-token probe can't tell a dead secret from a live one.
 
 ## Redesign 2026 (branch `redesign-2026`, staging only until Brian approves go-live)
 
