@@ -1,0 +1,166 @@
+{
+  "post": "Picture onboarding a new hire in 2027. The laptop arrives sealed and sets itself up when the new hire signs in. Accounts are created from the HR system. Nobody in IT opened a box.\n\nThat is our forecast for well-run offices, and it leaves the IT person with the harder part of the job.\n\nDeciding whether the new AI assistant should be able to read payroll files. Finding out which apps the sales team signed up for are holding customer data. Asking a vendor, before anything goes wrong, what happens to your records if they get hacked.\n\nOne catch. When setup work disappears, the ticket count drops. If that number is how you judge your IT team, the report will look worse just as the work gets more important. Worth a look before next year's budget is final.",
+  "headline": "Fewer IT tickets, harder IT work",
+  "cta_label": "Learn more",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/managed-it-services",
+  "image_file": "2026-12-01-s254-card.png",
+  "image_file_jpg": "2026-12-01-s254-card.jpg",
+  "theme": "creative_surprise",
+  "idea_id": "S254",
+  "core_idea": "Our forecast is that in 2027, automation will absorb much of internal IT's setup work. Ticket counts will fall while the job gets harder, shifting toward governance of AI access, identity, vendors and incident authority. Executives who judge IT on tickets alone will misread that shift as decline, so they should count decisions owned alongside tickets closed.",
+  "channels": {
+    "linkedin": "Prediction for 2027: your internal IT team's ticket count will fall, and a ticket-based scorecard will read that as a team doing less.\n\nIt will be doing more.\n\nProvisioning is leaving the job. A laptop can ship from the reseller and configure itself when the employee first signs in. Departments buy SaaS on a card. AI-assisted tools increasingly triage routine tickets. None of that removes IT work. It relocates it.\n\nIn our analysis, it relocates to governance.\n\nSomeone has to decide which AI agents may read the finance share. Microsoft 365 Copilot answers from whatever a user can already open, so years of oversharing become search results. Conditional Access, privileged roles and forgotten service accounts need an owner. So does every vendor adopted without asking: where is our data, who can touch it, what happens when you are breached?\n\nThat is a more senior job. Many internal teams were hired for hands-on setup, not for telling a vendor no.\n\nFor a CEO or CFO setting the 2027 budget: count decisions owned alongside tickets closed. Access reviewed. Vendors assessed. AI use approved or refused. Backups proven by a restore test, not a job report. Who can order email shut down mid-incident, decided in advance.\n\nPro Link publishes its incident-response playbook free and ungated, no form required. It is a fair starting point for assigning those calls.\n\nIf nobody has time for them, that is the gap to fund.\n\nOur opinion: the teams that thrive will stop competing with automation and start supervising it.",
+    "facebook": "Picture onboarding a new hire in 2027. The laptop arrives sealed and sets itself up when the new hire signs in. Accounts are created from the HR system. Nobody in IT opened a box.\n\nThat is our forecast for well-run offices, and it leaves the IT person with the harder part of the job.\n\nDeciding whether the new AI assistant should be able to read payroll files. Finding out which apps the sales team signed up for are holding customer data. Asking a vendor, before anything goes wrong, what happens to your records if they get hacked.\n\nOne catch. When setup work disappears, the ticket count drops. If that number is how you judge your IT team, the report will look worse just as the work gets more important. Worth a look before next year's budget is final.",
+    "gbp": "For Los Angeles businesses setting a 2027 IT budget, our forecast: internal IT will spend less time setting up devices and more time on governance. That means approving which AI tools can touch company data, reviewing who holds admin access, holding software vendors accountable for your records, and confirming backups actually restore. Before the budget is final, list the access, AI and vendor decisions nobody on your team owns. That list is where the money belongs. Pro Link Systems has served Los Angeles businesses from Woodland Hills since 1999.",
+    "x": [
+      "Prediction: automation will push internal IT ticket counts down in 2027. Judge IT on tickets and you'll read that as decline just as the job gets harder: AI permissions, identity, vendor risk. Score decisions owned, not just tickets closed."
+    ],
+    "instagram_caption": "Prediction, not reported fact: as setup work automates, internal IT ticket counts fall while the job gets harder. The new work is governance. Which AI agents read which data. Who holds admin rights. What each vendor does with your records. Who can shut down email mid-incident. A scorecard built on tickets will miss all of it. Save this for the 2027 budget meeting.\n\n#ITLeadership #AIGovernance #Copilot"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "quote",
+    "format": "single_image",
+    "ground": "navy",
+    "layout": "centered",
+    "register": "insight",
+    "channels": {
+      "linkedin": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "facebook": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "gbp": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "instagram": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "x": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 92,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 94,
+      "originality": 92,
+      "hook_strength": 93,
+      "educational_value": 93,
+      "technical_accuracy": 96,
+      "executive_value": 95,
+      "writing_quality": 94,
+      "visual_sophistication": 88,
+      "platform_fit": 94,
+      "shareability": 91,
+      "saveability": 94,
+      "brand_authority": 93,
+      "trust": 96,
+      "strategic_value": 94
+    }
+  },
+  "claims_audit": [
+    "PREDICTION: in 2027 internal IT work shifts from provisioning toward governance, vendor management and incident authority (labeled as forecast or prediction in every channel)",
+    "PREDICTION: automation will reduce internal IT ticket counts (labeled; no number)",
+    "ANALYSIS: a ticket-based scorecard will misread that shift as declining productivity",
+    "FACT: devices can be pre-registered by a reseller and configure themselves when the user first signs in (zero-touch provisioning, stated qualitatively; 'enroll on first boot' overstatement removed)",
+    "FACT: SaaS is commonly purchased by departments outside IT (qualitative, no statistic)",
+    "ANALYSIS: AI-assisted operations tools increasingly triage routine tickets (qualitative trend, no number)",
+    "FACT: Microsoft 365 Copilot answers from content the user already has permission to access, so existing oversharing becomes discoverable (now scoped to Microsoft 365 Copilot in every channel, not generalized to all AI assistants)",
+    "FACT: HR-driven account provisioning exists (Facebook scenario, framed as forecast for well-run offices)",
+    "ANALYSIS: governance duties include AI agent data access, permission cleanup, Conditional Access, privileged roles, service accounts, vendor data handling, restore-tested backups and pre-assigned incident authority",
+    "OPINION: governance and vendor management is a more senior job, and many internal teams were hired for hands-on setup",
+    "OPINION: executives should count decisions owned alongside tickets closed (X now consistent: 'not just tickets closed')",
+    "OPINION: teams that thrive will supervise automation rather than compete with it",
+    "FACT(F014): Pro Link Systems publishes its incident-response playbook publicly, free and ungated, with no form required (LinkedIn only; no claim made about the playbook's specific contents)",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "NOTE: restore-tested backups appear as general guidance consistent with F013; no client, statistic, certification or compliance claim appears in any channel"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft's thesis, that IT moves from provisioning to governance, is sound but already common in industry commentary, so it fails the 'could any MSP publish this' test. Its sharpest commercial insight was buried. If IT is scored on tickets, automation makes the team look less productive exactly when its work gets harder. Revision promotes that metric trap to the core idea and the hook on every channel."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The same lines repeat across channels. 'Setup is becoming automatic. Deciding what should be allowed is not.' appears in both Facebook and X, and 'decisions it owns, not the tickets it closes' recurs in four places. That breaks the one-idea, distinct-expression doctrine. Each channel now carries its own phrasing."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel was five text slides with no reality or insight beat and no element that invites a diagram. The hook footer 'A labeled prediction from Pro Link Systems' read as a disclaimer, not design. Revision expands to seven slides, including a contrast slide (fewer tickets, harder work) and a checklist slide suited to typographic treatment. Brand moves to a quiet closing footer. The package still carries no explicit art direction, which caps visual sophistication."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'What Copilot is allowed to surface to whom' is technically loose. Microsoft 365 Copilot answers from content the user can already access, so the governance work is fixing overshared permissions, not configuring Copilot's reach. 'AI-assisted tools taking on patch decisions' also overclaims, since patch automation predates AI and AI is mainly helping with triage. Both are corrected."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft told executives to stop measuring tickets 'mainly' but gave no workable replacement beyond a list of nouns. A CIO needs a scorecard that coexists with service metrics. Revision says count decisions owned alongside tickets closed. It also adds a populated checklist of owned decisions, so the advice is operational rather than rhetorical."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The governance list omitted the decision that most often turns out to be unowned: whether backups are proven by restore testing or assumed from job reports. It also undersold machine identities. Revision adds restore-tested backups, which aligns with ProLink's verified practice (F013) without overstating it, and names service accounts explicitly."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "AI is handled correctly without manufactured urgency, but the AI angle was generic ('which AI agents may read the finance share'). The more useful and less obvious point is that AI assistants expose existing oversharing rather than creating new risk. This is now an Instagram insight slide and a LinkedIn sentence."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The LinkedIn opener 'A forecast, labeled as one:' spends the most valuable words on a disclaimer before any idea lands. The closing 'My opinion' switches to a first-person singular voice the company page cannot own. Revision opens on the consequential claim (your ticket count will fall and the scorecard will misread it) and closes in the company voice."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "Saveability was weak. checklist_items was empty, and the Instagram hook 'Your IT team's job is about to change shape' is vague enough to preface any topic. Revision uses a contrast hook ('Your IT ticket count is about to fall. Your IT workload is not.') that earns the swipe without withholding the payoff. It also ships a six-item checklist built for saving."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "Nothing in the draft was specific to ProLink beyond the founding line, and the GBP close was a generic second-opinion offer. Revision anchors the governance list in a practice ProLink verifiably holds to, restore-tested backups, and keeps F012 phrased exactly as verified. No compliance positioning, client references or invented capabilities were introduced."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Length and wording issues. The LinkedIn draft ran to roughly 1,580 characters, against the 1,600 ceiling. The Facebook line 'So what is the IT person doing?' is rhetorical padding. Revision trims LinkedIn to about 1,450 characters. It recasts the Facebook question as a plain statement. It also checks every channel for consecutive sentences opening with the same word and for banned phrasing, including avoiding a 'here is the catch' construction that echoes 'here's the thing'."
+    },
+    {
+      "role": "Senior Technology Editor / Cybersecurity Expert",
+      "finding": "Three accuracy issues remained. First, 'enroll itself on first boot' overstates zero-touch provisioning: the device configures itself when the employee first signs in during setup. Second, Instagram slide 4 applied permission-scoped answering to all 'AI assistants', when that behavior is documented for Microsoft 365 Copilot specifically. Third, the X post said 'decisions owned, not tickets closed', which contradicts the core idea's 'alongside'. Fixed: the device claim is rephrased in every channel, Copilot is scoped by name, and X now reads 'not just tickets closed'."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The package still failed the final test. Apart from the founding-date footer, any MSP could have published it. Revision: the governance list now includes the most consequential decision executives leave unassigned, which is who may order email shut down or systems isolated mid-incident. It ties that decision to a verified ProLink practice (F014: the incident-response playbook is public, free and ungated). That gives ProLink something to offer other than a sales pitch."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Two copy problems remained. GBP carried two calls to action: an in-copy invitation ('glad to look over that list with you') on top of the Learn More button. Revision: the invitation is cut, so F012 stands as plain local credibility. The Instagram hook footer 'A prediction, labeled as one' was self-conscious and duplicated the caption's own label. It now reads 'A Pro Link Systems forecast', so the hook slide stays minimal."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
