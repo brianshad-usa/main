@@ -93,7 +93,12 @@ def _http_post_form(url, fields):
 
 
 def _refresh_access_token(client_id, client_secret, refresh_token):
-    """Exchange a refresh token for a fresh 60-day access token."""
+    """Exchange a refresh token for a fresh 60-day access token.
+
+    SECURITY: never log a token value, or the raw token response. This repo is
+    public and GitHub masks only values stored as secrets, so anything else
+    printed here (such as a rotated refresh token) is readable by anyone in the
+    Actions log."""
     payload = _http_post_form(
         TOKEN_URL,
         {
@@ -105,18 +110,24 @@ def _refresh_access_token(client_id, client_secret, refresh_token):
     )
     access = payload.get("access_token")
     if not access:
-        raise RuntimeError(f"No access_token in refresh response: {payload}")
+        # Key names only: the response may still carry token values.
+        raise RuntimeError(
+            "No access_token in refresh response "
+            f"(keys: {', '.join(sorted(payload)) or 'none'})"
+        )
 
-    # LinkedIn may return a rotated refresh token. We can't write it back to
-    # GitHub secrets automatically, so surface it loudly if it changed.
+    # LinkedIn may return a different refresh token string. Say so, but never
+    # print it. The stored secret keeps working until it expires: LinkedIn
+    # refresh tokens have a fixed lifetime from the original authorization, so
+    # swapping in the new string would not extend it.
     new_refresh = payload.get("refresh_token")
     if new_refresh and new_refresh != refresh_token:
         _log(
-            "NOTE: LinkedIn returned a NEW refresh token. Update the "
-            "LINKEDIN_REFRESH_TOKEN GitHub secret with the value below to "
-            "avoid re-authorizing sooner than necessary:"
+            "NOTE: LinkedIn rotated the refresh token. The new value is NOT "
+            "printed (this repo's Actions logs are public). The stored "
+            "LINKEDIN_REFRESH_TOKEN still works until it expires; to replace "
+            "it, re-authorize with linkedin_auth.py and update the secret."
         )
-        _log(new_refresh)
 
     rt_days = payload.get("refresh_token_expires_in")
     if rt_days:
