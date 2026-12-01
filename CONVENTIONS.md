@@ -663,12 +663,18 @@ that I would like to host on our site similarly". Every app follows this one pat
   `/api/checkout/status` reports the webhook-verified payment, once per order. The Google Ads purchase
   conversion fires from `data-ads-send-to` on the thank-you page: M365 = conversion action "Purchase -
   M365 Security Assessment" (id 7911721395, Purchase, value from the tag, every conversion, deduped by
-  transaction_id) = `AW-1068497497/ySHlCLOTzbwdENn0v_0D` (2026-11-20). A new app gets its own action.
+  transaction_id) = `AW-1068497497/ySHlCLOTzbwdENn0v_0D` (2026-11-20). A new app gets its own action:
+  Google Workspace = "Purchase - Google Workspace Security Assessment" (id 7924513097, same settings, primary)
+  = `AW-1068497497/PuDcCMny2cIdENn0v_0D` (2026-11-30). Add each new action to `primary_actions` in the
+  war-room `ads/verify_config.py` and to `ACTION_CATEGORY` in `ads_engine/rules.py` ("purchases").
 - **Google Ads (2026-11-20, Brian):** campaign "ProLink M365 Security Assessment US 2026" (id
   24528974813): Search only, US presence, English, Manual CPC max $10, $10/day, 16 exact/phrase
   keywords, 40 negatives (the account's compliance list + DIY/jobs/training), one RSA with product-page
   facts only, suffix `utm_campaign=m365_assessment&utm_content=m365_assessment`. Google's planner:
   ~100 US searches/month, top-of-page bids $16.50-$50, so $10/day buys at most ~1 click/day.
+  2026-11-30: the Google Workspace assessment was added to the same campaign as its own ad group (landing
+  page `/google-workspace-security-assessment`, suffix `utm_campaign=gws_assessment&utm_content=gws_assessment`).
+  Account details stay in the private war-room repo (`ads/CHANGE_2026-11-30_gws_assessment.md`).
 - **Shared order contract + code.** One schema for every assessment app, copied VERBATIM from the
   agent's `config/order-schema.json` into `functions/_lib/checkout/schemas/m365-assessment-order-v1.js`
   (keep in sync; unknown fields make the agent reject an order). Its `allOf` / `if` / `then` rules pair
@@ -684,8 +690,10 @@ that I would like to host on our site similarly". Every app follows this one pat
   requires a new `terms_version` (so each order records the wording it accepted). Copy rules: the report lists findings by severity and
   has NO remediation steps; the review call is free with no prices given; remediation pricing never
   appears on the site; calls before ordering are welcome but optional (links marked
-  `data-bookings-link="<slug>"`, opening Brian's private Bookings meeting type "Microsoft 365 Security
-  Assessment: questions" in a new tab; write the URL's `@` as `%40` so Cloudflare Email Address Obfuscation
+  `data-bookings-link="<slug>"`, opening the SHARED Microsoft Bookings page "Pro Link Systems" (mailbox
+  ProLinkSystems5@, created 2026-11-30 at Brian's request instead of his personal meeting type), service
+  "Security Assessment questions" (30 min, Teams, Mon-Fri 9-5 Pacific, public; staff: Brian, add others in
+  Bookings), in a new tab; write the URL's `@` as `%40` so Cloudflare Email Address Obfuscation
   can't rewrite it; clicks = GA4 `book_call_click`); Pro Link approves every engagement (full refund if declined); access is
   read-only by app consent only; never suggest giving us an account or a password. Numbers quoted
   from the sample report are labelled sample data.
@@ -711,10 +719,10 @@ that I would like to host on our site similarly". Every app follows this one pat
   Sample report: the agent's `docs/examples/website-gws/` (regenerated 2026-11-24:
   39 issues, 2 critical / 8 high / 15 medium / 14 low; older copies said 40 and 9 high -- never use
   them) -> `assets/apps/google-workspace-security-assessment/` + `downloads/prolink-google-workspace-
-  security-assessment-sample-report.pdf`. It shares the Microsoft 365 Bookings link (`data-bookings-link=
-  "gws-security-assessment"`); Brian chose 2026-11-30 to rename that private meeting type so it covers
-  both assessments (the link doesn't change). Google Ads purchase conversion: none yet, so the
-  thank-you page's `data-ads-send-to` is empty.
+  security-assessment-sample-report.pdf`. It shares the Bookings link with the Microsoft 365 app
+  (`data-bookings-link="gws-security-assessment"`): since 2026-11-30 both go to the shared "Pro Link Systems"
+  page's "Security Assessment questions" service (see App #1). Google Ads purchase conversion on the
+  thank-you page: `AW-1068497497/PuDcCMny2cIdENn0v_0D` (see Tracking).
 - **Platform logos (Brian's decision 2026-11-30).** Microsoft's guidelines require a trademark licence for
   Microsoft 365 app icons (partner-programme membership is not one) and Google limits its product icons
   to its partner programmes; Brian was told and chose to show them anyway ("it really won't matter"),
