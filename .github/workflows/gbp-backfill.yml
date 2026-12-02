@@ -81,6 +81,9 @@ jobs:
           # Daily pace. Set the repo Actions VARIABLE GBP_BACKFILL_PER_RUN to
           # change it (defaults to 5 inside gbp_backfill.py if unset; hard cap 10).
           GBP_BACKFILL_PER_RUN: ${{ vars.GBP_BACKFILL_PER_RUN }}
+          # Optional: swap the photo on every post (JPG/PNG, 10 KB-5 MB, at least
+          # 250x250 px; checked before posting). Unset = social/gbp/blog-post-card.png.
+          GBP_BACKFILL_IMAGE_URL: ${{ vars.GBP_BACKFILL_IMAGE_URL }}
         run: |
           ARGS=""
           if [ -n "${{ github.event.inputs.max }}" ]; then

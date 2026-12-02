@@ -210,6 +210,17 @@ bypass the guard; fix the content instead.
   failed ledger commit made it re-post the same 5 articles daily (~140 duplicates, deleted
   11/16). Any job that writes state must save it somewhere it can push, and fail loudly
   when it can't.
+- **GBP post photos must meet Google's photo rules (2026-11-30):** JPG or PNG, 10 KB to 5 MB,
+  at least 250x250 px (support.google.com/business/answer/6103862). A photo that fails them gets
+  a bare `400 INVALID_ARGUMENT` with no field details. `logo.png` shrank from 1817x464 to 700x179
+  on 11/10; the backfill attached each article's og:image (= `/logo.png`), so from 11/15 it failed
+  daily, stuck on one article. The few posts that still went up carry Google's stale cached copy
+  of the old 1817x464 logo (`logo.png` is served with a 30-day cache header). The backfill now
+  attaches one fixed 1200x900 card, `social/gbp/blog-post-card.png` (served from
+  raw.githubusercontent.com; override with the Actions variable `GBP_BACKFILL_IMAGE_URL`), and
+  checks the photo against those rules before posting. Never use a page's og:image or the site
+  logo as a GBP photo. `gbp_post.post_update` never sends a URL with a CALL button (Google
+  rejects it: the social job's GBP post failed that way 11/21, 11/22 and 11/25).
 
 ## Microsoft UET tag / Bing Ads conversions (2026-10-12)
 
@@ -807,8 +818,8 @@ that I would like to host on our site similarly". Every app follows this one pat
     or registry change; `--check` validates the registry. Existing posts keep their head byte-for-byte except
     the BlogPosting author node, the breadcrumb label ("Insights") and the old inline blog `<style>`; the body
     between `<!-- PL:BODY -->` markers is never rewritten. Illustrations are generated SVGs
-    (`chrome/insight_art.py` -> `assets/insights/<slug>.svg`); og:image stays `/logo.png` (GBP backfill posts
-    og:image as a photo, so it must stay raster).
+    (`chrome/insight_art.py` -> `assets/insights/<slug>.svg`); og:image stays `/logo.png` (social link
+    previews need a raster image; since 2026-11-30 the GBP backfill no longer uses og:image at all).
   - **Attribution rule (Brian):** a post shows Brian Shad as author only when its entry has `"author":
     "brian-shad"` AND `approved_by`; everything else is published under the organization. New posts default to
     the organization.
