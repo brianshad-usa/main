@@ -207,6 +207,26 @@
     "lead": "Expert analysis and practical perspectives on technology leadership, cybersecurity, artificial intelligence, and the evolving challenges facing modern organizations."
   },
   "posts": {
+    "2026-12-02-t60-after-windows-10-end-of-life-upgrade-options-for-los-an": {
+      "title": "Every Windows 10 PC Left Is a Decision",
+      "summary": "The PCs still on Windows 10 are the hard cases. Each needs an owner, a reason, a path and a date, because ESU is a priced bridge with an exit, not a strategy.",
+      "date_published": "2026-12-02",
+      "date_modified": "2026-12-02",
+      "noindex": false,
+      "canonical": "https://prolinksystems.com/blog/2026-12-02-t60-after-windows-10-end-of-life-upgrade-options-for-los-an",
+      "words": 1201,
+      "category": "Technology Leadership",
+      "local": false,
+      "executive": true,
+      "author": "pro-link-systems",
+      "reviewers": [],
+      "takeaways": [
+        "The Windows 10 machines still in service are the hard cases, and each one needs a named owner, a documented reason, a path and a date.",
+        "Extended Security Updates are a bridge priced to cost more each year, useful only for a machine with a dated replacement plan.",
+        "Windows 11 matters less for its features than for the hardware-backed identity protections that modern access policy depends on."
+      ],
+      "illustration": "/assets/insights/2026-12-02-t60-after-windows-10-end-of-life-upgrade-options-for-los-an.svg"
+    },
     "2026-11-25-t57-ai-data-security-using-chatgpt-safely-at-your-los-angel": {
       "title": "Who Owns Your Company's AI History?",
       "summary": "Most AI policies police what staff paste. The bigger 2026 exposure is whose account holds the work and what it can reach.",
