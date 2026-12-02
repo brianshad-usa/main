@@ -1,0 +1,167 @@
+{
+  "post": "Your IT provider says your Microsoft 365 is secure. How would you know?\n\nOne email will tell you a lot. Ask for four things: who is enrolled in multi-factor sign-in, which security policies are switched on, who holds admin rights, and whether any email is being forwarded outside the company.\n\nA good answer looks like this. Everyone is enrolled, and sign-in actually requires the second step. Policies are enforced, not sitting in test mode. Only a few named people hold admin rights, using separate accounts for that work. No mailbox is quietly forwarding to an outside address or hiding messages under a rule nobody set up.\n\nAnything that doesn't match should come with a written reason. A well-run provider sends it all back within days, with plain-English notes.\n\nThis isn't a full audit. It is a fast, honest read on who can sign in and where your email goes.",
+  "headline": "Four Microsoft 365 reports to request by name",
+  "cta_label": "Get a second read",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/m365-security-assessment",
+  "image_file": "2026-12-02-s239-card.png",
+  "image_file_jpg": "2026-12-02-s239-card.jpg",
+  "theme": "m365_security",
+  "idea_id": "S239",
+  "core_idea": "'Are we secure?' gets you reassurance. Four reports requested by name get you evidence: MFA registration, Conditional Access (or security defaults), privileged roles, and external forwarding through any route. Each comes with a clear standard for good and every exception in writing. How the provider responds is part of the result.",
+  "channels": {
+    "linkedin": "Most executives can't say whether their Microsoft 365 is secure. What they can say is that nothing bad has happened yet. Those are different statements.\n\nA quiet record is a lagging measure. It tells you something only after it stops being true. One email gives you a better test.\n\nAsk your provider, or your internal IT lead, for four reports by name:\n\n1. User registration details for MFA\nGood: every active user registered, gaps explained. Registration isn't enforcement; that's the next report.\n\n2. Conditional Access policies, with state and exclusions\nGood: MFA required for everyone, policies on, not report-only, legacy authentication blocked. Without Conditional Access licensing, security defaults should be on.\n\n3. Privileged role assignments\nGood: a short list of named Global Administrators, each using an admin account separate from their daily mailbox.\n\n4. External forwarding and inbox rules\nGood: no mail leaving via mailbox forwarding, inbox rules or transport rules, and no rules silently moving or deleting messages, unless explained.\n\nThen ask for every exception in writing. Every tenant has a few: an emergency access account, an old scanner. Undocumented ones are where the risk lives.\n\nMy view: the response is part of the result. A team that genuinely runs your tenant returns these within days, with plain commentary. If the request causes a scramble, that is information too.\n\nTransparency is a standard we apply to ourselves. Pro Link's incident-response playbook is public, with no form required.\n\nRepeat yearly, and whenever someone in IT leaves.",
+    "facebook": "Your IT provider says your Microsoft 365 is secure. How would you know?\n\nOne email will tell you a lot. Ask for four things: who is enrolled in multi-factor sign-in, which security policies are switched on, who holds admin rights, and whether any email is being forwarded outside the company.\n\nA good answer looks like this. Everyone is enrolled, and sign-in actually requires the second step. Policies are enforced, not sitting in test mode. Only a few named people hold admin rights, using separate accounts for that work. No mailbox is quietly forwarding to an outside address or hiding messages under a rule nobody set up.\n\nAnything that doesn't match should come with a written reason. A well-run provider sends it all back within days, with plain-English notes.\n\nThis isn't a full audit. It is a fast, honest read on who can sign in and where your email goes.",
+    "gbp": "For Los Angeles businesses on Microsoft 365: a useful security check takes one email and no admin access. Ask your IT provider for four reports by name: MFA registration details, Conditional Access policies (or security defaults where Conditional Access isn't licensed), privileged role assignments, and external forwarding and inbox rules. Good answers: every user enrolled and MFA enforced, policies on rather than report-only, a short list of named admins, and no unexplained forwarding. Get exceptions in writing. Pro Link Systems has served LA businesses from Woodland Hills since 1999; we're glad to give what comes back a second read.",
+    "x": [
+      "'Are we secure?' gets you reassurance. 'Send me our MFA registration report, Conditional Access policies, admin role list and external forwarding rules' gets you evidence. How fast it arrives is part of the answer."
+    ],
+    "instagram_caption": "Ask whether your Microsoft 365 is secure and you get reassurance. Request four reports by name and you get evidence.\n\nThe four: MFA registration details, Conditional Access policies, privileged role assignments, and external forwarding and inbox rules. Compare each against the standard in the slides, and get every exception in writing.\n\nHow quickly they come back tells you something too.\n\n#Microsoft365 #Cybersecurity #LosAngelesBusiness"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "tip_banner",
+    "format": "single_image",
+    "ground": "white",
+    "layout": "banner",
+    "register": "how_to",
+    "channels": {
+      "linkedin": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "facebook": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "gbp": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "instagram": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "x": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 97,
+      "timeliness": 91,
+      "originality": 94,
+      "hook_strength": 94,
+      "educational_value": 97,
+      "technical_accuracy": 97,
+      "executive_value": 97,
+      "writing_quality": 95,
+      "visual_sophistication": 91,
+      "platform_fit": 95,
+      "shareability": 95,
+      "saveability": 97,
+      "brand_authority": 95,
+      "trust": 97,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "FACT(F014): Pro Link Systems publishes its incident-response playbook publicly, free and ungated, with no form required",
+    "FACT(Microsoft product documentation): Microsoft Entra provides an authentication methods user registration details report showing MFA registration per user",
+    "FACT(Microsoft product documentation): MFA registration does not by itself require MFA at sign-in; enforcement comes from Conditional Access policies or security defaults",
+    "FACT(Microsoft product documentation): Conditional Access policies can be on, off, or report-only, and can carry user exclusions",
+    "FACT(Microsoft product documentation): Conditional Access requires Microsoft Entra ID P1, included in Microsoft 365 Business Premium and E3/E5; tenants without it can use security defaults",
+    "FACT(Microsoft product documentation): legacy authentication can be blocked via Conditional Access, and security defaults also block it",
+    "FACT(Microsoft product documentation): privileged role assignments such as Global Administrator can be listed and reported",
+    "FACT(Microsoft product documentation): in Exchange Online, mail can be forwarded externally through mailbox forwarding settings, inbox rules, or transport (mail flow) rules, and each can be identified and reported",
+    "ANALYSIS: absence of incidents is a lagging measure of tenant security",
+    "ANALYSIS: inbox rules that silently move or delete messages warrant explanation because they can conceal mailbox misuse",
+    "ANALYSIS: good answers include full MFA registration with enforcement, policies switched on, blocked legacy authentication, a short named admin list with separate admin accounts, and no unexplained forwarding or rules",
+    "ANALYSIS: exceptions such as emergency access accounts are normal; undocumented exceptions are the risk",
+    "ANALYSIS: the four reports cover sign-in and mail flow; they are a fast read, not a full security audit",
+    "OPINION: a team that genuinely runs a tenant should return these reports within days, with commentary; a scramble is itself informative",
+    "OPINION: repeat the check yearly and whenever IT staff change"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "Almost any MSP could have published the draft's checklist. Its one ownable idea, that the provider's response is itself the result, sits buried late in the LinkedIn post and is weak elsewhere. The revision leads with evidence over assurance on every channel. It also ties the theme to a verified Pro Link behavior (F014: the incident-response playbook is public and ungated). That makes the transparency argument something Pro Link visibly practices, not just preaches."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The Instagram story is structured around the process (Step 1 / Step 2 / Step 3), which crams the 'what good looks like' content onto one dense slide. The revision restructures it as one report per slide, each paired with its own standard. That gives a real progression and a slide set worth saving."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The draft's Step 2 slide body runs about 30 words. That breaks the 'no paragraphs of tiny text' rule. Splitting it across four report slides keeps each body under roughly 25 words and leaves room for a consistent label/standard layout. The package still carries no design specification, so visual quality depends entirely on the renderer's system."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "Accuracy gap: 'MFA registration' is not 'MFA enforcement'. A user can be registered while no policy requires the second factor at sign-in, so the draft's 'good' standard could pass a tenant that enforces nothing. The revision states explicitly that registration is not enforcement and makes 'MFA required for all users' the Conditional Access standard. The report is also given its actual Entra name, user registration details."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft assumes every tenant has Conditional Access. CA requires Microsoft Entra ID P1, which is included in Business Premium and E3/E5 but not in Business Basic or Standard. Many 20–100 seat firms would get back an empty CA report and wrongly read it as failure, or as irrelevant. The revision adds security defaults as the baseline standard for plans without CA."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The forwarding check is too narrow. In business email compromise, attackers commonly create inbox rules that move or delete messages to hide replies, not only rules that forward. Forwarding can also be set at the mailbox level, not just by rule. The revision widens report 4 to external forwarding plus inbox rules that silently move or delete mail."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The draft has no AI angle, and that is correct. Bolting on Copilot or AI phishing would be manufactured urgency, which the standards forbid. The one weakness is the missed context that identity hygiene underpins every later AI-governance conversation. This was deliberately left out to keep one core idea per cycle."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "'Tenant' appears in hooks without context, and the draft assumes the reader has an external provider. Many 100–500 seat firms have an internal IT lead. The revision addresses 'your provider, or your internal IT lead' on LinkedIn and keeps 'tenant' out of the Instagram hook."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post is a compressed summary, not an observation, so nobody reposts it. The revision rebuilds it around the contrast 'Are we secure?' gets reassurance while four named reports get evidence, with speed of delivery as the kicker. The Instagram caption also stacked two CTAs ('Save this' plus the CTA slide), so 'Save this' is removed."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The draft's GBP and Instagram CTAs are fine. Saying 'we're glad to take a look' implies only general IT capability and makes no unverified claim. The real brand weakness was that nothing in the package showed Pro Link holding itself to the transparency standard it recommends. The F014 line on LinkedIn fixes that without becoming a second CTA."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Three breaches of the consecutive-sentence rule: the LinkedIn opener ('You don't need... You need...'), the Instagram caption opener (same pattern), and the takeaway slide pairing. Several revision drafts also reintroduced 'An... An...' and 'A... A...' pairs, which were caught and fixed. LinkedIn is held under 1,600 characters and GBP under 700."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "Report 4 implied inbox rules are the only route for external forwarding. Mail can also leave through mailbox-level forwarding settings and admin-created transport rules. An executive who receives only an inbox-rule export would wrongly believe the check is complete. Fixed in LinkedIn, Instagram slide 4, the checklist and the claims audit. Two related precision fixes: GBP's 'security defaults on smaller plans' becomes a licensing condition, and Facebook's closing line ('you'll know where you stand') overclaimed what four identity-and-mail reports can establish. It now says the check is not a full audit."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Visual sophistication was the weakest dimension. The four report slides lacked a visible progression device, so the carousel read as a list instead of a system. The revision adds 'Report 1 of 4' kickers and a repeated '1 / 4' footer index, and holds every report body to the same 'Good:' standard sentence. That gives the designer a fixed typographic grid (index, report name, standard) that repeats across slides and is recognizable before the logo."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "On the 'could any MSP publish this' test, the playbook-transparency line is the only ProLink-specific element, and it must not grow into a claim. The verified facts do not say Pro Link returns these reports within days. The line therefore stays a statement about the public, ungated playbook, the 'within days' standard stays labelled as opinion, and no fact is invented. The remaining differentiation comes from the editorial stance itself: naming the reports, defining 'good', and treating the provider's response as evidence. That is a stance most providers would avoid publishing because it invites scrutiny of themselves. The draft passes on that basis."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
