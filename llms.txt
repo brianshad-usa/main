@@ -8,7 +8,7 @@ Pro Link Systems is a managed IT services provider (MSP) serving the greater Los
 - Phone: 1-800-890-6133
 - Email: info@prolinksystems.com
 - Standard business hours: Monday-Friday, 9 AM - 5 PM Pacific. 24/7 response availability for managed-service clients under contract, through the on-call help desk after hours.
-- Founded: 1999 (25+ years in business)
+- Founded: 1999, in Woodland Hills, California
 - Service area: Greater Los Angeles - San Fernando Valley, West LA, the South Bay, the San Gabriel Valley, the Conejo Valley and Ventura County, and Orange County
 - YouTube: https://www.youtube.com/channel/UCm0_oUdW9jLC_HX7pxpIAWA
 
@@ -34,7 +34,7 @@ Pro Link Systems is a managed IT services provider (MSP) serving the greater Los
 - [Backup & Disaster Recovery](https://prolinksystems.com/backup-disaster-recovery): Automated backups, ransomware recovery, tested failover, and business continuity planning.
 - [24/7 IT Help Desk](https://prolinksystems.com/it-help-desk): Help desk for managed-service clients from our in-house, US-based team: answered live during business hours, on-call after hours (24/7 response availability); average ticket first-response time is 15 minutes.
 - [AI & Automation Services](https://prolinksystems.com/ai-automation-services): AI knowledge assistants, workflow automation, Microsoft Copilot deployment, and custom AI solutions.
-- [Outsourced IT Services](https://prolinksystems.com/outsourced-it-services-los-angeles): Replace an in-house IT department with a flat-rate team of local engineers, ideal for businesses with 5 to 100 employees.
+- [Outsourced IT Services](https://prolinksystems.com/outsourced-it-services-los-angeles): Replace an in-house IT department with a flat-rate team of local engineers, for organizations of about 10 to 200 employees.
 - [Co-Managed IT Services](https://prolinksystems.com/co-managed-it-services): Augment an existing internal IT person or team with help desk overflow and after-hours coverage for clients under contract, SOC-backed cybersecurity, cloud, backup, and vCIO strategy - we extend your team, not replace it. Experience includes co-managed engagements with CR&R Environmental Services, LISI Aerospace and Fralock.
 - [Microsoft 365 Support](https://prolinksystems.com/microsoft-365-support-los-angeles): Microsoft 365 setup, migration, and management - Exchange, Teams, SharePoint, Azure AD, security hardening, and licensing optimization.
 - [Self-Service Assessments](https://prolinksystems.com/self-service): Fixed-price security assessments ordered and paid online: Microsoft 365 and Google Workspace. Pro Link Systems approves every engagement and reviews every result before it reaches the client.
