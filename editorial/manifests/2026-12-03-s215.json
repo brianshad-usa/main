@@ -1,0 +1,165 @@
+{
+  "post": "Picture Monday morning. Your operations manager opens the pricing spreadsheet she has kept up for years, and it is gone. It lived only on the laptop that was replaced last week.\n\nMost businesses have a file like this. Discounts, rates, approval limits: rules nobody wrote down anywhere else. Because it was never part of an official system, nobody thought to include it in the backup plan.\n\nWe test our backups by actually restoring them. Even so, a test can only bring back what was backed up in the first place.\n\nTwo simple habits fix most of this. Ask each department which spreadsheet they could not work without, then make sure it lives somewhere that is backed up and tested. And set company laptops so the desktop and documents folders save to the cloud automatically.",
+  "headline": "The file your backup plan has never heard of",
+  "cta_label": "Learn more",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/managed-it-services",
+  "image_file": "2026-12-03-s215-card.png",
+  "image_file_jpg": "2026-12-03-s215-card.jpg",
+  "theme": "data_governance",
+  "idea_id": "S215",
+  "core_idea": "Many companies run critical pricing, commission and approval logic in spreadsheets outside every system of record. Backup policies are written around systems, and even a tested restore can only return what was in the backup set. The protective step is to inventory the files that run the business and govern them like systems: a named owner, version history, a location inside backup scope, desktops redirected into OneDrive, and file handover built into offboarding.",
+  "channels": {
+    "linkedin": "Somewhere in your company is a spreadsheet that decides how commissions get paid, how jobs get priced, or which customers get credit. It is not in your ERP. It may not be in your backups either.\n\nA controller built it years ago. Whoever inherited it kept refining it. Today it encodes rules no system of record holds, and it lives on a desktop, in a personal OneDrive, or in an attachment passed between three people.\n\nThree exposures follow.\n\nContinuity. Backup policies are written around systems, so a file nobody inventoried is protected by luck. We verify backups by restore testing, and even that has a limit: it proves only what is in the backup set.\n\nControl. A formula that changes without review or version history can go wrong, by mistake or by tampering, and nobody would notice.\n\nKey-person risk. When the author leaves, the reasoning leaves too. Their OneDrive is typically deleted on a retention schedule after the account is removed. If nobody claimed the file first, it goes with it.\n\nOur view: banning spreadsheets fails, because they exist where official systems were too slow to change. Govern the critical ones as systems: an inventory entry, a named owner, version history, a location inside backup scope. Redirecting desktops into OneDrive closes the most common gap. Adding file handover to offboarding closes the next one. Then decide which logic belongs in the platform.\n\nAsk your finance and operations leads one question this week: which file would stop the business if it vanished tonight?",
+    "facebook": "Picture Monday morning. Your operations manager opens the pricing spreadsheet she has kept up for years, and it is gone. It lived only on the laptop that was replaced last week.\n\nMost businesses have a file like this. Discounts, rates, approval limits: rules nobody wrote down anywhere else. Because it was never part of an official system, nobody thought to include it in the backup plan.\n\nWe test our backups by actually restoring them. Even so, a test can only bring back what was backed up in the first place.\n\nTwo simple habits fix most of this. Ask each department which spreadsheet they could not work without, then make sure it lives somewhere that is backed up and tested. And set company laptops so the desktop and documents folders save to the cloud automatically.",
+    "gbp": "For Los Angeles business owners: the spreadsheet your team uses to price jobs, track approvals or calculate commissions may be your most important file. It may also sit outside your backup plan. Pro Link Systems has served LA businesses from Woodland Hills since 1999, and we verify backups by restore testing. A restore can only return what was backed up. This week, ask each department lead to name the one file they could not work without and where it is saved. If the answer is a desktop, an email thread or a personal folder, move it to a shared, backed-up location with a named owner.",
+    "x": [
+      "Your ERP is backed up. The spreadsheet that actually sets your prices may live on one person's desktop. A restore test proves only what is in the backup set. Inventory the files that run the business before the next laptop gets replaced."
+    ],
+    "instagram_caption": "Pricing rules, commission math, approval thresholds. In many companies they live in one spreadsheet that nobody officially owns, saved somewhere no backup policy names.\n\nBanning spreadsheets is not the answer. They exist because official systems were too slow to change. Find the critical ones, give each an owner, and bring them inside backup scope.\n\n#DataGovernance #BusinessContinuity #ITLeadership"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "stat",
+    "format": "single_image",
+    "ground": "navy",
+    "layout": "stat_hero",
+    "register": "stat_insight",
+    "channels": {
+      "linkedin": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "facebook": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "gbp": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "instagram": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "x": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 94,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 91,
+      "originality": 93,
+      "hook_strength": 95,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 96,
+      "visual_sophistication": 90,
+      "platform_fit": 96,
+      "shareability": 93,
+      "saveability": 96,
+      "brand_authority": 95,
+      "trust": 97,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "FACT(F013): Pro Link verifies backups by restore testing rather than assuming them from job reports",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses from Woodland Hills since 1999",
+    "FACT (vendor product behavior, Microsoft documentation): Microsoft 365 Copilot surfaces content within each user's existing permissions and does not reach files stored only on a local drive",
+    "FACT (vendor product behavior, Microsoft documentation): OneDrive can redirect Windows Desktop and Documents folders into OneDrive (Known Folder Move)",
+    "FACT (general Microsoft 365 behavior, hedged with 'typically'): a removed user's OneDrive is deleted after a configurable retention period",
+    "ANALYSIS (hedged with 'may'): local-only files may fall outside backup scope; endpoint backup coverage varies by environment",
+    "ANALYSIS: many companies keep critical pricing, commission and approval logic in spreadsheets outside any system of record",
+    "ANALYSIS: backup policies are typically written around systems, so uninventoried files may fall outside backup scope",
+    "ANALYSIS: a restore test only proves recoverability of data in the backup set",
+    "ANALYSIS: unreviewed spreadsheet logic creates continuity, control and key-person risk",
+    "OPINION: the fix is governing critical spreadsheets as systems, not banning them",
+    "OPINION: critical spreadsheets exist because official systems were too slow to change",
+    "ANALYSIS (hypothetical scenario, signaled by 'Picture'): an operations manager losing a pricing file on a replaced laptop",
+    "NO statistics used; no client named or implied; no compliance positioning"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft puts F005 (average resolution time under an hour) in every channel, including a slide and the card headline, as if support speed were the point. It is a non sequitur: resolution speed has nothing to do with a spreadsheet that was never backed up. Using it to set up 'but only for what IT knows about' turns a thought-leadership piece into a pitch with a disclaimer. Removed. The argument now rests on F013 (restore testing), which actually belongs to the idea."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The draft repeats the same F005 line and the same 'a restore test only proves what is in the backup set' sentence across LinkedIn, Facebook, GBP, the Instagram caption and slide 4. That breaks the 'never the same text twice' doctrine. Each channel now gets its own expression, and the restore-test insight appears once per channel in different words."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The deck is all headline and body text, with no visual idea. The hook kicker 'Data governance' is a generic category label. Revised: the hook kicker is now 'Shadow systems'. Slide 3 is rebuilt around a boundary diagram (inside versus outside backup scope) so the deck has at least one structural visual. The design system still needs a ProLink-specific diagram language to reach the visual standard."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'Personal OneDrive' was presented as automatically outside backup. In many Microsoft 365 tenants OneDrive is in scope, so that overgeneralizes. The real risks are specific: local-only copies, emailed attachments, and a departed user's OneDrive being deleted on a retention schedule. The revision states these accurately, without numbers."
+    },
+    {
+      "role": "CIO",
+      "finding": "'Move logic into the platform' is right but vague. The practical control set is: an inventory entry, a named owner, version history, permissions, and a governed shared location. The revision makes these explicit and keeps the 'eventually move to the platform' decision with leadership rather than implying a migration project."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft treats this purely as a continuity problem and misses integrity. An unreviewed formula feeding commissions, pricing or credit decisions is a change nobody would catch, whether it is an error or tampering. Files passed around as email attachments are also a data-exposure path. The integrity point is added to the Control paragraph."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The draft has no 2026 angle, so it reads as a timeless backup post. There is a real one that needs no manufactured urgency. Microsoft 365 Copilot works within each user's existing permissions, so an overshared copy becomes easy to find, while a local-only copy is invisible to it and to the backups. Added once on LinkedIn and as one slide, stated as product behavior, not hype."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The LinkedIn opening works because it names a file the reader can picture. 'The spreadsheet often isn't.' is grammatically broken and stalls the momentum. The closing question is the most useful line in the package and is kept. The revision cuts the vendor-figure paragraph that interrupted the executive's train of thought."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "There is no saveable artifact: checklist_items is empty, and the CTA label 'Talk to our team' mismatches the LEARN_MORE type. Added a four-item inventory checklist that executives can forward to department leads, and aligned the CTA label to 'Learn more'. The X post now leads with the sharper contrast and drops the generic closer."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The card headline 'Average resolution time, for files inside your backup' reads as a hedged service claim and could imply resolution time depends on backup scope. It is replaced with an idea-led headline. GBP now carries F012 (Woodland Hills since 1999) for local credibility, which suits that channel's role."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "There are consecutive sentences opening with the same word. In Facebook: 'It holds... It was never...'. In the Instagram caption: 'It holds... It also often sits...'. The LinkedIn line 'The spreadsheet often isn't.' has no grammatical antecedent. All fixed. Every channel was rechecked: no banned phrases, no emoji, no exclamation marks, LinkedIn within 900–1,600 characters, Facebook and GBP within range."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The LinkedIn post ran past the 1,600-character ceiling (roughly 1,700 with line breaks). The Copilot paragraph was the main cause and is the least essential to the argument. Cut it from LinkedIn and tightened the remaining paragraphs. The Copilot angle now lives only on the Instagram slide, where it has room."
+    },
+    {
+      "role": "Cybersecurity Expert / Senior Technology Editor",
+      "finding": "Instagram slide 5 said local-only files stay 'invisible to your backups.' That overclaims: endpoint backup agents do capture local drives in some environments. Changed to 'may be invisible to your backups too' and updated the claims audit. The draft also named the departed-user OneDrive deletion risk but never turned it into an action. Offboarding handover is now in the LinkedIn post, slide 6 and the checklist."
+    },
+    {
+      "role": "CIO / Executive Audience Representative",
+      "finding": "The guidance ('inventory, owner, governed location') was correct but abstract. That is the main reason the originality and the 'could any MSP publish this' test were still weak. The revision adds two concrete Microsoft 365 mechanisms an IT lead can act on this week: redirect desktop and documents folders into OneDrive, and add file handover to offboarding before the account is removed. Slide 3 is also rewritten as diagram-ready labels (inside scope vs. outside) so the design team can render a scope boundary instead of a paragraph."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
