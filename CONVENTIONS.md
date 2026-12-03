@@ -36,6 +36,15 @@ bypass the guard; fix the content instead.
   **Preserve them exactly**; never wipe, reorder, or "clean up" this file.
 - `_headers` carries `Strict-Transport-Security: max-age=31536000` — deliberately
   no `includeSubDomains`, no `preload`. Do not add them without explicit approval.
+- The repo root is the deploy root, so internal files are served too: every `.py`,
+  `.md`, `.json`, `.yml`, `.mjs`, `.sh`, `.pyc` and dotfile (178 on 2026-12-02; no
+  page links to any of them). The zone's WAF custom rule **"Block internal repo
+  files"** (dashboard → Security → WAF, action Block) stops them on the apex and www,
+  and `_headers` marks the same patterns `X-Robots-Tag: noindex` as the in-repo
+  backstop. A page that needs a public file of one of these types needs an exception
+  in BOTH. Never block or noindex `.txt`/`.xml` (llms.txt, robots.txt, sitemap.xml).
+  Rule expression, so it can be rebuilt:
+  `(http.host in {"prolinksystems.com" "www.prolinksystems.com"} and (http.request.uri.path.extension in {"md" "py" "pyc" "sh" "ps1" "bat" "mjs" "cjs" "yml" "yaml" "json" "toml" "ini" "cfg" "env" "log" "tmp" "bak" "lock"} or (http.request.uri.path contains "/." and not http.request.uri.path contains "/.well-known/")) and http.request.uri.path ne "/assets/fonts/LICENSES.md")`
 - `404.html` in repo root is the custom 404 (Pages serves it with real 404 status).
   It stays `noindex` and out of the sitemap.
 - Cloudflare **Email Address Obfuscation is ON** by design; the resulting
@@ -133,18 +142,20 @@ bypass the guard; fix the content instead.
 
 - All Google API OAuth lives in ONE Cloud project: **"ProLink - Sandbox"**
   (being renamed "ProLink Marketing APIs"), project number **6748977141**,
-  owned by brianshad@gmail.com. It holds the "ProLink Ads client" OAuth client.
+  owned by Brian's personal Google account (exact login: the `login_hint` in
+  `C:\Googleads\dashboard\generate_gsc_token.py`, private war-room repo). It
+  holds the "ProLink Ads client" OAuth client.
   **Never migrate this client to another project** — OAuth clients can't move,
   and re-minting would touch the working Ads pipeline. Enabled APIs there:
   Google Ads, Search Console, Places (classic).
 - Search Console property is **URL-prefix `https://prolinksystems.com/`**
-  (NOT sc-domain), owner brianshad@gmail.com.
+  (NOT sc-domain), owner: the same personal Google account.
 - **Dual secret stores**: `C:\Googleads\secrets.env` (local scheduled tasks)
   AND GitHub Actions secrets on `brianshad-usa/prolink-warroom` (cloud
   workflows refresh.yml / cmo-weekly.yml). Any re-minted token or new key
   (esp. GSC_REFRESH_TOKEN, GOOGLE_PLACES_API_KEY) must be updated in BOTH,
   or local and cloud dashboards silently diverge.
-- `dashboard/generate_gsc_token.py` pins login_hint=brianshad@gmail.com,
+- `dashboard/generate_gsc_token.py` pins login_hint to that owner account,
   supports `--no-browser` (paste URL into the right browser profile), and
   prefers GSC_CLIENT_ID/GSC_CLIENT_SECRET when set (falls back to Ads client).
 
