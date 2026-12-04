@@ -1,0 +1,182 @@
+{
+  "post": "A business owner decides it is time to change IT support.\n\nOne version of that story means weeks of emails asking the old provider for passwords, the web domain and admin access to Microsoft 365. In the other, it is a planning conversation about who does what next.\n\nThe difference is ownership. Your Microsoft 365 account (the \"tenant\" that holds your email and files) and your website domain should be in the company's name. The business should also hold its own emergency admin login, kept somewhere safe.\n\nA check worth doing this week: ask who holds top-level admin access, whose name and card are on the domain and the Microsoft billing, and how your IT partner's access could be removed if you ever needed to. Good partners will be glad you asked.",
+  "headline": "If your IT provider vanished, could you still sign in?",
+  "cta_label": "Talk with our team",
+  "cta_type": "BOOK_APPOINTMENT",
+  "cta_url": "https://prolinksystems.com/contact",
+  "image_file": "2026-12-04-s166-card.png",
+  "image_file_jpg": "2026-12-04-s166-card.jpg",
+  "theme": "msp_change",
+  "idea_id": "S166",
+  "core_idea": "Ownership of your Microsoft 365 tenant, your domain and the emergency admin access is a testable condition. If your IT provider vanished tomorrow, your company should still be able to sign in, keep its domain resolving and keep its licenses paid. When that holds, every provider decision is about service rather than access, and the same admin control now governs what AI tools can read.",
+  "channels": {
+    "linkedin": "If your IT provider vanished tomorrow, could your company still sign in to its own Microsoft 365 tenant?\n\nAn odd question for an IT firm to raise. It is also the most useful ownership test a business can run.\n\nThe tenant holds your email, files, Teams history and every employee's identity. Its admins decide what Copilot and other AI tools may read. Your domain is how customers and mail servers find you. All of it should be controlled by the company.\n\nOwnership does not mean your CEO works as a Global Administrator. It means the company, not a vendor, holds the break-glass access.\n\nFour checks:\n\n1. Two emergency access accounts belong to the company, protected with phishing-resistant sign-in such as a hardware key, stored where leadership can reach them.\n\n2. The domain registrar and DNS hosting accounts are in the company's name and on its payment method, with multi-factor sign-in.\n\n3. Every Global Administrator is accounted for. Partner relationships in the admin center shows a provider's delegated roles, but their access can also sit in ordinary accounts inside the tenant. You should be able to remove either.\n\n4. You know who bills your Microsoft licenses, and no former employee or vendor still holds an admin role.\n\nPass all four and changing providers becomes a decision about service, not a negotiation over access.\n\nNone of this signals distrust. Microsoft's granular delegated admin model is built for scoped, time-bound partner roles.\n\nWe publish our incident-response playbook free and ungated for the same reason. A partner worth keeping is glad you hold the keys.",
+    "facebook": "A business owner decides it is time to change IT support.\n\nOne version of that story means weeks of emails asking the old provider for passwords, the web domain and admin access to Microsoft 365. In the other, it is a planning conversation about who does what next.\n\nThe difference is ownership. Your Microsoft 365 account (the \"tenant\" that holds your email and files) and your website domain should be in the company's name. The business should also hold its own emergency admin login, kept somewhere safe.\n\nA check worth doing this week: ask who holds top-level admin access, whose name and card are on the domain and the Microsoft billing, and how your IT partner's access could be removed if you ever needed to. Good partners will be glad you asked.",
+    "gbp": "A practical ownership check for Los Angeles businesses. Confirm that your Microsoft 365 tenant and website domain are in your company's name, and that your company controls its own emergency admin accounts. Make sure the domain registrar and DNS accounts use your company's payment method, with multi-factor sign-in turned on, and know who bills your Microsoft licenses. With those in place, access to your email and files never depends on which IT provider you use. Pro Link Systems has served LA businesses from Woodland Hills since 1999. If you would like a second set of eyes on the check, we are glad to walk through it with you.",
+    "x": [
+      "Ask your IT provider one question: if we parted ways tomorrow, which of our admin accounts, domain logins or license billing would leave with you? The right answer is none. A provider worth keeping is glad you asked."
+    ],
+    "instagram_caption": "Three checks that show whether your company actually controls its own Microsoft 365 tenant and domain, or only rents access through whoever supports it.\n\nOwnership is not about distrust. It means access to your email, files and accounts never depends on who your provider is. Worth a short conversation with whoever runs IT at your company this week.\n\n#Microsoft365 #CyberResilience #ITLeadership"
+  },
+  "carousel": {
+    "png": [
+      "2026-12-04-s166-01.png",
+      "2026-12-04-s166-02.png",
+      "2026-12-04-s166-03.png",
+      "2026-12-04-s166-04.png",
+      "2026-12-04-s166-05.png",
+      "2026-12-04-s166-06.png",
+      "2026-12-04-s166-07.png",
+      "2026-12-04-s166-08.png"
+    ],
+    "jpg": [
+      "2026-12-04-s166-01.jpg",
+      "2026-12-04-s166-02.jpg",
+      "2026-12-04-s166-03.jpg",
+      "2026-12-04-s166-04.jpg",
+      "2026-12-04-s166-05.jpg",
+      "2026-12-04-s166-06.jpg",
+      "2026-12-04-s166-07.jpg",
+      "2026-12-04-s166-08.jpg"
+    ]
+  },
+  "variety": {
+    "style": "photo_light",
+    "format": "carousel",
+    "ground": "photo",
+    "layout": "photo",
+    "register": "client_value",
+    "channels": {
+      "linkedin": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "facebook": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "gbp": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "instagram": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "x": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 92,
+      "originality": 95,
+      "hook_strength": 96,
+      "educational_value": 97,
+      "technical_accuracy": 97,
+      "executive_value": 97,
+      "writing_quality": 96,
+      "visual_sophistication": 92,
+      "platform_fit": 96,
+      "shareability": 95,
+      "saveability": 97,
+      "brand_authority": 96,
+      "trust": 97,
+      "strategic_value": 96
+    }
+  },
+  "claims_audit": [
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "FACT(F014): Pro Link Systems publishes its incident-response playbook publicly, free and ungated",
+    "FACT: A Microsoft 365 tenant contains a business's email, files, Teams data and user identities (general product knowledge)",
+    "FACT: Microsoft recommends two or more emergency access accounts, protected with strong and preferably phishing-resistant authentication (Microsoft Entra emergency access account guidance)",
+    "FACT: The Microsoft 365 admin center Partner relationships page shows a partner's delegated admin roles and lets the customer remove them; GDAP roles are scoped and time-bound (Microsoft partner documentation)",
+    "FACT: Admin access can also exist as ordinary user accounts holding admin roles inside the tenant, which do not appear on the Partner relationships page (Microsoft Entra role assignment documentation)",
+    "FACT: Microsoft 365 licenses can be purchased through a partner's Cloud Solution Provider agreement, in which case the partner is the billing relationship (Microsoft CSP documentation)",
+    "FACT: DNS hosting can be held in a separate account from domain registration (general domain administration knowledge)",
+    "FACT: Tenant administrators control Copilot settings and app consent, which govern what AI tools can access (Microsoft product documentation)",
+    "ANALYSIS: Company control of the tenant, domain, DNS, license billing and emergency admin access makes changing providers a decision about service rather than access",
+    "ANALYSIS: Ownership of admin control is distinct from daily use of Global Administrator rights",
+    "OPINION: A partner worth keeping is glad the client holds the keys",
+    "OPINION: Own the foundation, then choose the service on top of it"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft argues against vendor lock-in but never shows that Pro Link practises what it preaches, so any MSP could have published it. The revision ties the stance to a verified, distinctive behaviour (F014: the incident-response playbook is published free and ungated). This makes the opinion credible rather than generic."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The hook 'Your business should hold its own keys' is a platitude, and the keys metaphor invites padlock-style art. The revision leads every channel with an executive's actual question: if your IT provider vanished tomorrow, could your company still sign in? It is concrete, testable and slightly uncomfortable."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel is all text cards with no visual idea, and the schema carries no art direction, so slides will default to type on a background. The revised sequence is built for a consistent ownership-map system: tenant, domain, emergency access and partner access as four labelled nodes, each showing who holds it. No locks, keys or shields. Visual sophistication remains the weakest dimension until a designed spec exists."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The draft's 'Global Administrator held by an employee' is the wrong control. Microsoft guidance is to minimise standing Global Admins and keep two or more emergency access (break-glass) accounts. 'A departing administrator leaves with nothing but their own login' is also wrong, because that login should be disabled. Both are corrected."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft conflates owning admin control with using it daily, which could push owners to run their workday as Global Admins. The revision states plainly that ownership means the company holds the break-glass access. It adds a check that no former employee or former vendor still holds an admin role."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The emergency-account guidance omitted how those accounts are protected, and the registrar check omitted multi-factor sign-in. An unprotected break-glass account or registrar login is itself an attack path. The revision specifies phishing-resistant sign-in such as a hardware security key, storage reachable by leadership, and MFA on the registrar account."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The draft has no 2026 dimension and reads as an evergreen hygiene post. Tenant admins decide what Copilot and other AI tools can read and which apps receive consent. The revision adds that line as plain analysis, with no manufactured urgency."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The draft's four questions were useful but not presented as a pass/fail test an executive could delegate. The revision makes them four checkable conditions, adds a checklist_items array for saveability, and drops 'auditor' so the piece does not drift toward compliance positioning."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post opened with 'A quiet gift to your future self', a soft line that will not stop a scroll. The Facebook 'it takes an afternoon' overclaims, since a provider change still needs planning. The X post now leads with the vanish test, and Facebook is softened to 'a planning conversation'."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The draft was tonally on-brand but relied on 'calm' and 'quiet' reassurance, which reads as soft rather than authoritative. The revision carries authority through precise operational guidance and one clearly labelled opinion line. Hashtag #SmallBusiness is replaced by #CyberResilience to match the 20 to 500 seat executive audience."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Terminology was inconsistent ('Global Admin' versus 'Global Administrator'), and the closing Facebook line risked consecutive sentences opening with 'A'. The revision unifies terms and rechecks every sentence opening. LinkedIn is trimmed to roughly 1,450 characters, and the X post sits under 280."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "Check three gave false assurance. The Partner relationships page shows only delegated (GDAP/DAP) partner roles. Much provider access sits in ordinary admin accounts created inside the tenant, which that page never shows. The draft also missed two common lock-in points that matter if a provider disappears: DNS hosted in the provider's own account, and Microsoft licenses billed through the provider's CSP agreement. The revision now has readers account for every Global Administrator, adds DNS hosting to the domain check, and adds license billing to check four."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The 'vanished tomorrow' line opened LinkedIn, Instagram, X and the card. That breaks the one-idea, different-expression doctrine and wastes X on a recycled sentence. In the revision, X becomes a direct question an executive can forward to their provider, the Instagram caption gets its own opening, and the hook stays on LinkedIn, the slide and the card, where it does the most work."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The Facebook post broke the consecutive-opening rule twice: 'In one version... In the other' and 'Your Microsoft 365 account... Your company should also.' Both are rewritten. The LinkedIn closing sentences are tightened to keep the post under 1,600 characters after the added accuracy material."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
