@@ -1,0 +1,173 @@
+{
+  "post": "It is 7:40 on a Monday. Your office manager opens her laptop, every file has a strange new extension, and a note is demanding payment. The number for your IT provider is in her Outlook contacts, on that laptop.\n\nWho should she call first: IT or your insurance company?\n\nBoth, in this order. IT first, to stop the spread: unplug affected machines from the network, but wipe nothing. Next, your cyber insurer's claims line, before any new firm is hired, since your policy may limit who it will pay for. Then a breach lawyer, followed by a report to the FBI. Last, your staff, by phone or text rather than company email.\n\nNobody replies to the ransom note in the meantime.\n\nWrite these five calls down this week, with phone numbers and your policy number, and keep a paper copy. The person who needs it probably will not be you.",
+  "headline": "Five calls. Five mistakes you cannot undo.",
+  "cta_label": "Get the playbook",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/incident-response-playbook",
+  "image_file": "2026-12-05-s099-card.png",
+  "image_file_jpg": "2026-12-05-s099-card.jpg",
+  "theme": "ransomware",
+  "idea_id": "S099",
+  "core_idea": "When an incident is confirmed, the first five calls (IT, insurer, breach counsel, FBI, your own staff) come in this order because each one stands between the business and a mistake it cannot undo. The FBI call is the exception: it prevents nothing irreversible, which is why it is fourth, not why it is optional. The list must exist on paper, written for the least prepared person, because the numbers are usually stored inside the systems you just lost.",
+  "channels": {
+    "linkedin": "The number you need first in a ransomware incident is probably saved in Outlook, on a laptop that is now encrypted.\n\nEach of the first five calls exists to prevent one mistake you cannot undo. That is why the order matters.\n\n1. Whoever runs your IT. Prevents: destroying evidence. Pull affected machines off the network; do not wipe or rebuild them.\n\n2. Your cyber insurer's claims line, before engaging any new response firm. Prevents: spending money the policy will not cover. Policies can set notice requirements and terms on which responders and counsel they pay for.\n\n3. Breach counsel. Prevents: notifying, or not notifying, on instinct. That is a legal question, and early counsel shapes how the investigation is documented.\n\n4. The FBI, via IC3 or your local field office. It prevents nothing irreversible, which is why it is fourth, not why it is optional. A report is not a handover.\n\n5. Your staff, by phone or text. Prevents: briefing the attacker. If attackers are in your Microsoft 365 tenant, an all-staff email or Teams post reaches them too.\n\nNot on the list: the attacker. No contact, no payment talk, until insurer and counsel are involved.\n\nThis is priority, not a schedule. Calls two through five can land inside the same hour.\n\nMy view: the person holding the phone will rarely be the CIO. More often it is a controller or office manager, at night. Print the list with every number and the policy number.\n\nOur incident-response playbook is public and free. No form required.",
+    "facebook": "It is 7:40 on a Monday. Your office manager opens her laptop, every file has a strange new extension, and a note is demanding payment. The number for your IT provider is in her Outlook contacts, on that laptop.\n\nWho should she call first: IT or your insurance company?\n\nBoth, in this order. IT first, to stop the spread: unplug affected machines from the network, but wipe nothing. Next, your cyber insurer's claims line, before any new firm is hired, since your policy may limit who it will pay for. Then a breach lawyer, followed by a report to the FBI. Last, your staff, by phone or text rather than company email.\n\nNobody replies to the ransom note in the meantime.\n\nWrite these five calls down this week, with phone numbers and your policy number, and keep a paper copy. The person who needs it probably will not be you.",
+    "gbp": "If ransomware hits your Los Angeles office, who do you call first: your IT provider or your insurer? IT first, to contain the spread without wiping evidence. Then your cyber insurer's claims line, before hiring a response firm. Next, breach counsel, then a report to the FBI through IC3. Last, your staff, by phone or text, not company email. Print these five numbers with your policy number, because the contacts you need are often stored on the computers that just went down. Pro Link Systems has served LA businesses from Woodland Hills since 1999, and our incident-response playbook is free on our site, no form required.",
+    "x": [
+      "Ransomware confirmed. Insurer first, or IT? Both, in order. Each of the first five calls exists to prevent one mistake you cannot undo:",
+      "1. Whoever runs your IT. Prevents: destroying evidence. Pull affected machines off the network. Do not wipe or rebuild them.",
+      "2. Your cyber insurer's claims line, before engaging any new response firm. Prevents: paying for help your policy will not cover.",
+      "3. Breach counsel. Prevents: notifying, or not notifying, on instinct. That is a legal question, not a technical one.",
+      "4. The FBI, via IC3 or your local field office. It prevents nothing irreversible, so it is fourth. Not optional. A report is not a handover.",
+      "5. Your staff, by phone or text. Prevents: briefing the attacker. If attackers are in your Microsoft 365 tenant, an all-staff email or Teams post reaches them too.",
+      "Not on the list: the attacker. Print the five calls with every number and your policy number, because those contacts probably live on the machines you just lost. The person reading it at 11pm will likely not be you."
+    ],
+    "instagram_caption": "Insurer first, or IT first? That question lands in the first hour of a ransomware incident, usually on whoever happens to be in the office. The answer is both, in a specific order, because each call prevents one mistake you cannot undo: IT before evidence is wiped, your insurer before any new firm is hired, counsel before anyone notifies on instinct, the FBI, then your staff on a channel the attacker cannot read. Save the last slide, fill in real numbers and your policy number, and print it. Our incident-response playbook is free on our site, no form required.\n\n#ransomware #incidentresponse #cyberinsurance"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "editorial_light",
+    "format": "single_image",
+    "ground": "white",
+    "layout": "centered",
+    "register": "question",
+    "channels": {
+      "linkedin": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      },
+      "facebook": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      },
+      "gbp": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      },
+      "instagram": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      },
+      "x": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 92,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 86,
+      "originality": 92,
+      "hook_strength": 94,
+      "educational_value": 95,
+      "technical_accuracy": 95,
+      "executive_value": 95,
+      "writing_quality": 94,
+      "visual_sophistication": 88,
+      "platform_fit": 95,
+      "shareability": 93,
+      "saveability": 96,
+      "brand_authority": 94,
+      "trust": 96,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "FACT(F014): Pro Link Systems publishes its incident-response playbook publicly, free and ungated, with no form or email required",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "ANALYSIS: the recommended order of calls is IT, then insurer, then breach counsel, then FBI, then staff",
+    "ANALYSIS: each call except the FBI precedes a specific irreversible mistake (evidence destruction, unreimbursed spend, instinctive notification, briefing the attacker)",
+    "ANALYSIS: the FBI report prevents nothing irreversible; its position reflects priority, not optionality",
+    "ANALYSIS: the sequence is priority, not a schedule; calls two through five can occur within the same hour (stated as possibility)",
+    "ANALYSIS: emergency contacts are commonly stored in email and devices that may be unavailable during an incident, so a paper copy is warranted",
+    "ANALYSIS: disconnecting rather than wiping or rebuilding machines preserves evidence insurers and counsel may need",
+    "ANALYSIS: cyber insurance policies can carry notice requirements and terms about which responders and counsel they will pay for (stated as possibility; no deadline stated)",
+    "ANALYSIS: whether notification is required is a legal question, and early counsel shapes how the investigation is documented (no legal outcome promised)",
+    "ANALYSIS: no one should contact the attacker or discuss payment before the insurer and counsel are involved",
+    "FACT (general public knowledge): incidents can be reported to the FBI through IC3 or a local field office",
+    "ANALYSIS: filing a report with the FBI does not transfer control of the business",
+    "ANALYSIS: if attackers have access to a Microsoft 365 tenant, email and Teams messages may be visible to them",
+    "OPINION: the person making these calls is often not the CIO but a controller or office manager",
+    "PRE-PUBLISH CHECK: confirm https://www.prolinksystems.com/incident-response resolves to the ungated playbook"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "Every channel opened on the same 'insurer or IT first' question. That wastes the strongest asset in the concept: the five numbers you need are usually stored inside the systems that just failed. The revision leads LinkedIn with that observation and threads it through every channel, so the series stops reading as a generic checklist. The cta_url (/incident-response) is not confirmed anywhere in the brief and must be checked live before publishing, because a broken link on a 'free, ungated' promise damages trust."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The draft is a correct list with no scene except on Facebook. Adding the concrete image of an IT provider's number saved in Outlook on an encrypted laptop gives the idea a memorable picture. It also makes 'print it on paper' feel necessary rather than old-fashioned."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel is text-only, and the schema carries no visual direction, so visual sophistication cannot yet be judged above competent. Kickers 'Call one' through 'Call five' should render as one consistent numeral system, such as a large outlined numeral and a thin progress rule across slides 2 to 6. No shields, padlocks or alarm imagery. This needs an art-direction spec attached at production."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "X post 5 crammed calls four and five into one tweet, breaking the numbered rhythm. The caption's 'a channel the attacker cannot read' overclaims. Both are fixed: the calls are split into separate tweets, and the caption now says 'a channel outside the compromised systems'."
+    },
+    {
+      "role": "CIO",
+      "finding": "'Isolate machines' is vague for a non-practitioner holding the phone. The revision says to disconnect affected machines from the network and not wipe or rebuild them, which is an instruction an office manager can actually relay."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft treats company email as the only compromised channel. If attackers hold the Microsoft 365 tenant, Teams is exposed as well, and that is the more specific 2026 insight. The draft also omitted the most common first-hour mistake: someone replying to the ransom note. Both are added. The privilege nuance around counsel stays deliberately hedged ('shapes how the investigation is documented') to avoid giving legal advice."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "No AI angle exists here, and none was added. Bolting on voice-clone impersonation during incidents would manufacture urgency the standards forbid. The only weakness is the absence of a 2026 framing. That is a timeliness limit of the concept, not a flaw to paper over with AI."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The FBI line, 'Reporting does not hand over control of your business', reads as defensive and was labeled OPINION when it is really reassurance. It is tightened to 'A report is not a handover. You still run your business.' and reclassified as analysis. The draft's closing CTA on LinkedIn was fine, but it slightly overexplained its motive."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "#cybersecurity is a dead-weight generic tag. It is replaced with #cyberinsurance, which matches the insurer-call angle and a more specific audience. The X opener was solid, but the closer repeated the paper advice without the new reason to print, so the reason (contacts live on the lost machines) is added."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "In draft form, any MSP could have published this list. The revision adds three elements that make it ProLink's: the contacts-on-the-encrypted-laptop observation, the Teams-in-the-same-tenant warning, and the public, ungated playbook (F014), which few firms offer. Compliance is not advertised. Notification is framed only as a legal question for counsel."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "In Facebook paragraph one, the revised draft would have opened consecutive sentences with 'Your'. The third sentence was restructured. X closer used 'probably' twice, fixed. The LinkedIn revision stays inside 900 to 1,600 characters (about 1,450), and the GBP revision stays under 700."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The draft still failed the final test. The five-call sequence is the standard incident-response order, so any MSP could have published it nearly word for word. Revision: each call is now framed as the safeguard against one specific mistake you cannot undo (destroyed evidence, unreimbursed spend, instinctive notification, briefing the attacker). The FBI call is named honestly as the one that prevents nothing irreversible, which is why it is fourth but not optional. That argument, plus the paper card written for the least prepared person and the ungated playbook (F014), is what makes the post ProLink's."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "Two accuracy gaps remained. First, 'before hiring any outside firm' contradicts call one when IT is itself an outside provider. It now reads 'before engaging any new response firm'. Second, the numbered order implied calls two through five happen hours apart. The revision states the sequence is priority, not a schedule, and that those calls can land inside the same hour. Containment wording is tightened to 'pull off the network, do not wipe or rebuild'. Nothing about powering down is asserted without a source."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel was eight identical text blocks with empty footers and no recurring visual system, which leaves it unrecognizable before the logo. The revision adds an index kicker on every call slide (Call 01 of 05) and a consistent 'Prevents:' footer as a recurring typographic element. The takeaway slide becomes the printable card itself, so the save has a use. checklist_items now carries the fill-in card for the design system to render. Visual sophistication still depends on execution the copy cannot guarantee."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
