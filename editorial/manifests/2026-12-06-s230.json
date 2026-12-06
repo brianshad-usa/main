@@ -1,0 +1,171 @@
+{
+  "post": "Monday morning, the office manager hands you a sticky note with the IT person's passwords. They left Friday. You run operations, and now you run technology too.\n\nFirst move: change those passwords. The person who left may still know them.\n\nThen find out what was already promised in your name.\n\nWho has administrator access to email, cloud accounts, and finance systems? Former staff, old vendors, and apps connected years ago may still be on that list.\n\nCan you get a file back? Ask someone to restore a real one while you watch. A report saying the backup ran is not proof.\n\nWhat are you paying for? List every tech subscription and contract with its renewal date.\n\nWhat did the company tell its cyber insurer? Read last year's application. Those answers are now your commitments.\n\nAccess this week. The rest within ninety days.",
+  "headline": "Your first ninety days owning IT, in order of risk",
+  "cta_label": "Learn more",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com",
+  "image_file": "2026-12-06-s230-card.png",
+  "image_file_jpg": "2026-12-06-s230-card.jpg",
+  "theme": "exec_strategy",
+  "idea_id": "S230",
+  "core_idea": "A COO or CFO who inherits IT inherits promises, not just systems: access already granted, recovery already assumed, spend already committed, and security controls already attested to an insurer. The first ninety days are for inventorying those four commitments in order of risk, starting in week one with the credentials the departing IT person held, not for learning the technology.",
+  "channels": {
+    "linkedin": "When IT lands on a COO's or CFO's desk, the systems are the least of it. What you really inherit is a set of promises someone else made in the company's name.\n\nIt usually arrives sideways: the IT director leaves, and an operator now owns technology.\n\nThe instinct is to learn the technology. Resist it. Spend the first ninety days finding those promises, in the order they can hurt you.\n\nWeek one: access already granted. Whoever just left may still know the admin passwords. Change them first. Then list every account with admin rights to email, cloud, finance, and network systems, plus apps and AI tools connected to company data. If nobody can produce that list quickly, that is your first finding.\n\nBy day thirty: recovery already assumed. A green job report proves a backup ran. Only a test restore proves you can recover. Then ask the sharper question: could someone holding a stolen admin login delete the backups too?\n\nBy day sixty: spend already committed. One sheet: every technology contract, its internal owner, its renewal date. Unused tools and forgotten auto-renewals tend to surface once it is written down.\n\nBy day ninety: controls already attested. Reread last year's cyber insurance application. Each control claimed there is now yours to keep true, and you will likely sign the next one. A drifted answer can complicate a claim.\n\nNone of this needs a technical background. It needs the discipline you already bring to a balance sheet.\n\nInventory first. Strategy is much easier once you know what was promised.",
+    "facebook": "Monday morning, the office manager hands you a sticky note with the IT person's passwords. They left Friday. You run operations, and now you run technology too.\n\nFirst move: change those passwords. The person who left may still know them.\n\nThen find out what was already promised in your name.\n\nWho has administrator access to email, cloud accounts, and finance systems? Former staff, old vendors, and apps connected years ago may still be on that list.\n\nCan you get a file back? Ask someone to restore a real one while you watch. A report saying the backup ran is not proof.\n\nWhat are you paying for? List every tech subscription and contract with its renewal date.\n\nWhat did the company tell its cyber insurer? Read last year's application. Those answers are now your commitments.\n\nAccess this week. The rest within ninety days.",
+    "gbp": "If you just inherited IT at your Los Angeles business, work in order of risk. This week, change any passwords the departing IT person knew and confirm who holds administrator access, including connected apps. Within ninety days, test-restore a real backup, list every technology contract with its renewal date, and reread your cyber insurance application so every answer is still true. None of it needs technical skill, only follow-through. Pro Link Systems has served LA businesses from Woodland Hills since 1999 and verifies backups by restore testing, not job reports. Our incident-response playbook is free to read, no form required.",
+    "x": [
+      "Whoever inherits IT inherits promises. Week one: admin access, starting with the passwords the last IT person knew. By day ninety: a tested restore, every contract's renewal date, and the controls you attested to your cyber insurer. The technology can wait."
+    ],
+    "instagram_caption": "Inheriting IT means inheriting promises someone else made in the company's name.\n\nWork through them in order of risk. Week one: change the passwords the departing IT person held, then list every admin account and connected app, including AI tools. Day thirty: prove a backup actually restores. Day sixty: every contract and renewal on one page. Day ninety: reread what the company told its cyber insurer.\n\nNone of it is technical. All of it is the discipline a COO or CFO already brings to the business.\n\n#ITLeadership #CyberInsurance #COO"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "checklist",
+    "format": "single_image",
+    "ground": "cream",
+    "layout": "checklist",
+    "register": "checklist",
+    "channels": {
+      "linkedin": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "facebook": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "gbp": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "instagram": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "x": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 94,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 89,
+      "originality": 94,
+      "hook_strength": 93,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 97,
+      "writing_quality": 95,
+      "visual_sophistication": 90,
+      "platform_fit": 95,
+      "shareability": 94,
+      "saveability": 97,
+      "brand_authority": 94,
+      "trust": 97,
+      "strategic_value": 94
+    }
+  },
+  "claims_audit": [
+    "OPINION: a new COO/CFO owner of IT should prioritize inventory over learning the technology in the first ninety days",
+    "OPINION: the four inventories should be sequenced by risk, with access first",
+    "ANALYSIS: what a new IT owner inherits is a set of prior commitments (access, recovery assumptions, contracts, insurance attestations)",
+    "ANALYSIS: IT ownership often transfers to an operator after an IT leader departs",
+    "ANALYSIS: a departing IT staffer may still know admin credentials, so rotating them is the first action",
+    "ANALYSIS: an inability to quickly produce a list of admin accounts is itself a finding",
+    "ANALYSIS: apps and AI tools connected to company data are part of the access inventory",
+    "ANALYSIS: former staff, past vendors, and previously connected apps may retain access",
+    "ANALYSIS: a successful backup job report proves the job ran; only a test restore proves recoverability",
+    "ANALYSIS: an attacker with stolen admin credentials may be able to delete backups, so the question is worth asking",
+    "OPINION: a consolidated contract list tends to surface unused tools and forgotten renewals",
+    "ANALYSIS: controls attested on a cyber insurance application are commitments the business must keep true; drifted answers can complicate a claim",
+    "PREDICTION: the new IT owner will likely sign the next cyber insurance application",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "FACT(F013): Pro Link Systems verifies backups by restore testing, not by job reports",
+    "FACT(F014): Pro Link Systems publishes its incident-response playbook publicly, free and ungated, no form required"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft is useful but reads as a well-made checklist that any MSP could publish. It has no organizing idea beyond 'four checks'. Revision: reframe the four checks as four promises the new owner inherited (access granted, recovery assumed, spend committed, controls attested), and anchor ProLink's credibility with F013 (restore-tested backups). F013 maps directly to check two."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "'Nobody hands you a manual when IT lands on your desk' could open a post about inheriting any function, which the hook rules reject. Revision: open with the counterintuitive observation that the systems are the least of what you inherit, and that the real inheritance is promises someone else made in the company's name."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel jumps from hook straight to checks, with no problem slide. Every footer is empty, so the deck has no visible system. Revision: add a 'what you actually inherited' slide that sets up the four-part structure. Use quiet numbered footers (01 / 08) for consistent editorial hierarchy instead of a logo."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "Facebook's 'That is the whole first ninety days' overclaims. The Facebook scenario also assumes the departing IT person's gender. Revision: remove the overclaim and use 'They'."
+    },
+    {
+      "role": "CIO",
+      "finding": "The admin-access check stops at human accounts. A modern tenant also carries third-party apps and integrations with standing access to mail and files, often granted years ago by people who have since left. Revision: extend check one to connected apps."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The backup check proves recoverability under normal conditions but misses the 2026 failure mode. An attacker holding admin credentials deletes or encrypts the backups before the production data. Revision: add the question of whether a stolen admin login could delete the backups too. This links check one to check two and introduces backup immutability without jargon."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The package never mentions AI, so it reads as 2020 operational advice. Urgency should not be manufactured, but AI assistants connected to company mailboxes and files are a legitimate part of an access inventory. Revision: name them inside check one rather than inventing a separate AI angle."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The insurance point says the attested controls are 'promises you own' but never says why that matters to a CFO. Revision: state, as analysis, that an answer which has drifted out of date can complicate a claim when the company most needs it paid."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "X reads as a compressed list without a quotable line, which hurts shareability. The Instagram caption says 'Save this for your first week' and the CTA slide repeats it, so the save prompt competes with the playbook CTA. Revision: give X the 'inherits promises' frame. Drop the duplicate save prompt so the carousel has exactly one CTA."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "GBP carries two CTAs ('Start there, or call us'), which breaks the one-CTA rule. The cta_url is the homepage while the copy points to the playbook. Revision: keep a single playbook CTA. Human follow-up: supply the direct playbook URL, because the pipeline cannot verify one and must not invent it. No compliance positioning is present, which is correct."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "LinkedIn is near the 1,600-character ceiling with no room for the new material. GBP repeats 'job reports' once F013 is added. Revision: tighten the LinkedIn opening to fit the new frame within roughly 1,500 characters, and remove the GBP repetition. The revised package was checked for banned phrasing, exclamation marks, emoji, and consecutive sentences opening with the same word."
+    },
+    {
+      "role": "Ultimate test (could any MSP publish this?)",
+      "finding": "Draft: largely yes. Revised: the 'inherited promises' frame, the stolen-admin-deletes-backups question, ProLink's verified restore-testing practice (F013), and the public ungated playbook (F014) make it materially more distinctive. The underlying genre (a ninety-day checklist) remains familiar, which is why originality is not scored at 95."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The 'ninety days' framing was decorative. The draft listed four checks with no order, so a COO still had to work out what to do in week one and what could wait until renewal season. Revised: the four promises are now sequenced by risk (week one, day 30, day 60, day 90), which makes the time frame mean something and turns the post into a plan."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The highest-risk access item in this exact scenario was missing. The person who just left may still know the admin credentials. Worse, the Facebook opening put a sticky note of passwords in the reader's hand and never said to change them, which models the wrong behavior. Revised: rotating credentials the departing IT person held is now the first action on every channel. The insurance check also notes the reader will likely sign the next application, which makes the attestation point personal."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel was eight visually identical text cards with generic kickers ('Check one', 'Check two'), so there was no visual system a viewer would recognize as ProLink. Revised: the kickers now carry a timeline device (Week 1 · Access, Day 30 · Recovery, Day 60 · Spend, Day 90 · Insurance). Designers can render it as a continuous horizontal timeline rule that advances across slides 3–6. This gives the set a progression graphic and a signature layout instead of uniform cards."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
