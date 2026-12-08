@@ -6,35 +6,57 @@
  * as info@ to any recipient (the abuse that filled Sent Items with 279
  * unsolicited "inquiry received" messages).
  *
- * Security model (2026-11-27, Phase G final security release; every rule is
- * tested in tests/contact.test.mjs):
- *   - NOTHING is emailed unless Cloudflare Turnstile fully passes: siteverify
- *     says success, the token was solved on this host (prolinksystems.com and
- *     www count as one; the site key also works on plsmain.pages.dev and every
- *     preview / old-deployment subdomain of it), and it came from a lead-form
- *     widget (data-action="contact", site_guard check 19). Any other outcome —
- *     no token, a forged / expired / already-used token, another host, another
- *     widget (the checkout's "checkout"), a page opened before the widgets were
- *     labeled, a Turnstile secret Cloudflare rejects, Cloudflare erroring or
- *     unreachable — sends nothing and tells the visitor how to retry. (The
- *     2026-11-09 [UNVERIFIED] fallback was removed 2026-11-27.) We do NOT send
- *     `remoteip`: an IP that differs between the widget and this POST (iCloud
- *     Private Relay, mobile and corporate networks) must never cost a real lead.
- *   - A D1 database bound as CONTACT_DB is REQUIRED; without the binding the
- *     endpoint answers "Server not configured." (fail closed). Each verified
+ * Security model (2026-11-27 Phase G security release; FAIL-OPEN delivery
+ * restored 2026-12-08 at Brian's request; every rule is tested in
+ * tests/contact.test.mjs, the form scripts' side in tests/contact-form-client.test.mjs):
+ *   - A lead is never lost to a failed robot check. A submission whose
+ *     Cloudflare Turnstile check FULLY passes (siteverify says success, the
+ *     token was solved on this host: prolinksystems.com and www count as one;
+ *     the site key also works on plsmain.pages.dev and every preview /
+ *     old-deployment subdomain of it; and it came from a lead-form widget,
+ *     data-action="contact", site_guard check 19) gets the normal notification
+ *     to info@ plus the visitor confirmation. Every other outcome that is not a
+ *     clear bot signal (no token, a malformed / forged / expired / already-used
+ *     token, another host, another widget such as the checkout's "checkout", a
+ *     page opened before the widgets were labeled, a Turnstile secret
+ *     Cloudflare rejects or that is missing, Cloudflare erroring or unreachable)
+ *     still reaches info@ as an "[UNVERIFIED] ..." notification carrying every
+ *     field and the attribution block, and NEVER sends a visitor confirmation,
+ *     so a failed check can't make info@ mail a third party. Its reply is 202
+ *     {success:false, received:true, unverified:true}: the form scripts show
+ *     the thank-you panel and fire NO Google Ads / UET conversion and no GA4
+ *     generate_lead (GA4 "form_unverified" only); a page script cached from
+ *     before 2026-12-08 sees success:false, shows the message and fires
+ *     nothing either.
+ *     Hard drops (nothing sent): the honeypot, the rate limits, and a
+ *     submission with neither a name nor an email. A missing name or a
+ *     malformed email gets a prompt to fix it, before the token is spent (both
+ *     form scripts check these before sending, so only a hand-made POST sees it).
+ *     [UNVERIFIED] mail is capped: 3 per 10 minutes and 10 per day per IP (this
+ *     data center, no D1) and 50 per UTC day from everyone (D1); the same
+ *     message sent again within an hour gets the same reference. History: the
+ *     2026-11-09 [UNVERIFIED] fallback was removed 2026-11-27 and restored,
+ *     without any visitor confirmation and with these caps, 2026-12-08.
+ *     We do NOT send `remoteip`: an IP that differs between the widget and this
+ *     POST (iCloud Private Relay, mobile and corporate networks) must never cost
+ *     a real lead.
+ *   - A D1 database bound as CONTACT_DB holds the global limits. Each verified
  *     submission is recorded there in ONE atomic batch: its token (one token =
  *     at most one lead, worldwide), the count for its IP (IPv6 per /64) and the
  *     count of confirmations to its address. D1 runs every statement on a single
  *     primary, so these limits are exact across data centers and concurrent
- *     requests. Only Turnstile-verified submissions write to D1, so junk traffic
- *     can't exhaust the D1 quota; every POST is first throttled per IP in this
- *     data center (memory + Cache API, no D1).
- *   - D1 OUTAGE (binding present, queries failing) — CONTACT_DB_OUTAGE_MODE:
+ *     requests. Besides verified submissions only the daily [UNVERIFIED] count
+ *     writes to D1 (after the per-IP caps), so junk traffic can't exhaust the D1
+ *     quota; every POST is first throttled per IP in this data center (memory +
+ *     Cache API, no D1).
+ *   - D1 OUTAGE (queries failing, or the binding missing) — CONTACT_DB_OUTAGE_MODE:
  *       "degrade" (default): the verified lead still reaches info@, the per-IP
  *         limit falls back to this data center's counters, and NO confirmation
  *         goes to the typed address (an outage can't be used to mail third
- *         parties); the notification says so.
- *       "refuse": nothing is sent; the visitor is asked to call or retry.
+ *         parties); the notification says so. [UNVERIFIED] mail goes on, with
+ *         the per-IP caps only.
+ *       "refuse": a verified lead is refused (503). An operator kill switch that
+ *         overrides fail-open; it is not set in Production.
  *     Siteverify's own once-per-token rule applies in both modes.
  *   - Visitor confirmations are capped per address, skipped when an echoed field
  *     holds link-like text, and their echoed fields are clipped.
@@ -53,12 +75,16 @@
  *   MS_CLIENT_ID          App registration (client) id  [needs Mail.Send app perm]
  *   MS_CLIENT_SECRET      App client secret              [mark as "Secret"/encrypted]
  *   SEND_FROM             Sending mailbox, e.g. info@prolinksystems.com
+ *                         (without these four nothing can be sent: 500 "Server not configured.")
  *   TURNSTILE_SECRET_KEY  Cloudflare Turnstile secret    [mark as "Secret"/encrypted]
+ *                         (missing: every lead arrives [UNVERIFIED]; the health check fails)
  *   CONTACT_DB            D1 database binding (Settings -> Bindings -> D1 database).
- *                         The two tables are created on first use.
+ *                         The two tables are created on first use. (Missing: handled
+ *                         as a D1 outage; the health check fails.)
  * Optional:
  *   LEAD_NOTIFY           Where internal lead notifications go (default: SEND_FROM)
  *   CONTACT_DB_OUTAGE_MODE  "degrade" (default) or "refuse" — see above.
+ *   CONTACT_UNVERIFIED_DAILY_MAX  [UNVERIFIED] notifications per UTC day from everyone (default 50).
  *   TURNSTILE_ALLOWED_HOSTNAMES  Extra token hostnames accepted on any host, comma-separated.
  *                         Local testing only (Turnstile's dummy keys report "example.com");
  *                         never set it in Production.
@@ -66,17 +92,18 @@
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-const VERSION = "2026-11-27";      // reported by GET /api/contact?health=1 (release checks)
+const VERSION = "2026-12-08";      // reported by GET /api/contact?health=1 (release checks)
 // Core fields every form must carry AFTER alias normalization. Everything else
 // (last name, phone, company, message) is optional: an email is enough to follow
 // up, and every extra required field costs leads (phone was required until
 // 2026-11-09).
 const REQUIRED = ["first_name", "email"];
-const ENV_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM", "TURNSTILE_SECRET_KEY"];
+const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
+const ENV_REQUIRED = MAIL_REQUIRED.concat(["TURNSTILE_SECRET_KEY"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // Siteverify failures that are OUR side or Cloudflare's (a rejected / missing secret, Cloudflare erroring or
-// unreachable), not the visitor's: nothing is sent and the visitor is asked to retry shortly or call (503).
-// 2026-11-27: these used to fall back to an [UNVERIFIED] notification to info@; that path is gone.
+// unreachable), not the visitor's. 2026-11-27 to 2026-12-08 these sent nothing (503); now the submission
+// reaches info@ as [UNVERIFIED] like every other failed check.
 const SERVER_SIDE = ["invalid-input-secret", "missing-input-secret", "internal-error", "siteverify-unreachable", "bad-json"];
 // Attribution fields the form scripts add (contact-form.js / contact.html).
 const ATTRIBUTION = ["source_page", "page_url", "referrer", "landing_page", "first_referrer",
@@ -91,7 +118,10 @@ const LIMITS = {
   edge: [{ win: 600, max: 10 }],                             // every POST from one IP, this data center (no D1)
   sent: [{ win: 600, max: 5 }, { win: 86400, max: 20 }],    // verified submissions from one IP, global (D1)
   confirm: [{ win: 86400, max: 2 }],                         // visitor confirmations to one address, global (D1)
+  unverified: [{ win: 600, max: 3 }, { win: 86400, max: 10 }], // [UNVERIFIED] notifications from one IP, this data center (no D1)
 };
+const UNVERIFIED_DAILY_MAX = 50;   // [UNVERIFIED] notifications per UTC day from everyone (D1); CONTACT_UNVERIFIED_DAILY_MAX overrides
+const UNVERIFIED_DEDUPE_TTL = 3600; // seconds the same [UNVERIFIED] message (same address, name and text) keeps its reference
 const TOKEN_TTL = 86400;           // seconds a used token's outcome is remembered (tokens live 300 s)
 const PENDING_TTL = 120;           // seconds a token counts as "being processed"
 const D1_TIMEOUT_MS = 5000;        // a D1 call slower than this counts as an outage (D1's own limit is 30 s)
@@ -102,15 +132,14 @@ const MSG = {
   invalid: "Invalid request.",
   config: "Server not configured.",
   verify: "Verification failed — please retry the challenge.",
-  expired: "The robot check expired or was already used. Please press Send again.",
-  reload: "This page has been updated. Please reload it, then send your message again.",
-  unavailable: "We couldn't complete the robot check just now. Please try again in a minute, or call 1-800-890-6133.",
   storeDown: "Our contact form is temporarily unavailable. Please try again in a few minutes, or call 1-800-890-6133.",
   busy: "This form is already being sent. If no confirmation appears within a minute, please call 1-800-890-6133.",
   tooMany: "Too many attempts from your network. Please wait a few minutes and try again, or call 1-800-890-6133.",
   sendFail: "Could not send right now — please call 1-800-890-6133.",
   missing: "Please enter your name and email address.",
   email: "Please enter a valid email address.",
+  // An [UNVERIFIED] delivery. New form scripts show the thank-you panel; one cached from before 2026-12-08 shows this.
+  received: "Thank you — your message reached our team (Ref {ref}). We'll reply personally within one business day; if it's urgent, call 1-800-890-6133.",
 };
 // Text a mail client would turn into a link (or an address). Real names, companies, phones and the service
 // dropdown practically never contain one; spam pushed through the visitor confirmation always does.
@@ -292,6 +321,12 @@ function d1(env) {
   return d && typeof d.prepare === "function" && typeof d.batch === "function" ? d : null;
 }
 
+// Mail settings: without them nothing can reach anyone, so a POST fails closed ("Server not configured.").
+function mailConfigured(env) {
+  return !!env && MAIL_REQUIRED.every((k) => env[k]);
+}
+
+// Everything, the Turnstile secret and the D1 binding included (the health check: is the configuration complete?).
 function configured(env) {
   return !!env && ENV_REQUIRED.every((k) => env[k]) && !!d1(env);
 }
@@ -358,6 +393,14 @@ async function recordVerified(d, tokenKey, ipHash, addrHash) {
     if (w.kind === "confirm" && !out.addrOver) out.addrOver = over;
   });
   return out;
+}
+
+// One more [UNVERIFIED] notification on UTC day `day`, all visitors (D1, global). Returns the day's count.
+// Throws if D1 is unavailable or not bound (then only the per-IP caps apply).
+async function countUnverifiedToday(d, day) {
+  await ready(d);
+  const row = await d.prepare(SQL_COUNT).bind("unverified-86400-" + day + "-all", (day + 1) * 86400).first();
+  return Number(row && row.n) || 0;
 }
 
 // After the notification: a repeat of this token now gets this reference. Never throws.
@@ -452,19 +495,41 @@ function confirmationHtml(f0, ref) {
   return `<table style="background:#f0f4f9;padding:40px 20px"><tbody><tr><td><table style="max-width:600px;width:100%"><tbody><tr><td style="background:#0b3d6b;border-radius:12px 12px 0 0;padding:36px 48px;text-align:center"><div style="font-size:22px;font-weight:800;color:#fff;letter-spacing:-0.5px">PRO LINK SYSTEMS</div><div style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:5px;letter-spacing:1.5px;text-transform:uppercase">Managed IT  ·  Cybersecurity  ·  Cloud</div></td></tr><tr><td style="background:#fff;padding:48px 48px 40px;border:1px solid #dde5f0;border-top:none"><div style="text-align:center;margin-bottom:28px">✓  Inquiry Confirmed</div><h1 style="font-size:24px;font-weight:800;color:#0d1117;margin:0 0 14px;letter-spacing:-0.5px">You're in good hands, ${esc(f.first_name)}.</h1><p style="font-size:15px;color:#4a5568;line-height:1.7;margin:0 0 28px">Thank you for reaching out to Pro Link Systems. We've received your inquiry and a member of our team will contact you within <strong style="color:#0b3d6b">one business day</strong> to schedule your complimentary IT discovery call.</p><div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px 24px;margin-bottom:32px;text-align:center"><div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Confirmation Reference</div><div style="font-size:20px;font-weight:700;color:#0b3d6b;font-family:'Courier New',monospace;letter-spacing:3px">${esc(ref)}</div></div><div style="background:#f8fafc;border-left:3px solid #0b3d6b;border-radius:0 8px 8px 0;padding:20px 24px;margin-bottom:32px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#0b3d6b;margin-bottom:14px">Your Inquiry Summary</div><table><tbody><tr><td style="font-size:13px;color:#94a3b8;padding:3px 16px 3px 0;width:90px">Name</td><td style="font-size:13px;color:#2d3748;font-weight:600">${esc(f.first_name)} ${esc(f.last_name)}</td></tr><tr><td style="font-size:13px;color:#94a3b8;padding:3px 16px 3px 0">Company</td><td style="font-size:13px;color:#2d3748;font-weight:600">${esc(f.company)}</td></tr><tr><td style="font-size:13px;color:#94a3b8;padding:3px 16px 3px 0">Phone</td><td style="font-size:13px;color:#2d3748;font-weight:600">${esc(f.phone)}</td></tr><tr><td style="font-size:13px;color:#94a3b8;padding:3px 16px 3px 0">Service</td><td style="font-size:13px;color:#2d3748;font-weight:600">${esc(f.interest || "General inquiry")}</td></tr></tbody></table></div><div style="margin-bottom:36px"><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#0d1117;margin-bottom:16px">What Happens Next</div><table><tbody><tr><td style="padding-bottom:14px"><table><tbody><tr><td style="vertical-align:top;padding-right:12px"><div style="width:26px;height:26px;background:rgba(11,61,107,0.08);border-radius:50%;text-align:center;line-height:26px;font-size:11px;font-weight:800;color:#0b3d6b">1</div></td><td style="font-size:13px;color:#4a5568;line-height:1.6;vertical-align:middle"><strong style="color:#1a202c">We review your inquiry.</strong> Your request is already with our team.</td></tr></tbody></table></td></tr><tr><td style="padding-bottom:14px"><table><tbody><tr><td style="vertical-align:top;padding-right:12px"><div style="width:26px;height:26px;background:rgba(11,61,107,0.08);border-radius:50%;text-align:center;line-height:26px;font-size:11px;font-weight:800;color:#0b3d6b">2</div></td><td style="font-size:13px;color:#4a5568;line-height:1.6;vertical-align:middle"><strong style="color:#1a202c">A specialist reaches out.</strong> Within 1 business day to schedule your free discovery call.</td></tr></tbody></table></td></tr><tr><td><table><tbody><tr><td style="vertical-align:top;padding-right:12px"><div style="width:26px;height:26px;background:rgba(11,61,107,0.08);border-radius:50%;text-align:center;line-height:26px;font-size:11px;font-weight:800;color:#0b3d6b">3</div></td><td style="font-size:13px;color:#4a5568;line-height:1.6;vertical-align:middle"><strong style="color:#1a202c">We assess your needs.</strong> No obligation — just an honest conversation about your IT environment.</td></tr></tbody></table></td></tr></tbody></table></div><div style="text-align:center;margin-bottom:36px"><a href="tel:18008906133" style="display:inline-block;background:#0b3d6b;color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:14px;font-weight:700">Need Help Now?  1-800-890-6133</a></div><div style="height:1px;background:#e5eaf2;margin-bottom:24px"></div><p style="font-size:12px;color:#94a3b8;line-height:1.6;margin:0;text-align:center">If you did not submit this form, please disregard this email.<br /><a href="mailto:info@prolinksystems.com" style="color:#0b3d6b;text-decoration:none;font-weight:600">info@prolinksystems.com</a>  ·  <a href="tel:18008906133" style="color:#0b3d6b;text-decoration:none;font-weight:600">1-800-890-6133</a></p></td></tr><tr><td style="background:#0b3d6b;border-radius:0 0 12px 12px;padding:24px 48px;text-align:center"><p style="font-size:11px;color:rgba(255,255,255,0.5);margin:0;line-height:1.7">© 2026 Pro Link Systems, Inc.  ·  21241 Ventura Blvd, Woodland Hills, CA 91364<br />Southern California's trusted managed IT partner since 1999.</p></td></tr></tbody></table></td></tr></tbody></table>`;
 }
 
-function notifyHtml(f, ref, page, attr, noConfirm) {
+// Fields a form sent that the rows of the notification don't show (e.g. a team-size or content-security
+// dropdown): listed under "Other fields" so nothing the visitor typed is lost (2026-12-08). Tokens, the honeypot,
+// the attribution keys and every alias normalize() already folded in are skipped.
+const SHOWN = new Set(["first_name", "last_name", "name", "email", "phone", "company", "firm_name", "organization",
+  "interest", "firm_type", "challenge", "firm_size", "message", "botcheck", "cf-turnstile-response", "turnstile_token",
+  "g-recaptcha-response", "h-captcha-response", ...ATTRIBUTION]);
+
+function otherFields(f) {
+  return Object.keys(f)
+    .filter((k) => !SHOWN.has(k) && f[k] != null && typeof f[k] !== "object" && String(f[k]).trim() !== "")
+    .slice(0, 20)
+    .map((k) => [k.slice(0, 60), String(f[k]).slice(0, 500)]);
+}
+
+// `unverified` (2026-12-08): why the robot check didn't pass. Such a notification gets a red banner instead and
+// its heading says UNVERIFIED; no visitor confirmation is ever sent for it.
+function notifyHtml(f, ref, page, attr, noConfirm, unverified) {
   const row = (k, v) => `<tr><td style="padding:4px 16px 4px 0;color:#666">${esc(k)}</td><td style="font-weight:600">${esc(v)}</td></tr>`;
   const a = attr || {};
   const utm = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"].filter((k) => a[k]).map((k) => k.slice(4) + "=" + a[k]).join(" · ");
-  const banner = noConfirm
+  const banner = unverified
+    ? `<div style="background:#fdecea;border:1px solid #e5a0a0;border-radius:6px;padding:10px 12px;margin:0 0 14px;color:#7a1414">
+<strong>UNVERIFIED — the robot check did not pass:</strong> ${esc(unverified)}. This may be a real prospect whose check failed, or a bot. <strong>No confirmation email was sent to this visitor</strong>; if it looks genuine, reply personally.</div>`
+    : noConfirm
     ? `<div style="background:#fff7e6;border:1px solid #f5c26b;border-radius:6px;padding:10px 12px;margin:0 0 14px;color:#7a4b00">
 <strong>No confirmation email was sent to this visitor</strong> (${esc(noConfirm)}), so reply personally.</div>`
     : "";
+  const others = otherFields(f);
   return `<div style="font-family:system-ui,Arial,sans-serif;font-size:14px;color:#111">
-<h2 style="margin:0 0 4px">New website inquiry — ${esc(f.first_name)} ${esc(f.last_name)}</h2>
+<h2 style="margin:0 0 4px">${unverified ? "UNVERIFIED website inquiry" : "New website inquiry"} — ${esc(f.first_name)} ${esc(f.last_name)}</h2>
 <p style="color:#666;margin:0 0 14px">Ref ${esc(ref)}${page ? " · from " + esc(page) : ""}${a.channel ? " · " + esc(a.channel) : ""}</p>
 ${banner}<table>${row("Name", f.first_name + " " + f.last_name)}${row("Company", f.company)}${row("Work email", f.email)}${row("Phone", f.phone || "(not given)")}${row("Service", f.interest || "(not specified)")}</table>
-<p style="margin:16px 0 4px;color:#666">Message</p>
+${others.length ? `<p style="margin:16px 0 4px;color:#666">Other fields</p>
+<table>${others.map(([k, v]) => row(k, v)).join("")}</table>
+` : ""}<p style="margin:16px 0 4px;color:#666">Message</p>
 <div style="white-space:pre-wrap;background:#f6f8fb;border:1px solid #e2e8f0;border-radius:6px;padding:12px 14px">${esc(f.message)}</div>
 <p style="margin:16px 0 4px;color:#666">How they found us</p>
 <table>${row("Channel", a.channel || "unknown")}${a.landing_page ? row("Landed on", a.landing_page) : ""}${a.first_referrer ? row("Came from", a.first_referrer) : ""}${row("Form page", a.page_url || page || "")}${utm ? row("Campaign", utm) : ""}${a.gclid ? row("Google click id (gclid)", a.gclid) : ""}${a.gbraid ? row("Google click id (gbraid)", a.gbraid) : ""}${a.wbraid ? row("Google click id (wbraid)", a.wbraid) : ""}${a.msclkid ? row("Microsoft click id (msclkid)", a.msclkid) : ""}${a.location ? row("Location (approx.)", a.location) : ""}${row("Device", a.device || "")}</table>
@@ -479,9 +544,10 @@ function tooMany(retry) {
   });
 }
 
-// A token Turnstile says was already used: its lead was sent -> the same reference, nothing sent again;
-// still being processed -> wait; anything else (expired, refused, never ours) -> press Send again.
-function duplicateReply(prior, page) {
+// A token Turnstile (or this isolate) has already seen: its lead was sent -> the same reference, nothing sent
+// again; still being processed -> wait (409). Anything else (expired, refused, never ours) -> null, and the caller
+// delivers the submission as [UNVERIFIED] (until 2026-12-08: 400 "press Send again").
+function priorReply(prior, page) {
   if (/^PLS-/.test(prior)) {
     log({ outcome: "duplicate", page, ref: prior });
     return json(200, { success: true, refNumber: prior });
@@ -490,8 +556,98 @@ function duplicateReply(prior, page) {
     log({ outcome: "rejected", reason: "in-progress", page });
     return json(409, { success: false, message: MSG.busy });
   }
-  log({ outcome: "rejected", reason: "expired-or-used", page });
-  return json(400, { success: false, message: MSG.expired });
+  return null;
+}
+
+// Why an [UNVERIFIED] notification was sent: shown at its top, so whoever reads info@ can judge it.
+const WHY = {
+  "no-token": "no robot-check token arrived (the check didn't load in the visitor's browser, or wasn't completed)",
+  "bad-token": "the robot-check token was malformed",
+  "no-secret": "the website's Turnstile secret is not configured (our side)",
+  "turnstile-unavailable": "Cloudflare couldn't check the token (our secret was refused, or Cloudflare erred or was unreachable)",
+  "expired-or-used": "the robot-check token had expired or was already used (for example, the page sat open a long time)",
+  "turnstile": "Cloudflare rejected the robot-check token",
+  "hostname": "the robot check was solved on another site or host",
+  "unlabeled-widget": "the robot check came from a page opened before the 2026-11-26 update",
+  "action": "the robot check came from another kind of widget",
+};
+
+// The reply to an [UNVERIFIED] delivery. `success` stays false ON PURPOSE: in this API success:true means "a
+// verified lead", the only reply on which the form scripts fire the Google Ads / UET conversion and GA4
+// generate_lead, so even a page script cached from before 2026-12-08 can't count one. 202 marks these
+// replies in Cloudflare's status-code analytics.
+function receivedReply(ref) {
+  return json(202, { success: false, received: true, unverified: true, confirmation: false, refNumber: ref,
+    message: MSG.received.replace("{ref}", ref) });
+}
+
+// Fail-open delivery (2026-12-08): the submission reaches info@ as "[UNVERIFIED] ..." with every field and the
+// attribution block. Never a visitor confirmation, never a D1 token claim. Capped per IP in this data center and
+// per UTC day for everyone (D1); the same message again (a double click, a resend after an older page script
+// showed the reply as an alert) gets the same reference and sends nothing.
+async function deliverUnverified(context, f, page, ipHash, code, detail) {
+  const { request, env } = context;
+  const origin = new URL(request.url).origin;
+  const now = nowSec();
+
+  const dupKey = "unv-" + (await hashId("unv:" + [f.email.toLowerCase(), f.first_name, f.last_name, f.message].join("\n")));
+  const m = mem.get(dupKey);
+  const prior = (m && m.exp > now && m.v) || (await cacheGet(origin, dupKey)) || "";
+  if (/^PLS-/.test(prior)) {
+    log({ outcome: "duplicate", unverified: true, reason: code, page, ref: prior });
+    return receivedReply(prior);
+  }
+
+  if (ipHash) {
+    const over = await localCount(origin, "unverified", ipHash, LIMITS.unverified);
+    if (over) {
+      log({ outcome: "rejected", reason: "rate-limit:unverified", window: over.win, why: code, page });
+      return tooMany(over.retry);
+    }
+  }
+  const day = Math.floor(now / 86400);
+  const capKey = "unverified-cap-" + day;
+  const capped = () => {
+    log({ outcome: "rejected", reason: "rate-limit:unverified-daily", why: code, page });
+    return json(503, { success: false, message: MSG.storeDown });
+  };
+  const c = mem.get(capKey);
+  if ((c && c.exp > now) || (await cacheGet(origin, capKey))) return capped();
+  let store = "d1";
+  try {
+    const n = await inTime(countUnverifiedToday(d1(env), day), env);
+    if (n > (Number(env.CONTACT_UNVERIFIED_DAILY_MAX) || UNVERIFIED_DAILY_MAX)) {
+      mem.set(capKey, { n: 1, exp: (day + 1) * 86400 });      // stop counting in D1 for the rest of the day
+      await cachePut(origin, capKey, "1", (day + 1) * 86400 - now);
+      return capped();
+    }
+  } catch (e) {
+    store = "degraded";                                       // D1 out or not bound: the per-IP caps still apply
+  }
+
+  const ref = makeRef();
+  const from = env.SEND_FROM;
+  const attr = attribution(f, request);
+  try {
+    const t = await graphToken(env);
+    await sendMail(t, from, {
+      message: {
+        subject: `[UNVERIFIED] New Contact Form Submission — Pro Link Systems Website [${ref}]`,
+        body: { contentType: "HTML", content: notifyHtml(f, ref, page, attr, null, WHY[code] + (detail ? " (" + detail + ")" : "")) },
+        toRecipients: [{ emailAddress: { address: env.LEAD_NOTIFY || from } }],
+        from: { emailAddress: { address: from, name: "Pro Link Systems Website" } },
+        replyTo: [{ emailAddress: { address: f.email } }],
+      },
+      saveToSentItems: false,
+    });
+  } catch (e) {
+    log({ outcome: "error", reason: "notify-send", unverified: true, why: code, page, ref });
+    return json(502, { success: false, message: MSG.sendFail });
+  }
+  mem.set(dupKey, { n: 1, exp: now + UNVERIFIED_DEDUPE_TTL, v: ref });
+  await cachePut(origin, dupKey, ref, UNVERIFIED_DEDUPE_TTL);
+  log({ outcome: "unverified", reason: code, detail: detail || undefined, store, page, ref, channel: attr.channel });
+  return receivedReply(ref);
 }
 
 export async function onRequestPost(context) {
@@ -499,8 +655,9 @@ export async function onRequestPost(context) {
   const url = new URL(request.url);
   const origin = url.origin;
 
-  // Required configuration, the D1 binding included: fail closed.
-  if (!configured(env)) return json(500, { success: false, message: MSG.config });
+  // Without the mail settings nothing can reach anyone: fail closed. A missing Turnstile secret or D1 binding is
+  // OUR misconfiguration, never the visitor's: leads still reach info@ (below), and the health check reports it.
+  if (!mailConfigured(env)) return json(500, { success: false, message: MSG.config });
 
   // Every POST from one IP is throttled in this data center first (no D1, no siteverify).
   // No client IP (local dev) = not counted.
@@ -528,22 +685,23 @@ export async function onRequestPost(context) {
   if (f.botcheck) return json(200, { success: true, refNumber: makeRef() });
 
   normalize(f);
+  f.email = String(f.email == null ? "" : f.email).trim();   // a pasted address often carries a trailing space
   const page = String(f.source_page || "").slice(0, 80);
-
-  // Turnstile token present and plausible (real tokens are at most 2048 characters).
   const token = f["cf-turnstile-response"] || f.turnstile_token;
-  if (!token || typeof token !== "string" || token.length > 2048) {
-    log({ outcome: "rejected", reason: token ? "bad-token" : "no-token", page });
-    return json(400, { success: false, message: MSG.verify });
-  }
 
-  // Check the form BEFORE spending the token, so a typo doesn't cost the visitor a new robot check.
+  // Neither a name nor an email: nobody to follow up (a bot, or the release probe POST {}). Dropped, nothing sent.
   const missing = REQUIRED.filter((k) => !String(f[k] || "").trim());
+  if (missing.length === REQUIRED.length) {
+    log({ outcome: "rejected", reason: "empty", page });
+    return json(400, { success: false, message: token ? MSG.missing : MSG.verify });
+  }
+  // A missing name or a malformed email: the visitor is asked to fix it, BEFORE the token is spent (both form
+  // scripts check this before sending, so only a hand-made POST gets here).
   if (missing.length) {
     log({ outcome: "rejected", reason: "missing:" + missing.join("+"), page });
     return json(400, { success: false, message: MSG.missing });
   }
-  if (!EMAIL_RE.test(String(f.email))) {
+  if (!EMAIL_RE.test(f.email)) {
     log({ outcome: "rejected", reason: "bad-email", page });
     return json(400, { success: false, message: MSG.email });
   }
@@ -551,38 +709,34 @@ export async function onRequestPost(context) {
     if (f[k]) f[k] = String(f[k]).slice(0, 5000);
   }
 
+  // From here on only a rate limit drops a submission (2026-12-08): a full Turnstile pass gets the normal
+  // notification + visitor confirmation; every other outcome reaches info@ as [UNVERIFIED], with no confirmation.
+  const unverified = (code, detail) => deliverUnverified(context, f, page, ipHash, code, detail);
+  // Real tokens are at most 2048 characters.
+  if (!token || typeof token !== "string" || token.length > 2048) return unverified(token ? "bad-token" : "no-token");
+  if (!env.TURNSTILE_SECRET_KEY) return unverified("no-secret");
+
   // The same token again in this isolate (double click, retry): answer from memory, no siteverify call.
   const tokenKey = "tok-" + (await hashId("tok:" + token));
   const memKey = "t:" + tokenKey;
   const seen = mem.get(memKey);
-  if (seen && seen.exp > nowSec()) return duplicateReply(seen.v, page);
+  if (seen && seen.exp > nowSec()) return priorReply(seen.v, page) || unverified("expired-or-used");
 
-  // Turnstile: only a full pass goes on. Every other outcome sends nothing.
+  // Turnstile: only a full pass is a verified lead.
   const v = await verifyTurnstile(env.TURNSTILE_SECRET_KEY, token);
   if (!v.ok) {
-    if (v.codes.some((c) => SERVER_SIDE.includes(c))) {
-      // A secret Cloudflare rejects (e.g. a deployment left with a rotated key), or Cloudflare erroring.
-      log({ outcome: "error", reason: "turnstile-unavailable", codes: v.codes, page });
-      return json(503, { success: false, message: MSG.unavailable });
+    // A secret Cloudflare rejects (e.g. a deployment left with a rotated key), or Cloudflare erroring.
+    if (v.codes.some((c) => SERVER_SIDE.includes(c))) return unverified("turnstile-unavailable", v.codes.join(","));
+    if (v.codes.includes("timeout-or-duplicate")) {
+      return priorReply(await priorOutcome(env, origin, tokenKey), page) || unverified("expired-or-used");
     }
-    if (v.codes.includes("timeout-or-duplicate")) return duplicateReply(await priorOutcome(env, origin, tokenKey), page);
-    log({ outcome: "rejected", reason: "turnstile", codes: v.codes, page });
-    return json(400, { success: false, message: MSG.verify });
+    return unverified("turnstile", v.codes.join(","));
   }
   // Solved on another host (a preview, an old deployment, another site)? On another widget (the checkout)?
   // On a page opened before the widgets were labeled? None of these is a lead-form pass on this site.
-  if (!hostnameOk(v.hostname, url.hostname, env)) {
-    log({ outcome: "rejected", reason: "hostname", host: v.hostname.slice(0, 80), page });
-    return json(400, { success: false, message: MSG.verify });
-  }
-  if (!v.action) {
-    log({ outcome: "rejected", reason: "unlabeled-widget", page });
-    return json(400, { success: false, message: MSG.reload });
-  }
-  if (v.action !== ACTION) {
-    log({ outcome: "rejected", reason: "action", action: v.action.slice(0, 40), page });
-    return json(400, { success: false, message: MSG.verify });
-  }
+  if (!hostnameOk(v.hostname, url.hostname, env)) return unverified("hostname", "host " + (v.hostname.slice(0, 80) || "(none)"));
+  if (!v.action) return unverified("unlabeled-widget");
+  if (v.action !== ACTION) return unverified("action", "action " + v.action.slice(0, 40));
 
   // Verified. Record it in D1 (token, IP count, address count) in one atomic batch.
   mem.set(memKey, { n: 1, exp: nowSec() + PENDING_TTL, v: "pending" });
@@ -603,7 +757,7 @@ export async function onRequestPost(context) {
     const shared = await cacheGet(origin, tokenKey);
     if (shared) {
       mem.set(memKey, { n: 1, exp: nowSec() + (shared === "pending" ? PENDING_TTL : TOKEN_TTL), v: shared });
-      return duplicateReply(shared, page);
+      return priorReply(shared, page) || unverified("expired-or-used");
     }
     await cachePut(origin, tokenKey, "pending", PENDING_TTL);
     rec = { claimed: true, ipOver: ipHash ? await localCount(origin, "sent", ipHash, LIMITS.sent) : null, addrOver: null };
@@ -611,7 +765,7 @@ export async function onRequestPost(context) {
   if (!rec.claimed) {
     // Another request holds this token (siteverify passes a token only once, so this is a race at most).
     mem.delete(memKey);
-    return duplicateReply(await priorOutcome(env, origin, tokenKey), page);
+    return priorReply(await priorOutcome(env, origin, tokenKey), page) || unverified("expired-or-used");
   }
   const release = async () => { mem.delete(memKey); await dropToken(env, origin, tokenKey, store === "d1"); };
   if (rec.ipOver) {

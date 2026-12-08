@@ -20,6 +20,16 @@
  * gclid/msclkid) so every lead email says how the visitor found us; reports
  * every attempt/failure to GA4 (form_submit_attempt / form_error) so a silent
  * drop in leads is visible within days.
+ *
+ * 2026-12-08 (fail-open): /api/contact delivers a submission whose robot check
+ * did not pass to info@ as [UNVERIFIED] and answers 202 {success:false,
+ * received:true, unverified:true}. The visitor sees the thank-you panel; NO
+ * Google Ads / UET conversion and no GA4 generate_lead fire (GA4
+ * "form_unverified" only). Conversions still fire only on success:true. With no
+ * token after the wait the visitor is asked once to complete the check (the
+ * widget may just need a click); the next Send goes without a token. A page
+ * whose Turnstile script never loaded (blocked, old browser) sends right away.
+ * Tested in tests/contact-form-client.test.mjs.
  */
 (function () {
   var FT_KEY = "pls_first_touch";
@@ -100,13 +110,15 @@
     if (btn) { btn.disabled = true; btn.classList.add("loading"); }
 
     waitForToken(form, function (token) {
-      if (!token) {
+      // No token: ask once while the widget is on the page; the next Send goes anyway (see the header).
+      if (!token && window.turnstile && !form.getAttribute("data-pls-asked")) {
+        form.setAttribute("data-pls-asked", "1");
         if (btn) { btn.disabled = false; btn.classList.remove("loading"); }
         track("form_error", { form_page: page, reason: "turnstile_missing" });
-        setError('Please complete the "I\'m not a robot" check, then send again. (If it won\'t load, call 1-800-890-6133 or email info@prolinksystems.com.)');
+        setError('Please complete the "I\'m not a robot" check, then press Send again. (If it won\'t load, just press Send again and your message will still reach us, or call 1-800-890-6133.)');
         return;
       }
-      data["cf-turnstile-response"] = token;
+      if (token) data["cf-turnstile-response"] = token;
 
       // Attribution (first touch this session + this form's page).
       var ft = firstTouch();
@@ -142,6 +154,11 @@
             window.uetq = window.uetq || [];
             window.uetq.push('event', 'submit_lead_form', {});
             if (typeof gtag === "function") { gtag("event", "generate_lead", { method: "contact_form", form_page: page }); }
+            showSuccess(form, r.json.refNumber, firstName.split(" ")[0]);
+          } else if (r.ok && r.json && r.json.received) {
+            // [UNVERIFIED] delivery: the message reached info@ but the robot check did not pass.
+            // Thank-you panel only: NO Google Ads / UET conversion and no generate_lead.
+            track("form_unverified", { form_page: page });
             showSuccess(form, r.json.refNumber, firstName.split(" ")[0]);
           } else {
             if (btn) { btn.disabled = false; btn.classList.remove("loading"); }

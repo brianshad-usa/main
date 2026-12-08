@@ -5,6 +5,9 @@
 // 2026-11-26 (Phase G security closeout): Turnstile hostname + action checks, per-IP limits, once-per-token
 // processing, visitor-confirmation gates. 2026-11-27 (final security release): no [UNVERIFIED] fallback —
 // nothing is sent unless Turnstile fully passes; D1 (CONTACT_DB) required; D1 outage modes; health check.
+// 2026-12-08 (FAIL-OPEN, Brian): every failed robot check that isn't a clear bot signal reaches info@ as
+// [UNVERIFIED] (one test per reason), never with a visitor confirmation, never as success:true (no conversion);
+// hard drops stay: honeypot, rate limits (incl. the new [UNVERIFIED] caps), neither name nor email.
 // And throughout: proof that real submissions still work.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -126,6 +129,7 @@ const tokenKey = (t) => "tok-" + createHash("sha256").update("pls-contact:tok:" 
 const ENV = {
   MS_TENANT_ID: "tenant", MS_CLIENT_ID: "client", MS_CLIENT_SECRET: "secret",
   SEND_FROM: "info@prolinksystems.com", TURNSTILE_SECRET_KEY: "ts-secret", CONTACT_DB: db,
+  CONTACT_UNVERIFIED_DAILY_MAX: "1000",            // the default (50) is tested on its own, on a fresh day
 };
 
 function fields(over = {}) {
@@ -155,6 +159,37 @@ const graphCalls = () => calls.filter((c) => c.url.startsWith("https://login.mic
 const siteverifyCalls = () => calls.filter((c) => c.url.includes("siteverify")).length;
 const lastLog = () => JSON.parse(logs.filter((l) => l.startsWith("{")).slice(-1)[0] || "{}");
 const noMail = (r, label) => { assert.equal(graphCalls().length, 0, label || "no Microsoft call at all"); assert.notEqual(r.status, 200, label); };
+
+// An [UNVERIFIED] delivery (2026-12-08 fail-open): 202, received but NOT a verified lead (success:false is what keeps
+// every form script from firing a conversion), exactly ONE mail (to info@, never to the visitor) carrying every
+// field and the attribution block, and the reason in the log.
+function assertUnverified(r, reason, f, label = reason) {
+  assert.equal(r.status, 202, label);
+  assert.equal(r.json.success, false, label);
+  assert.equal(r.json.received, true, label);
+  assert.equal(r.json.unverified, true, label);
+  assert.equal(r.json.confirmation, false, label);
+  assert.match(r.json.refNumber, /^PLS-[A-Z0-9]{6}$/, label);
+  assert.ok(r.json.message.includes(r.json.refNumber), label);
+  const s = sends();
+  assert.equal(s.length, 1, label + ": exactly one mail, the notification to info@");
+  const n = s[0];
+  assert.equal(n.subject, `[UNVERIFIED] New Contact Form Submission — Pro Link Systems Website [${r.json.refNumber}]`, label);
+  assert.deepEqual(n.toRecipients.map((x) => x.emailAddress.address), ["info@prolinksystems.com"], label);
+  assert.match(n.body.content, /UNVERIFIED — the robot check did not pass/, label);
+  assert.match(n.body.content, /No confirmation email was sent to this visitor/, label);
+  if (f) {
+    assert.equal(n.replyTo[0].emailAddress.address, f.email, label);
+    for (const k of ["first_name", "last_name", "email", "phone", "company", "interest", "message"]) {
+      if (f[k]) assert.ok(n.body.content.includes(f[k]), `${label}: ${k} in the notification`);
+    }
+    assert.match(n.body.content, /How they found us/, label);
+    assert.ok(n.body.content.includes(f.page_url), label + ": the attribution block");
+  }
+  assert.equal(lastLog().outcome, "unverified", label);
+  assert.equal(lastLog().reason, reason, label);
+}
+const FORGED = { success: false, "error-codes": ["invalid-input-response"] };
 
 beforeEach(() => { resetWorld(); cache.fail = false; db.fail = false; db.hang = false; });
 
@@ -217,25 +252,21 @@ test("a branch preview accepts a token solved on that same preview (staging revi
   assert.equal(r.status, 200);
 });
 
-// ---------------------------------------------------------------- hostname and action: no email, no D1 write
-test("a token solved on a preview / old deployment is refused on production: no email, nothing written to D1", async () => {
+// ---------------------------------------------------------------- hostname and action: not a verified lead -> [UNVERIFIED]
+test("a token solved on a preview / old deployment, used on production: [UNVERIFIED] to info@ only, no token written to D1", async () => {
   world.sv = { success: true, hostname: "2b85327c.plsmain.pages.dev", action: "contact" };
   const f = fields();
-  const r = await post(f);
-  assert.equal(r.status, 400);
-  assert.match(r.json.message, /Verification failed/);
-  noMail(r);
-  assert.equal(lastLog().reason, "hostname");
+  assertUnverified(await post(f), "hostname", f);
+  assert.match(sends()[0].body.content, /solved on another site or host \(host 2b85327c\.plsmain\.pages\.dev\)/);
   assert.ok(!db.rows("contact_token").some((x) => x.h === tokenKey(f["cf-turnstile-response"])));
 });
 
-test("a token from another site, or with no hostname at all, is refused", async () => {
+test("a token from another site, or with no hostname at all: [UNVERIFIED]", async () => {
   world.sv = { success: true, hostname: "evil.example", action: "contact" };
-  assert.equal((await post(fields())).status, 400);
+  assertUnverified(await post(fields()), "hostname", null, "evil.example");
+  resetWorld();
   world.sv = { success: true, action: "contact" };
-  const r = await post(fields());
-  assert.equal(r.status, 400);
-  noMail(r);
+  assertUnverified(await post(fields()), "hostname", null, "no hostname");
 });
 
 test("TURNSTILE_ALLOWED_HOSTNAMES (local testing with Cloudflare's dummy keys) accepts the listed hostname", async () => {
@@ -244,89 +275,128 @@ test("TURNSTILE_ALLOWED_HOSTNAMES (local testing with Cloudflare's dummy keys) a
   assert.equal(r.status, 200);
 });
 
-test("a checkout token (action 'checkout') is refused on /api/contact", async () => {
+test("a checkout token (action 'checkout') on /api/contact: [UNVERIFIED]", async () => {
   world.sv = { success: true, hostname: "prolinksystems.com", action: "checkout" };
-  const r = await post(fields());
-  assert.equal(r.status, 400);
-  noMail(r);
-  assert.equal(lastLog().reason, "action");
+  const f = fields();
+  assertUnverified(await post(f), "action", f);
+  assert.match(sends()[0].body.content, /another kind of widget \(action checkout\)/);
 });
 
-test("an unlabeled token (page opened before the release): NO email; the visitor is asked to reload the page", async () => {
+test("an unlabeled token (page opened before the 2026-11-26 release): [UNVERIFIED], not sent away to reload", async () => {
   world.sv = { success: true, hostname: "prolinksystems.com", action: "" };
-  const r = await post(fields());
-  assert.equal(r.status, 400);
-  assert.match(r.json.message, /reload it, then send your message again/);
-  noMail(r);
-  assert.equal(lastLog().reason, "unlabeled-widget");
+  const f = fields();
+  assertUnverified(await post(f), "unlabeled-widget", f);
 });
 
-// ---------------------------------------------------------------- every Turnstile failure: nothing sent
-test("no token / forged token -> 400 'Verification failed', nothing sent", async () => {
-  let r = await post(fields({ "cf-turnstile-response": "" }));
-  assert.equal(r.status, 400);
-  assert.match(r.json.message, /Verification failed/);
-  world.sv = { success: false, "error-codes": ["invalid-input-response"] };
-  r = await post(fields());
-  assert.equal(r.status, 400);
-  assert.match(r.json.message, /Verification failed/);
-  noMail(r);
+// ---------------------------------------------------------------- every failed robot check: [UNVERIFIED], never dropped
+test("no token at all (the check didn't load, or wasn't completed): [UNVERIFIED] without asking Cloudflare", async () => {
+  for (const over of [{ "cf-turnstile-response": "" }, { "cf-turnstile-response": undefined }]) {
+    resetWorld();
+    const f = fields(over);
+    assertUnverified(await post(f), "no-token", f, JSON.stringify(over));
+    assert.equal(siteverifyCalls(), 0);
+  }
 });
 
-test("an expired or already-used token (timeout-or-duplicate): 400 'press Send again', nothing sent", async () => {
+test("a forged token (invalid-input-response): [UNVERIFIED]", async () => {
+  world.sv = FORGED;
+  const f = fields();
+  assertUnverified(await post(f), "turnstile", f);
+  assert.match(sends()[0].body.content, /Cloudflare rejected the robot-check token \(invalid-input-response\)/);
+});
+
+test("an expired or already-used token whose lead was never sent (timeout-or-duplicate): [UNVERIFIED]", async () => {
   world.sv = { success: false, "error-codes": ["timeout-or-duplicate"] };
-  const r = await post(fields());
-  assert.equal(r.status, 400);
-  assert.match(r.json.message, /expired or was already used\. Please press Send again/);
-  noMail(r);
-  assert.equal(lastLog().reason, "expired-or-used");
+  const f = fields();
+  assertUnverified(await post(f), "expired-or-used", f);
 });
 
-test("a Turnstile secret Cloudflare rejects (invalid-input-secret, e.g. after a key rotation): 503, nothing sent", async () => {
+test("a Turnstile secret Cloudflare rejects (invalid-input-secret, e.g. after a key rotation): [UNVERIFIED]", async () => {
   for (const codes of [["invalid-input-secret"], ["missing-input-secret"], ["invalid-input-secret", "timeout-or-duplicate"]]) {
     resetWorld();
     world.sv = { success: false, "error-codes": codes };
-    const r = await post(fields());
-    assert.equal(r.status, 503, codes.join(","));
-    assert.match(r.json.message, /try again in a minute, or call 1-800-890-6133/);
-    noMail(r, codes.join(","));
-    assert.equal(lastLog().reason, "turnstile-unavailable");
+    const f = fields();
+    assertUnverified(await post(f), "turnstile-unavailable", f, codes.join(","));
   }
 });
 
-test("Cloudflare-side failure (internal-error, siteverify unreachable, a non-JSON reply): 503, nothing sent", async () => {
+test("Cloudflare-side failure (internal-error, siteverify unreachable, a non-JSON reply): [UNVERIFIED]", async () => {
   world.sv = { success: false, "error-codes": ["internal-error"] };
-  let r = await post(fields());
-  assert.equal(r.status, 503);
-  noMail(r);
+  assertUnverified(await post(fields()), "turnstile-unavailable", null, "internal-error");
   resetWorld();
   world.siteverifyThrows = true;
-  r = await post(fields());
-  assert.equal(r.status, 503);
-  noMail(r);
+  assertUnverified(await post(fields()), "turnstile-unavailable", null, "siteverify unreachable");
   resetWorld();
   world.siteverifyHtml = true;
-  r = await post(fields());
-  assert.equal(r.status, 503);
-  noMail(r);
+  assertUnverified(await post(fields()), "turnstile-unavailable", null, "non-JSON reply");
 });
 
-test("any other failure (unknown codes, no codes, success not exactly true) -> 400, nothing sent", async () => {
+test("any other failure (unknown codes, no codes, success not exactly true): [UNVERIFIED]", async () => {
   for (const sv of [{ success: false, "error-codes": ["bad-request"] }, { success: false }, { success: "true", hostname: "prolinksystems.com", action: "contact" }]) {
     resetWorld();
     world.sv = sv;
-    const r = await post(fields());
-    assert.equal(r.status, 400, JSON.stringify(sv));
-    noMail(r, JSON.stringify(sv));
+    assertUnverified(await post(fields()), "turnstile", null, JSON.stringify(sv));
   }
 });
 
-test("a token longer than any real one (2048 characters) is refused without asking Cloudflare", async () => {
-  const r = await post(fields({ "cf-turnstile-response": "x".repeat(2049) }));
-  assert.equal(r.status, 400);
+test("a token longer than any real one (2048 characters): [UNVERIFIED] without asking Cloudflare", async () => {
+  const f = fields({ "cf-turnstile-response": "x".repeat(2049) });
+  assertUnverified(await post(f), "bad-token", f);
   assert.equal(siteverifyCalls(), 0);
-  noMail(r);
+  resetWorld();
   assert.equal((await post(fields({ "cf-turnstile-response": "y".repeat(2048) }))).status, 200);
+});
+
+test("the Turnstile secret missing from the configuration (our side): [UNVERIFIED], Cloudflare not asked", async () => {
+  const f = fields();
+  assertUnverified(await post(f, { env: Object.assign({}, ENV, { TURNSTILE_SECRET_KEY: "" }) }), "no-secret", f);
+  assert.equal(siteverifyCalls(), 0);
+});
+
+test("the same [UNVERIFIED] message twice (double click, resend): the same reference, one mail", async () => {
+  world.sv = FORGED;
+  const f = fields();
+  const a = await post(f);
+  assertUnverified(a, "turnstile", f);
+  const b = await post(Object.assign({}, f, { "cf-turnstile-response": "tok-" + uniq() }), { handler: isolateB.onRequestPost });
+  assert.equal(b.status, 202);
+  assert.equal(b.json.refNumber, a.json.refNumber);
+  assert.equal(sends().length, 1);
+  assert.equal(lastLog().outcome, "duplicate");
+  const c = await post(fields({ email: f.email, message: "Also: the printer." }));   // a different message is new
+  assert.equal(c.status, 202);
+  assert.notEqual(c.json.refNumber, a.json.refNumber);
+  assert.equal(sends().length, 2);
+});
+
+test("[UNVERIFIED] with Graph down: 502 'call', nothing recorded; the resend goes through once Graph is back", async () => {
+  world.sv = FORGED;
+  world.sendStatus = 503;
+  const f = fields();
+  const r = await post(f);
+  assert.equal(r.status, 502);
+  assert.match(r.json.message, /call 1-800-890-6133/);
+  world.sendStatus = 202;
+  calls = [];
+  assertUnverified(await post(f), "turnstile", f);
+});
+
+test("fields the notification rows don't show are listed under 'Other fields' (verified and [UNVERIFIED])", async () => {
+  const extra = { team_size: "11-25", content_security: "Yes <b>please</b>", cmmc_level: "" };
+  assert.equal((await post(fields(extra))).status, 200);
+  const html = sends()[0].body.content;
+  assert.match(html, /Other fields/);
+  assert.match(html, /team_size<\/td><td style="font-weight:600">11-25/);
+  assert.ok(html.includes("Yes &lt;b&gt;please&lt;/b&gt;"));         // escaped
+  assert.ok(!html.includes("cmmc_level"));                            // empty: skipped
+  assert.ok(!html.includes("cf-turnstile-response") && !html.includes("tok-"));
+  resetWorld();
+  world.sv = FORGED;
+  assert.equal((await post(fields(extra))).status, 202);
+  assert.match(sends()[0].body.content, /team_size<\/td><td style="font-weight:600">11-25/);
+  resetWorld();
+  await post(fields());
+  assert.doesNotMatch(sends()[0].body.content, /Other fields/);     // the usual forms: no extra block
 });
 
 test("the form is checked BEFORE the token is spent: a missing name or bad email doesn't use up the robot check", async () => {
@@ -340,9 +410,19 @@ test("the form is checked BEFORE the token is spent: a missing name or bad email
   noMail(r);
 });
 
-test("honeypot -> 200 and nothing sent; invalid JSON / null / array body -> 400; GET -> 405", async () => {
+test("an address pasted with spaces around it is accepted (trimmed), not refused as invalid", async () => {
+  const f = fields();
+  const r = await post(Object.assign({}, f, { email: "  " + f.email + " " }));
+  assert.equal(r.status, 200);
+  assert.equal(sends()[0].replyTo[0].emailAddress.address, f.email);
+  assert.equal(sends()[1].toRecipients[0].emailAddress.address, f.email);
+});
+
+test("honeypot -> 200 and nothing sent (with or without a token); invalid JSON / null / array body -> 400; GET -> 405", async () => {
   const h = await post(fields({ botcheck: "on" }));
   assert.equal(h.status, 200);
+  assert.equal(calls.length, 0);
+  assert.equal((await post(fields({ botcheck: "on", "cf-turnstile-response": "" }))).status, 200);
   assert.equal(calls.length, 0);
   assert.equal((await post("{not json")).status, 400);
   assert.equal((await post("null")).status, 400);
@@ -351,17 +431,27 @@ test("honeypot -> 200 and nothing sent; invalid JSON / null / array body -> 400;
   assert.equal(g.status, 405);
 });
 
-test("configuration is required, the D1 binding included: 500 'Server not configured.' and nothing sent", async () => {
-  for (const k of ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM", "TURNSTILE_SECRET_KEY", "CONTACT_DB"]) {
+test("the mail settings are required: 500 'Server not configured.' and nothing sent", async () => {
+  for (const k of ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"]) {
     const env = Object.assign({}, ENV, { [k]: "" });
     const r = await post(fields(), { env });
     assert.equal(r.status, 500, k);
     assert.equal(r.json.message, "Server not configured.");
   }
-  // A binding that isn't a D1 database (e.g. a KV namespace bound under the wrong name).
-  const r = await post(fields(), { env: Object.assign({}, ENV, { CONTACT_DB: { get() {}, put() {} } }) });
-  assert.equal(r.status, 500);
   assert.equal(calls.length, 0);
+});
+
+test("the D1 binding missing, or not a D1 database (our side): handled as an outage, the verified lead still reaches info@", async () => {
+  // undefined = not bound; an object = a KV namespace bound under the wrong name.
+  for (const CONTACT_DB of [undefined, { get() {}, put() {} }]) {
+    resetWorld();
+    const r = await post(fields(), { env: Object.assign({}, ENV, { CONTACT_DB }) });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.success, true);
+    assert.equal(r.json.confirmation, false);        // no confirmation to the typed address during an outage
+    assert.equal(sends().length, 1);
+    assert.equal(lastLog().store, "degraded");
+  }
 });
 
 test("the release probe POST {} still answers 'Verification failed' when configured (and sends nothing)", async () => {
@@ -369,6 +459,17 @@ test("the release probe POST {} still answers 'Verification failed' when configu
   assert.equal(r.status, 400);
   assert.match(r.json.message, /Verification failed/);
   assert.equal(calls.length, 0);
+});
+
+test("neither a name nor an email (a bot): dropped with or without a token, nothing sent", async () => {
+  for (const over of [{ first_name: "", last_name: "", email: "" }, { first_name: " ", email: " ", "cf-turnstile-response": "" },
+    { first_name: undefined, email: undefined, name: "" }]) {
+    resetWorld();
+    const r = await post(fields(over));
+    assert.equal(r.status, 400, JSON.stringify(over));
+    assert.equal(calls.length, 0, JSON.stringify(over));
+    assert.equal(lastLog().reason, "empty");
+  }
 });
 
 // ---------------------------------------------------------------- health check
@@ -454,19 +555,18 @@ test("an abandoned claim (a crash mid-request) expires and does not block the to
   assert.equal(sends().length, 2);
 });
 
-test("Graph down -> 502, nothing recorded; the same token can't be resent, a fresh robot check goes through", async () => {
+test("Graph down -> 502, nothing recorded; the same token again reaches info@ [UNVERIFIED] (Cloudflare: used); a fresh check is verified", async () => {
   world.sendStatus = 503;
   const f = fields();
   assert.equal((await post(f)).status, 502);
   assert.ok(!db.rows("contact_token").some((x) => x.h === tokenKey(f["cf-turnstile-response"])));
   world.sendStatus = 202;
-  const attempted = sends().length;                 // the failed notification attempt
-  const again = await post(f);
-  assert.equal(again.status, 400);                  // Cloudflare: used. The form resets its widget.
-  assert.match(again.json.message, /press Send again/);
-  assert.equal(sends().length, attempted);
+  calls = [];                                       // count only what follows
+  assertUnverified(await post(f), "expired-or-used", f);
+  calls = [];
   const fresh = await post(fields({ email: f.email }));
   assert.equal(fresh.status, 200);
+  assert.equal(sends().length, 2);
 });
 
 // ---------------------------------------------------------------- rate limits
@@ -521,17 +621,56 @@ test("per-IP limit counts IPv6 clients by their /64", async () => {
   assert.equal((await post(fields(), { ip: `${p}:0:0:0:beef` })).status, 429);
 });
 
-test("junk traffic is throttled per IP before Cloudflare, and never writes to D1 (the D1 quota can't be burned)", async () => {
+test("junk traffic: 3 [UNVERIFIED] per IP per 10 minutes, then 429; every POST throttled at 10 before Cloudflare; D1 only counts the day", async () => {
   alignTo(600);
   const ip = newIp();
-  world.sv = { success: false, "error-codes": ["invalid-input-response"] };
-  const before = db.rows("contact_counter").length + db.rows("contact_token").length;
+  world.sv = FORGED;
+  const keysBefore = new Set(db.rows("contact_counter").map((x) => x.k));
+  const tokensBefore = db.rows("contact_token").length;
   const statuses = [];
   for (let i = 0; i < 12; i++) statuses.push((await post(fields(), { ip })).status);
-  assert.deepEqual(statuses, [400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 429, 429]);
-  assert.equal(siteverifyCalls(), 10);
-  assert.equal(db.rows("contact_counter").length + db.rows("contact_token").length, before);
-  assert.equal(graphCalls().length, 0);
+  assert.deepEqual(statuses, [202, 202, 202, 429, 429, 429, 429, 429, 429, 429, 429, 429]);
+  assert.equal(siteverifyCalls(), 10);              // the 11th and 12th stop at the edge limit
+  assert.equal(sends().length, 3);
+  assert.equal(db.rows("contact_token").length, tokensBefore);
+  const newKeys = db.rows("contact_counter").map((x) => x.k).filter((k) => !keysBefore.has(k));
+  assert.ok(newKeys.every((k) => /^unverified-86400-\d+-all$/.test(k)), newKeys.join(","));
+});
+
+test("[UNVERIFIED] per IP per day: at most 10", async () => {
+  alignTo(86400);
+  const ip = newIp();
+  world.sv = FORGED;
+  let ok = 0;
+  for (let w = 0; w < 5; w++) {
+    for (let i = 0; i < 3; i++) if ((await post(fields(), { ip })).status === 202) ok++;
+    clockOffset += 601;
+  }
+  assert.equal(ok, 10);
+  assert.equal(sends().length, 10);
+});
+
+test("[UNVERIFIED] daily cap for everyone (D1, default 50): the 51st gets 503 'call'; remembered; verified leads unaffected", async () => {
+  alignTo(86400);
+  const env = Object.assign({}, ENV);
+  delete env.CONTACT_UNVERIFIED_DAILY_MAX;         // the production default
+  const day = Math.floor(Date.now() / 1000 / 86400);
+  const count = () => (db.rows("contact_counter").find((x) => x.k === `unverified-86400-${day}-all`) || {}).n;
+  world.sv = FORGED;
+  for (let i = 0; i < 50; i++) assert.equal((await post(fields(), { env })).status, 202, `unverified ${i + 1}`);
+  const r = await post(fields(), { env });
+  assert.equal(r.status, 503);
+  assert.match(r.json.message, /temporarily unavailable.*1-800-890-6133/);
+  assert.equal(lastLog().reason, "rate-limit:unverified-daily");
+  assert.equal(sends().length, 50);
+  assert.equal(count(), 51);
+  assert.equal((await post(fields(), { env })).status, 503);
+  assert.equal(count(), 51);                        // remembered for the day: D1 isn't written again
+  resetWorld();
+  assert.equal((await post(fields(), { env })).status, 200);   // verified leads are not capped
+  clockOffset += 86400;                             // a new UTC day: the cap starts over
+  world.sv = FORGED;
+  assert.equal((await post(fields(), { env })).status, 202);
 });
 
 test("no client IP header (local development): not counted per IP", async () => {
@@ -607,14 +746,17 @@ test("D1 outage, 'degrade': the per-IP limit falls back to this data center's co
   assert.equal(sends().length, 5);                  // notifications only
 });
 
-test("D1 outage, Turnstile failures still send nothing (no fallback of any kind)", async () => {
+test("D1 outage: failed robot checks still reach info@ as [UNVERIFIED] (per-IP caps only)", async () => {
   db.fail = true;
-  for (const sv of [{ success: false, "error-codes": ["internal-error"] }, { success: false, "error-codes": ["invalid-input-secret"] },
-    { success: true, hostname: "prolinksystems.com", action: "" }, { success: false, "error-codes": ["timeout-or-duplicate"] }]) {
+  for (const [sv, reason] of [[{ success: false, "error-codes": ["internal-error"] }, "turnstile-unavailable"],
+    [{ success: false, "error-codes": ["invalid-input-secret"] }, "turnstile-unavailable"],
+    [{ success: true, hostname: "prolinksystems.com", action: "" }, "unlabeled-widget"],
+    [{ success: false, "error-codes": ["timeout-or-duplicate"] }, "expired-or-used"]]) {
     resetWorld();
     world.sv = sv;
-    const r = await post(fields());
-    noMail(r, JSON.stringify(sv));
+    const f = fields();
+    assertUnverified(await post(f), reason, f, JSON.stringify(sv));
+    assert.equal(lastLog().store, "degraded");
   }
 });
 
@@ -677,9 +819,10 @@ test("logs never contain the client IP or the visitor's email address", async ()
   assert.ok(!stored.includes(f.email));
 });
 
-test("no notification subject ever carries [UNVERIFIED]", async () => {
+test("a verified lead's mail never carries [UNVERIFIED]", async () => {
   await post(fields());
-  for (const m of sends()) assert.doesNotMatch(m.subject, /UNVERIFIED/);
+  assert.equal(sends().length, 2);
+  for (const m of sends()) assert.doesNotMatch(m.subject + m.body.content, /UNVERIFIED/);
 });
 
 test.after(() => { console.log = realLog; Date.now = realNow; });

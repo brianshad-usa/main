@@ -270,42 +270,58 @@ fail-safe and measured; keep them that way:
   asterisk or a `required` attribute (15 of 16 forms still showed phone/company/last-name
   asterisks until the 2026-11-09 sweep). **Enforced by `site_guard.py` check 19.**
 - **Cache-buster:** pages load `/contact-form.js?v=YYYYMMDD`. Browsers keep the script
-  for 24 h + 7 d stale (`_headers`), so **bump `?v=` on all 15 pages whenever
+  for 24 h + 7 d stale (`_headers`), so **bump `?v=` on all 55 pages whenever
   `contact-form.js` changes** — an unversioned reference fails check 19.
-- **Nothing is emailed unless Turnstile fully passes (2026-11-27, Phase G final security
-  release).** Full pass = siteverify `success`, the token was solved **on this host**
-  (prolinksystems.com and www count as one; the site key also works on `plsmain.pages.dev` and
-  every preview / old-deployment subdomain), and its action is **`contact`**. Every lead-form
-  widget carries **`data-action="contact"`** (the checkout's is `checkout`; **enforced by check
-  19**, emitted by `gen_location_pages.py`). Everything else sends nothing and returns a retry
-  message the form shows (and resets its widget): no / forged token → 400 "Verification
-  failed"; expired or used (`timeout-or-duplicate`) → 400 "press Send again"; unlabeled token
-  (a page opened before a release) → 400 "reload the page"; another host or action → 400;
-  `invalid-input-secret` / `missing-input-secret` (e.g. a deployment left with a rotated key),
-  `internal-error`, Cloudflare unreachable or a non-JSON reply → 503 "try again in a minute,
-  or call". **There is no `[UNVERIFIED]` fallback any more** (11-09 to 11-27 it let a replayed
-  token or a Cloudflare error through to info@; it never carried a real lead). siteverify never
-  sends `remoteip` (an IP that differs between widget and POST must not cost a lead). The form
-  is validated **before** the token is spent, and a token longer than 2048 characters is refused.
-- **D1 is required: `CONTACT_DB`** (Pages > Settings > Bindings > D1 database; tables created on
-  first use). Without the binding `/api/contact` answers "Server not configured." Each verified
+- **Fail-open: a lead is never lost to a failed robot check (2026-12-08, Brian; replaces the
+  2026-11-27 "nothing is emailed unless Turnstile fully passes" rule).** A **full pass**
+  (siteverify `success`, the token solved **on this host** — prolinksystems.com and www count as
+  one; the site key also works on `plsmain.pages.dev` and every preview / old-deployment
+  subdomain — and action **`contact`**) gets the normal notification + visitor confirmation.
+  Every lead-form widget carries **`data-action="contact"`** (the checkout's is `checkout`;
+  **enforced by check 19**, emitted by `gen_location_pages.py`). **Every other outcome that isn't
+  a clear bot signal reaches info@ as `[UNVERIFIED] New Contact Form Submission …`** with every
+  field, an "Other fields" block for anything the rows don't show, the attribution block and a
+  red banner giving the reason: no token, a malformed / forged / expired / already-used token,
+  an unlabeled token (a page opened before a release), another host or action,
+  `invalid-input-secret` / `missing-input-secret` (e.g. a rotated key) or a missing
+  `TURNSTILE_SECRET_KEY`, `internal-error`, Cloudflare unreachable or a non-JSON reply.
+  **Never a visitor confirmation for it** (a failed check must not make info@ mail a third
+  party). The reply is **202 `{success:false, received:true, unverified:true}`**: both form
+  scripts show the thank-you panel and fire **no Google Ads / UET conversion and no
+  generate_lead** (GA4 `form_unverified` only); `success:true` stays the only reply that
+  converts, so even a script cached from before the change can't count one. **Hard drops**
+  (nothing sent): honeypot, rate limits, neither a name nor an email. A missing name or a bad
+  email gets a fix-it prompt before the token is spent. **Caps on `[UNVERIFIED]` mail:** 3 per
+  10 min and 10 per day per IP (data center), **50 per UTC day for everyone** (D1;
+  `CONTACT_UNVERIFIED_DAILY_MAX`), then 503 "call"; the same message again within an hour keeps
+  its reference. (History: an `[UNVERIFIED]` fallback ran 11-09 to 11-27 and was removed in the
+  Phase G security release; a 2026-12-08 search of info@ found no `[UNVERIFIED]` mail from that
+  period.) siteverify never sends
+  `remoteip` (an IP that differs between widget and POST must not cost a lead).
+- **D1 holds the global limits: `CONTACT_DB`** (Pages > Settings > Bindings > D1 database; tables
+  created on first use). A missing binding is handled as a D1 outage (below) and fails the health
+  check; only missing mail settings (`MS_*`, `SEND_FROM`) answer "Server not configured." Each verified
   submission is written in **one atomic batch**: its token (one token = at most one lead,
   worldwide; a repeat gets the same reference and sends nothing), its IP count (**5 per 10 min,
   20 per day**, IPv6 per /64) and its address's confirmation count (**max 2 per day**). D1 runs
   every statement on one primary, so the limits are exact across data centers and under
   concurrency (proven in workerd: 5 of 16 concurrent over two data centers). **Only verified
-  submissions write to D1** (junk can't burn the quota); every POST is first throttled per IP in
+  submissions and the daily `[UNVERIFIED]` count write to D1** (the count only after the per-IP
+  caps, so junk can't burn the quota); every POST is first throttled per IP in
   the data center (**10 per 10 min**, memory + Cache API). Cache-only counting is per data
   center (one IP over two data centers got 10 of 10 through in workerd), and so is Cloudflare's
   WAF rate limiting. **D1 outage** (binding present, queries failing or slower than 5 s):
   `CONTACT_DB_OUTAGE_MODE` = `degrade` (default: the verified lead still reaches info@, per-IP
   counting falls back to the data center, **no confirmation to the typed address**, the
-  notification says so) or `refuse` (503, nothing sent). `GET /api/contact?health=1` →
+  notification says so; `[UNVERIFIED]` mail goes on with the per-IP caps) or `refuse` (a
+  verified lead gets 503 — an operator kill switch that overrides fail-open; not set in
+  Production). `GET /api/contact?health=1` →
   `{ok, version, store}`, sends nothing (release checks). Visitor confirmations are also skipped
   when the name / company / phone / service field holds a link or an address (the reply then
   carries `confirmation: false`); echoed fields are clipped.
-  **Tests: `node --test tests/contact.test.mjs`** (D1 = real SQLite via `node:sqlite`, Node 22.5+;
-  Turnstile, Graph and the Cache API mocked).
+  **Tests: `node --test tests/contact.test.mjs tests/contact-form-client.test.mjs`** (D1 = real
+  SQLite via `node:sqlite`, Node 22.5+; Turnstile, Graph and the Cache API mocked; the client file
+  runs both form scripts in a vm sandbox and proves which replies fire conversions).
 - **Old deployments keep their old code and credentials.** Every Cloudflare Pages deployment
   stays reachable at `<hash>.plsmain.pages.dev` with the Functions and environment variables it
   was built with, so a new protection only covers new deployments. Pages has **no automatic
@@ -313,7 +329,9 @@ fail-safe and measured; keep them that way:
   (2026-05-15). Pre-2026-09-22 deployments still serve the retired EmailJS / Web3Forms forms
   (inert since Brian removed both providers on 2026-11-26). The containment for old `/api/contact`
   versions is **rotating the Turnstile secret** (every version refuses `invalid-input-secret`,
-  proven against the byte-identical files), then optionally deleting old deployments with the
+  proven against the byte-identical files; versions from 2026-12-08 on instead deliver such a
+  submission to info@ as `[UNVERIFIED]`, capped, with no visitor confirmation, so a rotation
+  stops their verified path and confirmations but not that internal mail), then optionally deleting old deployments with the
   war-room tool `seo/reports/program/phase-g/delete-old-pages-deployments.py` (dry run first).
   After a rotation, update `TURNSTILE_SECRET_KEY` for **Production** and redeploy within the
   2-hour overlap; never roll back to a deployment built before the rotation.
@@ -321,13 +339,16 @@ fail-safe and measured; keep them that way:
   referrer, UTMs, gclid/msclkid, approx. location, device) from the session's first
   touch (`sessionStorage.pls_first_touch`, written by both form scripts).
 - GA4 events: `form_submit_attempt`, `form_error` (`reason`: validation /
-  turnstile_missing / server_4xx|5xx / network), `generate_lead` (key event).
+  turnstile_missing / server_4xx|5xx / network), `generate_lead` (key event),
+  `form_unverified` (2026-12-08: an `[UNVERIFIED]` delivery; not a key event, never a conversion).
   The SEO-intel collector stores `ga4.form_funnel_7d`; the engine raises
   `LEADS-form-failing` when attempts ≥ 3 with 0 leads, or errors ≥ 3, in 7 days.
 - Function logs one JSON line per submission (`evt: "contact"`, outcome, reason/codes,
   store, page, ref, channel; never the IP or the email) → Cloudflare Pages → Functions →
   real-time logs.
-- Both form scripts **wait up to 8 s for the Turnstile token** before complaining.
+- Both form scripts **wait up to 8 s for the Turnstile token**, then (2026-12-08) ask once while
+  the widget is on the page; the next Send goes without a token (→ `[UNVERIFIED]`). A page whose
+  Turnstile script never loaded sends right away.
 - Any form/handler/Function change: test in a scratch copy, run `site_guard.py` and
   `node --test tests/contact.test.mjs`, then a **human** submit on mobile (cellular) +
   desktop, and confirm the info@ notification shows the attribution block.

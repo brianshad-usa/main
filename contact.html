@@ -518,7 +518,7 @@
 
       <h3>Thank you for contacting us.</h3>
       <p class="success-greeting">
-        Thank you, <strong id="success-name">for reaching out</strong>. Your message has been received by the Pro Link Systems team and a confirmation has been sent to your email.
+        Thank you, <strong id="success-name">for reaching out</strong>. Your message has been received by the Pro Link Systems team<span id="success-confirm-note"> and a confirmation has been sent to your email</span>.
       </p>
 
       <div class="success-ref">
@@ -528,7 +528,7 @@
       <div class="success-steps">
         <div class="success-step">
           <div class="step-bbl" aria-hidden="true">1</div>
-          <div class="step-txt"><strong>Check your inbox.</strong> A confirmation has been sent to the email address you provided.</div>
+          <div class="step-txt" id="success-step-inbox"><strong>Check your inbox.</strong> A confirmation has been sent to the email address you provided.</div>
         </div>
         <div class="success-step">
           <div class="step-bbl" aria-hidden="true">2</div>
@@ -768,9 +768,34 @@
     submitBtn.classList.add('loading');
     var firstName = (data.first_name || '').trim();
 
+    /* The thank-you panel. confirmed = false: no confirmation email went out (an [UNVERIFIED] delivery, or a
+       verified one whose confirmation was skipped), so the panel doesn't tell the visitor to look for one. */
+    function showOk(ref, confirmed) {
+      var nameEl = document.getElementById('success-name');
+      if (nameEl && firstName) nameEl.textContent = firstName.split(' ')[0];
+      var refEl = document.getElementById('success-ref');
+      if (refEl && ref) refEl.textContent = ref;
+      if (!confirmed) {
+        var note = document.getElementById('success-confirm-note');
+        if (note) note.textContent = '. We\'ll reply personally';
+        var step = document.getElementById('success-step-inbox');
+        if (step) step.innerHTML = '<strong>Your message is with our team.</strong> We\'ll reply personally to the email address you provided.';
+      }
+      formBody.classList.add('hide');
+      formOk.classList.add('show');
+      formOk.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     waitForToken(function(token) {
-    if (!token) { fail('Please complete the "I\'m not a robot" check, then send again. (If it won\'t load, call 1-800-890-6133.)', 'turnstile_missing'); return; }
-    data['cf-turnstile-response'] = token;
+    /* 2026-12-08 fail-open: no token after the wait -> ask once while the widget is on the page (it may just need a
+       click); the next Send goes without a token and /api/contact delivers the message to info@ as [UNVERIFIED]
+       (no conversion fires). No Turnstile script at all (blocked, old browser): send right away. */
+    if (!token && window.turnstile && !form.getAttribute('data-pls-asked')) {
+      form.setAttribute('data-pls-asked', '1');
+      fail('Please complete the "I\'m not a robot" check, then press Send again. (If it won\'t load, just press Send again and your message will still reach us, or call 1-800-890-6133.)', 'turnstile_missing');
+      return;
+    }
+    if (token) data['cf-turnstile-response'] = token;
     var ft = firstTouch();
     Object.keys(ft).forEach(function(k) { if (!data[k]) data[k] = ft[k]; });
     data.page_url = location.origin + location.pathname;
@@ -810,14 +835,12 @@
         window.uetq = window.uetq || [];
         window.uetq.push('event', 'submit_lead_form', {});
         if (typeof gtag === "function") { gtag("event", "generate_lead", { method: "contact_form", form_page: "contact" }); }
-        var nameEl = document.getElementById('success-name');
-        if (nameEl && firstName) nameEl.textContent = firstName.split(' ')[0];
-        var refEl = document.getElementById('success-ref');
-        if (refEl && r.json.refNumber) refEl.textContent = r.json.refNumber;
-
-        formBody.classList.add('hide');
-        formOk.classList.add('show');
-        formOk.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showOk(r.json.refNumber, r.json.confirmation !== false);
+      } else if (r.ok && r.json && r.json.received) {
+        /* [UNVERIFIED] delivery (2026-12-08): the message reached info@ but the robot check did not pass.
+           Thank-you panel only: NO Google Ads / UET conversion and no generate_lead. */
+        track('form_unverified', { form_page: 'contact' });
+        showOk(r.json.refNumber, false);
       } else {
         fail(r.json && r.json.message, 'server_' + (r.status || 'x'));
       }
