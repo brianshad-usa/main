@@ -1,0 +1,160 @@
+{
+  "post": "Picture the Monday call. Everyone joins, each person reports where their piece stands, and an AI notetaker turns it into a neat summary. By Wednesday, half of it has changed.\n\nThat summary is not the problem. The meeting is. When the status of work lives only in people's heads, the only way to see it is to gather everyone and ask.\n\nA simpler setup: a shared task board people update as they go, and an automatic note when a task changes hands. Many offices already pay for tools that do this.\n\nOne tip from the IT side: each automation is a bit like a new staff member with keys to your files. Give it a named owner and a backup, only the access it needs, and keep it off any one person's login, or it breaks when they leave.\n\nSave the meetings for decisions. Let the board carry the updates.",
+  "headline": "Decide or report: the recurring-meeting audit",
+  "cta_label": "Learn more",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com",
+  "image_file": "2026-12-08-s167-card.png",
+  "image_file_jpg": "2026-12-08-s167-card.jpg",
+  "theme": "productivity",
+  "idea_id": "S167",
+  "core_idea": "AI meeting recaps make status meetings more efficient without asking whether they should exist. A recurring meeting whose job is to ask where things stand is a workflow nobody built. Replacing it is the right move, but each automation that replaces a meeting becomes a new identity with its own access. It needs a named owner, a backup owner, only the access the workflow requires, and the same review an employee account gets.",
+  "channels": {
+    "linkedin": "AI meeting recaps have made one kind of meeting more efficient than it deserves to be: the one that should not exist.\n\nA recurring status call now produces a tidy summary, action items and a transcript. It feels like progress. Often it is the same weekly ritual, with better minutes.\n\nThe questions in that room rarely change. Who has this? Is it done? Did the vendor reply? Those are not conversation topics. They are fields in a workflow nobody built.\n\nOur view: if a meeting exists to discover the state of something, that state should already be visible. If it exists to hand work along, the handoff should fire when the work finishes, not when the next invite comes around.\n\nFor a CEO or COO, the useful move is an audit, not a policy. Sort every recurring invite into two columns: meetings that decide something and meetings that report something. The report column is mostly a backlog of unbuilt workflows, and many Microsoft 365 subscriptions already include the tools to build them.\n\nThe productivity advice usually stops there. Each meeting you replace becomes a small piece of software with its own access to files, lists and mailboxes. Built under one employee's login, it inherits their permissions, then breaks or lingers when they leave. Moved to a shared login, it can become a credential nobody watches.\n\nTreat it as an identity: a named owner, a backup owner, only the access the workflow needs, and a review as regular as the one your staff accounts get.\n\nKeep meetings for judgment, tradeoffs and disagreement. Let systems carry the status, and make sure someone owns the systems.",
+    "facebook": "Picture the Monday call. Everyone joins, each person reports where their piece stands, and an AI notetaker turns it into a neat summary. By Wednesday, half of it has changed.\n\nThat summary is not the problem. The meeting is. When the status of work lives only in people's heads, the only way to see it is to gather everyone and ask.\n\nA simpler setup: a shared task board people update as they go, and an automatic note when a task changes hands. Many offices already pay for tools that do this.\n\nOne tip from the IT side: each automation is a bit like a new staff member with keys to your files. Give it a named owner and a backup, only the access it needs, and keep it off any one person's login, or it breaks when they leave.\n\nSave the meetings for decisions. Let the board carry the updates.",
+    "gbp": "For Los Angeles offices on Microsoft 365: before adding another recurring status meeting, check whether a Planner board, a shared list or a simple automation could carry the updates instead. A meeting that exists only to ask \"where is this?\" is usually a workflow that was never built. When you build it, treat the automation like a new user: a named owner and a backup, only the access it needs, and never one employee's personal login. Pro Link Systems has supported LA businesses from Woodland Hills since 1999.",
+    "x": [
+      "AI meeting recaps are making the wrong meetings efficient. A recurring call that exists to ask \"where is this?\" is a workflow nobody built. Build it, give it an owner and its own narrow access, then cancel the call."
+    ],
+    "instagram_caption": "AI notetakers make status meetings feel productive. Often they just produce better minutes for a meeting that should be a workflow. Sort your recurring invites into decide or report, and treat the report column as your build list. Then remember what the productivity advice skips: every automation you build is a new identity with access to your files. Give it an owner, a backup, and only the access it needs. #Microsoft365 #WorkflowAutomation #IdentitySecurity"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "photo",
+    "format": "single_image",
+    "ground": "photo",
+    "layout": "photo",
+    "register": "behind_scenes",
+    "channels": {
+      "linkedin": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "facebook": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "gbp": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "instagram": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "x": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 94,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 94,
+      "originality": 93,
+      "hook_strength": 94,
+      "educational_value": 95,
+      "technical_accuracy": 95,
+      "executive_value": 95,
+      "writing_quality": 96,
+      "visual_sophistication": 90,
+      "platform_fit": 95,
+      "shareability": 94,
+      "saveability": 95,
+      "brand_authority": 94,
+      "trust": 97,
+      "strategic_value": 94
+    }
+  },
+  "claims_audit": [
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "FACT (general product capability, no figures): AI meeting recap and notetaker tools exist in common collaboration platforms",
+    "FACT (general product capability, hedged as 'many' in every channel): many Microsoft 365 business subscriptions include Planner, shared lists and simple workflow automation",
+    "ANALYSIS: automations built under an individual's account typically run with that individual's connections and access, and can fail or persist unreviewed when the person leaves",
+    "ANALYSIS (hedged 'can'): moving an automation to a shared login can create an unmonitored credential",
+    "ANALYSIS: an automation that acts on files, lists or mailboxes functions as a non-human identity and warrants owner assignment, least privilege and periodic review",
+    "OPINION (labeled 'Our view'): a meeting whose main job is discovering status indicates a missing workflow",
+    "OPINION: sorting recurring meetings into decide versus report is a useful executive audit",
+    "No statistics, client references, incidents or compliance claims used"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft is a generic productivity post, and recurring meetings are not on the 2026 promoted agenda. Any consultancy, MSP or productivity coach could publish it unchanged, so it fails the final test. The revision gives the topic two angles only an IT operator speaks to with authority. First, AI meeting recaps now make status rituals feel productive. Second, the automations that replace meetings create new identity and ownership risk."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The concept has no tension. 'Meetings should be shorter' is a widely held view, not an insight. The counterintuitive turn is that AI notetakers are making the wrong meetings more efficient and so entrenching them. That turn is now the hook across every channel."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel has no visual idea. It is seven text cards, including a 'Say hello' CTA slide that adds nothing, and footers are empty, so no consistent visual system ties the slides together. The revision makes the decide-or-report sort a two-column slide that can be built as a diagram, removes the CTA slide, and adds a subtle brand footer only on the final slide. The schema still carries no explicit art direction, which limits visual scoring."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'Tools many businesses already own, such as... Microsoft 365 workflows' is vague. 'Microsoft 365 workflows' is not a product name. The revision names Planner, shared lists and simple automations, and states availability as 'many' subscriptions, not all."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft tells executives to automate status reporting without mentioning governance. Automations built ad hoc by staff create the next problem: no owner, no documentation, and dependency on one person's account. A CIO would see this as advice that creates shadow automation. The revision adds the ownership rule as the IT-side caution."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft misses the security angle. Automations typically run under the creating user's connections and access. When that person changes roles or leaves, the automation either fails silently or keeps running with permissions nobody reviewed. This is a real identity issue, involving machine identities and privileged access. Adding it ties the post to identity as the perimeter without manufacturing fear."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The draft says the fix needs no AI initiative, which is true. However, it ignores that AI already sits inside these meetings as recap tools. The revision names that dynamic as analysis, not hype. It does not claim agents will replace meetings, and it keeps the advice tool-agnostic."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "Three passages read as self-promotional throat-clearing: 'This is a note from the Pro Link team', 'one pattern keeps showing up in our own work and around it', and 'that kind of noticing is a large part of what good IT support actually is'. The middle one also gestures at client observation without substance. All three are removed. The revision also adds a concrete, savable audit an executive can run this week."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "Nothing in the draft is worth saving or forwarding. The revision adds a five-step checklist and a sharper X post. Instagram hashtags change from the generic #productivity #workflow #businessIT to #Microsoft365 #WorkflowAutomation #ITLeadership, which are more specific to the actual audience."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The card headline 'A note from our team on recurring meetings' is generic, and the GBP CTA 'Meet our team' is a soft brochure link. Even after revision, a well-run peer MSP could plausibly publish a similar post. The governance angle narrows that risk but does not eliminate it, and this is the main reason the package does not clear the bar outright."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Several sentences undercut the voice. 'Here is our gentle suggestion' and 'Our rule of thumb is simple' are padding. 'Some of the most expensive meetings' is an implied cost claim with no support. The LinkedIn draft also runs at the top of its 900–1,600 character range. All of these are cut or rewritten. The revision uses no banned phrasing, no repeated sentence openers, no exclamation marks and no emoji, and it labels opinion explicitly ('Our view')."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The round-one fix, run automations under 'an account that does not belong to a single person', only partly works. Followed literally, it sends readers to a shared mailbox login with a shared password and an MFA exception, which is a worse risk than the one it replaces. The more distinctive point is that every meeting replaced by an automation creates a new non-human identity, and that identity needs an owner, a backup owner, least privilege and periodic review. That turn is also the honest answer to the 'could any MSP publish this' test. Most providers stop at 'automate it'. Revision: rewrite the caution across all channels as machine-identity governance and give it its own Instagram slide."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The Facebook post breaks the house rule against consecutive sentences opening with the same word: 'The summary is not the problem. The meeting is.' The LinkedIn line 'Planner boards, shared lists and simple automations in Microsoft 365 can carry much of it' also drops the 'many subscriptions' hedge recorded in the claims audit, so it overstates licensing coverage. Revision: change the opener to 'That summary', and restore the hedge."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Slide 4 is the visual centerpiece, but it is written as a sentence, not as a diagram. Slide 6 crams the caution and the fix into one dense body. Revision: rewrite slide 4 as two labeled columns ready to set typographically. Split the identity point into an insight slide and a separate action slide so each stays sparse. Final design still has to be verified in rendering, because the package cannot specify it."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
