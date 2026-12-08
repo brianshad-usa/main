@@ -252,6 +252,33 @@ test("a branch preview accepts a token solved on that same preview (staging revi
   assert.equal(r.status, 200);
 });
 
+test("off the live site (a preview, an old deployment's own address) a failed robot check sends NOTHING", async () => {
+  // No token, on a branch preview: the pre-2026-12-08 answer, no [UNVERIFIED] mail.
+  const host = "failopen-staging-2026-12.plsmain.pages.dev";
+  const f = fields();
+  delete f["cf-turnstile-response"];
+  const r = await post(f, { host });
+  assert.equal(r.status, 400);
+  assert.equal(r.json.success, false);
+  assert.ok(!r.json.received);
+  noMail(r, "preview, no token");
+  assert.equal(lastLog().outcome, "rejected");
+  assert.equal(lastLog().reason, "unverified-off-production");
+  assert.equal(lastLog().why, "no-token");
+  // A forged token on an old deployment's address: siteverify refuses it, still nothing sent.
+  resetWorld();
+  world.sv = FORGED;
+  const r2 = await post(fields(), { host: "2b85327c.plsmain.pages.dev" });
+  assert.equal(r2.status, 400);
+  noMail(r2, "old deployment, forged token");
+  assert.equal(lastLog().why, "turnstile");
+  // www counts as the live site.
+  resetWorld();
+  const f3 = fields();
+  delete f3["cf-turnstile-response"];
+  assertUnverified(await post(f3, { host: "www.prolinksystems.com" }), "no-token", f3);
+});
+
 // ---------------------------------------------------------------- hostname and action: not a verified lead -> [UNVERIFIED]
 test("a token solved on a preview / old deployment, used on production: [UNVERIFIED] to info@ only, no token written to D1", async () => {
   world.sv = { success: true, hostname: "2b85327c.plsmain.pages.dev", action: "contact" };

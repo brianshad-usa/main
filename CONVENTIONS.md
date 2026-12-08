@@ -294,7 +294,9 @@ fail-safe and measured; keep them that way:
   email gets a fix-it prompt before the token is spent. **Caps on `[UNVERIFIED]` mail:** 3 per
   10 min and 10 per day per IP (data center), **50 per UTC day for everyone** (D1;
   `CONTACT_UNVERIFIED_DAILY_MAX`), then 503 "call"; the same message again within an hour keeps
-  its reference. (History: an `[UNVERIFIED]` fallback ran 11-09 to 11-27 and was removed in the
+  its reference. **Only the live site (`prolinksystems.com` / `www`) delivers `[UNVERIFIED]`
+  mail;** a preview or an old deployment's `*.pages.dev` address answers a failed check with 400
+  and sends nothing (previews have no D1, so the daily cap couldn't hold there). (History: an `[UNVERIFIED]` fallback ran 11-09 to 11-27 and was removed in the
   Phase G security release; a 2026-12-08 search of info@ found no `[UNVERIFIED]` mail from that
   period.) siteverify never sends
   `remoteip` (an IP that differs between widget and POST must not cost a lead).
@@ -329,9 +331,9 @@ fail-safe and measured; keep them that way:
   (2026-05-15). Pre-2026-09-22 deployments still serve the retired EmailJS / Web3Forms forms
   (inert since Brian removed both providers on 2026-11-26). The containment for old `/api/contact`
   versions is **rotating the Turnstile secret** (every version refuses `invalid-input-secret`,
-  proven against the byte-identical files; versions from 2026-12-08 on instead deliver such a
-  submission to info@ as `[UNVERIFIED]`, capped, with no visitor confirmation, so a rotation
-  stops their verified path and confirmations but not that internal mail), then optionally deleting old deployments with the
+  proven against the byte-identical files; versions from 2026-12-08 on deliver `[UNVERIFIED]`
+  mail only when addressed as the live site, which always routes to the current deployment, so an
+  old deployment's `*.pages.dev` address sends nothing either), then optionally deleting old deployments with the
   war-room tool `seo/reports/program/phase-g/delete-old-pages-deployments.py` (dry run first).
   After a rotation, update `TURNSTILE_SECRET_KEY` for **Production** and redeploy within the
   2-hour overlap; never roll back to a deployment built before the rotation.

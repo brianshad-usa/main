@@ -34,7 +34,9 @@
  *     form scripts check these before sending, so only a hand-made POST sees it).
  *     [UNVERIFIED] mail is capped: 3 per 10 minutes and 10 per day per IP (this
  *     data center, no D1) and 50 per UTC day from everyone (D1); the same
- *     message sent again within an hour gets the same reference. History: the
+ *     message sent again within an hour gets the same reference. Only the live
+ *     site (prolinksystems.com and www) delivers [UNVERIFIED] mail: a preview or
+ *     an old deployment's *.pages.dev address answers 400 and sends nothing. History: the
  *     2026-11-09 [UNVERIFIED] fallback was removed 2026-11-27 and restored,
  *     without any visitor confirmation and with these caps, 2026-12-08.
  *     We do NOT send `remoteip`: an IP that differs between the widget and this
@@ -587,7 +589,15 @@ function receivedReply(ref) {
 // showed the reply as an alert) gets the same reference and sends nothing.
 async function deliverUnverified(context, f, page, ipHash, code, detail) {
   const { request, env } = context;
-  const origin = new URL(request.url).origin;
+  const reqUrl = new URL(request.url);
+  // Only the live site delivers [UNVERIFIED] mail. A preview, or an old deployment's own *.pages.dev address,
+  // answers a failed robot check the pre-2026-12-08 way and sends nothing: prospects don't use those copies, and
+  // previews have no D1 binding, so the daily cap for everyone could not hold there.
+  if (!PROD_HOSTS.has(reqUrl.hostname)) {
+    log({ outcome: "rejected", reason: "unverified-off-production", why: code, page });
+    return json(400, { success: false, message: MSG.verify });
+  }
+  const origin = reqUrl.origin;
   const now = nowSec();
 
   const dupKey = "unv-" + (await hashId("unv:" + [f.email.toLowerCase(), f.first_name, f.last_name, f.message].join("\n")));
