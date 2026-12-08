@@ -539,6 +539,20 @@ for name, pg in pages.items():
         V(22, name, "Google tag / Microsoft UET without consent.js before it (run python chrome/apply_chrome.py)")
 
 # --------------------------------------------------------------------------- #
+# 23: Google rating / review count = data/google-reviews.json (2026-12-08). The
+#     numbers live only in that file: google_reviews.py stamps them into every
+#     known phrasing, and the daily google-reviews-sync.yml job keeps the file
+#     equal to Google's own numbers. A copy that differs, an unrecognised phrasing
+#     of our Google rating/count, or a number hardcoded in generator code fails
+#     here. Fix with `python google_reviews.py stamp` (or rephrase the copy);
+#     never hand-edit the number in a page.
+# --------------------------------------------------------------------------- #
+sys.path.insert(0, ROOT)
+import google_reviews  # noqa: E402  (stdlib only)
+for path, detail in google_reviews.problems(ROOT):
+    V(23, path, detail)
+
+# --------------------------------------------------------------------------- #
 # Report
 # --------------------------------------------------------------------------- #
 advisory = "--fix-report" in sys.argv[1:]

@@ -522,6 +522,28 @@ generator (blog, GBP posts, social, SEO engine).
   the blog runs weekly (Tuesday 16:00 UTC); `llms.txt` service descriptions are claim-free;
   the SEO engine's content-gap list no longer includes CMMC / NIST / ITAR / GCC High.
 
+## Google rating and review count (2026-12-08)
+
+- **One source of truth: `data/google-reviews.json`** (`ratingValue`, `reviewCount`, `placeId`). Never type the
+  rating or the count into a page, a meta description or a generator. Pages get them from the data file via
+  `python google_reviews.py stamp`; generators call `google_reviews.rating_text()` / `count_text()`
+  (`gen_location_pages.py` does).
+- **Known phrasings only** (`google_reviews.PHRASES`): "Rated X/5 on Google" / "Rated X on Google", "X · Average
+  Google rating", "Google rating … X out of 5", stat blocks "X … Rated on Google", and "N Google reviews" for a
+  count. On 2026-12-08: 34 copies of the rating (12 visible on 10 pages, 22 meta tags on 18 pages); the count is
+  not shown anywhere. `python google_reviews.py list` prints every copy (file, line, value, visible/meta).
+- **Enforced by `site_guard.py` check 23**: a copy that differs from the data file, an unrecognised phrasing of our
+  Google rating or count, or a number in generator code fails the build. Fix with `stamp` or rephrase the copy;
+  never weaken the check. Its look-alike detector skips generated `blog/` articles (known phrasings are still
+  checked there) so a post about someone else's ratings can't block the blog bot.
+- **Daily sync:** `.github/workflows/google-reviews-sync.yml` fetches Google's numbers (Places API (New) when
+  `GOOGLE_PLACES_API_KEY` is set, else the Business Profile API with the existing `GBP_*` secrets) and, when they
+  changed, opens a PR that auto-merges after `guard`, like the blog bot. More reviews or a new average update
+  automatically; FEWER reviews change nothing and fail the run (re-run with `accept_decrease=true` if real).
+  Manual update: `python google_reviews.py set --rating R --count N`. Setup: `GOOGLE_REVIEWS_SETUP.md`.
+- **Still no `aggregateRating`** (check 20). The markup removed on 2026-11-10 from 10 pages carried a stale
+  hardcoded `"reviewCount": "37"`.
+
 ## SEO / local-search push (2026-10-14)
 
 - **City-page titles/H1s are dual-intent**: "Managed IT Services & IT Support {City} |
@@ -542,9 +564,10 @@ generator (blog, GBP posts, social, SEO engine).
   the FIRST footer "Services" link site-wide plus a homepage link. **Request
   Indexing must be done in the GSC UI** — the API's URL Inspection is read-only.
 - Meta descriptions use only verifiable hooks: flat-rate, "no long-term contracts"
-  (never "no contracts" — there is an MSA), since 1999, "Rated 4.9/5 on Google"
-  (the live GBP rating). No aggregateRating markup: Google ignores self-serving
-  review stars on LocalBusiness/Organization.
+  (never "no contracts" — there is an MSA), since 1999, "Rated X/5 on Google"
+  (the live Google rating from `data/google-reviews.json`; never type the number, see
+  "Google rating and review count" below). No aggregateRating markup: Google ignores
+  self-serving review stars on LocalBusiness/Organization.
 - Every city page now carries Speakable, office GeoCoordinates (34.1684, -118.5997
   = the HQ; never fake per-city coords), a "Nearby service areas" section and a
   `/case-studies` proof link. `update_site_links.py` NEARBY_ADD only appends to

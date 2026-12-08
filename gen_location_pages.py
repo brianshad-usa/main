@@ -18,6 +18,11 @@ import os, re, sys, json, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "managed-it-services-glendale.html")
 
+# The Google rating shown in meta descriptions comes from data/google-reviews.json (kept current by
+# .github/workflows/google-reviews-sync.yml). Never write the number here; see google_reviews.py.
+from google_reviews import rating_text
+GOOGLE_RATING = rating_text()
+
 # Canonical footer list (30). Order mirrors the existing footer, new cities
 # appended in geographic groups. Used by update_footers.py as well.
 FOOTER_AREAS = [
@@ -71,7 +76,7 @@ CITIES = [
   "slug": "managed-it-services-tarzana", "city": "Tarzana", "state": "CA",
   "h1_city": "Tarzana, CA", "zips": "91356 and 91357", "zip_short": "91356 – 91357",
   "title": "Managed IT Services &amp; IT Support Tarzana | Pro Link",
-  "meta": "Managed IT services &amp; IT support for Tarzana businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated 4.9/5 on Google.",
+  "meta": f"Managed IT services &amp; IT support for Tarzana businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated {GOOGLE_RATING}/5 on Google.",
   "og_desc": "IT support for Tarzana's medical offices, professional services firms, and businesses along the Ventura Boulevard corridor — minutes from our Woodland Hills headquarters. Flat-rate, 24/7, no surprises.",
   "tw_desc": "Managed IT, cybersecurity, and 24/7 help desk for Tarzana businesses. Medical practices, professional services, and more. Flat-rate plans. Serving Greater Los Angeles since 1999.",
   "schema_desc": "Managed IT services and cybersecurity for Tarzana businesses. Serving Greater Los Angeles since 1999.",
@@ -468,7 +473,7 @@ CITIES = [
   "slug": "managed-it-services-hollywood", "city": "Hollywood", "state": "CA",
   "h1_city": "Hollywood &amp; West Hollywood", "zips": "90028, 90038, 90046, 90048, 90068, and 90069", "zip_short": "90028 – 90069",
   "title": "Managed IT Services &amp; IT Support Hollywood | Pro Link",
-  "meta": "Managed IT services &amp; IT support for Hollywood businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated 4.9/5 on Google.",
+  "meta": f"Managed IT services &amp; IT support for Hollywood businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated {GOOGLE_RATING}/5 on Google.",
   "og_desc": "IT support for Hollywood and West Hollywood — production and post-production companies, talent agencies, music and media firms, design and hospitality businesses along Sunset, Santa Monica, and Melrose. Flat-rate, 24/7, no surprises.",
   "tw_desc": "Managed IT, cybersecurity, and 24/7 help desk for Hollywood and West Hollywood businesses. Entertainment, media, agencies, design, and hospitality. Flat-rate plans. Serving Greater Los Angeles since 1999.",
   "schema_desc": "Managed IT services and cybersecurity for Hollywood and West Hollywood businesses. Serving Greater Los Angeles since 1999.",
@@ -512,7 +517,7 @@ CITIES = [
   "slug": "managed-it-services-koreatown", "city": "Koreatown", "state": "CA",
   "h1_city": "Koreatown &amp; Mid-Wilshire", "zips": "90005, 90006, 90010, 90020, and 90036", "zip_short": "90005 – 90036",
   "title": "Managed IT Services &amp; IT Support Koreatown | Pro Link",
-  "meta": "Managed IT services &amp; IT support for Koreatown businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated 4.9/5 on Google.",
+  "meta": f"Managed IT services &amp; IT support for Koreatown businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated {GOOGLE_RATING}/5 on Google.",
   "og_desc": "IT support for Koreatown and Mid-Wilshire — law firms, medical and dental offices, banks and financial companies, and the Korean-American business community along the Wilshire corridor, Western, and Vermont. Flat-rate, 24/7, no surprises.",
   "tw_desc": "Managed IT, cybersecurity, and 24/7 help desk for Koreatown and Mid-Wilshire businesses. Legal, medical, finance, and professional services. Flat-rate plans. Serving Greater Los Angeles since 1999.",
   "schema_desc": "Managed IT services and cybersecurity for Koreatown and Mid-Wilshire businesses. Serving Greater Los Angeles since 1999.",
@@ -556,7 +561,7 @@ CITIES = [
   "slug": "managed-it-services-hawthorne", "city": "Hawthorne", "state": "CA",
   "h1_city": "Hawthorne &amp; Inglewood", "zips": "90250 and 90301 through 90305", "zip_short": "90250 – 90305",
   "title": "Managed IT Services &amp; IT Support Hawthorne | Pro Link",
-  "meta": "Managed IT services &amp; IT support for Hawthorne businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated 4.9/5 on Google.",
+  "meta": f"Managed IT services &amp; IT support for Hawthorne businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated {GOOGLE_RATING}/5 on Google.",
   "og_desc": "IT support for the South Bay aerospace corridor — defense and space suppliers, precision manufacturers, logistics operations near LAX, and the healthcare and professional businesses of Hawthorne and Inglewood. Flat-rate, 24/7, no surprises.",
   "tw_desc": "Managed IT, cybersecurity, and 24/7 help desk for Hawthorne and Inglewood businesses. Aerospace, manufacturing, logistics, healthcare, and more. Flat-rate plans. Serving Greater Los Angeles since 1999.",
   "schema_desc": "Managed IT services and cybersecurity for Hawthorne and Inglewood businesses. Serving Greater Los Angeles since 1999.",
@@ -644,7 +649,7 @@ CITIES = [
   "slug": "managed-it-services-sun-valley", "city": "Sun Valley", "state": "CA",
   "h1_city": "Sun Valley &amp; Pacoima", "zips": "91352 and 91331", "zip_short": "91331 – 91352",
   "title": "Managed IT Services &amp; IT Support Sun Valley | Pro Link",
-  "meta": "Managed IT services &amp; IT support for Sun Valley businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated 4.9/5 on Google.",
+  "meta": f"Managed IT services &amp; IT support for Sun Valley businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated {GOOGLE_RATING}/5 on Google.",
   "og_desc": "IT support for the northeast San Fernando Valley's industrial belt — manufacturers, distributors, recycling and waste operations, logistics and fleet-based businesses, and the growing companies of Sun Valley and Pacoima. Flat-rate, 24/7, no surprises.",
   "tw_desc": "Managed IT, cybersecurity, and 24/7 help desk for Sun Valley and Pacoima businesses. Manufacturing, distribution, logistics, recycling, and more. Flat-rate plans. Serving Greater Los Angeles since 1999.",
   "schema_desc": "Managed IT services and cybersecurity for Sun Valley and Pacoima businesses. Serving Greater Los Angeles since 1999.",
@@ -732,7 +737,7 @@ CITIES = [
   "slug": "managed-it-services-camarillo", "city": "Camarillo", "state": "CA",
   "h1_city": "Camarillo, CA", "zips": "93010 and 93012", "zip_short": "93010 – 93012",
   "title": "Managed IT Services &amp; IT Support Camarillo | Pro Link",
-  "meta": "Managed IT services &amp; IT support for Camarillo businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated 4.9/5 on Google.",
+  "meta": f"Managed IT services &amp; IT support for Camarillo businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated {GOOGLE_RATING}/5 on Google.",
   "og_desc": "IT support for Camarillo's 101 corridor — biotech and medical-device companies, aerospace and precision manufacturers, agricultural businesses, healthcare providers, and the corporate and professional offices of Ventura County's business hub. Flat-rate, 24/7, no surprises.",
   "tw_desc": "Managed IT, cybersecurity, and 24/7 help desk for Camarillo businesses. Biotech, aerospace, manufacturing, agriculture, and professional services. Flat-rate plans. Serving Greater Los Angeles and Ventura County since 1999.",
   "schema_desc": "Managed IT services and cybersecurity for Camarillo businesses. Serving Greater Los Angeles and Ventura County since 1999.",
@@ -776,7 +781,7 @@ CITIES = [
   "slug": "managed-it-services-malibu", "city": "Malibu", "state": "CA",
   "h1_city": "Malibu, CA", "zips": "90263, 90264, and 90265", "zip_short": "90263 – 90265",
   "title": "Managed IT Services &amp; IT Support Malibu | Pro Link",
-  "meta": "Managed IT services &amp; IT support for Malibu businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated 4.9/5 on Google.",
+  "meta": f"Managed IT services &amp; IT support for Malibu businesses: 24/7 help desk, cybersecurity, cloud. Flat-rate, no long-term contracts. Rated {GOOGLE_RATING}/5 on Google.",
   "og_desc": "IT support for Malibu — family offices and wealth managers, production and entertainment companies, hospitality and wellness businesses, real estate, and the professional firms along Pacific Coast Highway. Resilient, secure, flat-rate, 24/7.",
   "tw_desc": "Managed IT, cybersecurity, and 24/7 help desk for Malibu businesses. Family offices, entertainment, hospitality, real estate, and professional services. Flat-rate plans. Serving Greater Los Angeles since 1999.",
   "schema_desc": "Managed IT services and cybersecurity for Malibu businesses. Serving Greater Los Angeles since 1999.",

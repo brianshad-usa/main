@@ -1,0 +1,149 @@
+name: Google Reviews Sync
+
+# Keeps the Google rating and review count on the site equal to Google's own numbers
+# (2026-12-08). data/google-reviews.json is the single source of truth; google_reviews.py
+# stamps it into every page that shows the rating, and site_guard.py check 23 fails any
+# page that drifts. See CONVENTIONS.md "Google rating and review count" and
+# GOOGLE_REVIEWS_SETUP.md.
+#
+# Daily: fetch the live numbers -- Google Places API (New) when the GOOGLE_PLACES_API_KEY
+# secret is set, otherwise the Business Profile API with the GBP_* secrets that
+# gbp-backfill.yml already uses. If they changed (more reviews, or a new average), open a
+# PR with GH_PAT that auto-merges once the required `guard` check passes -- the same path
+# as the blog bot, because a direct push to main is rejected by the main-protection
+# ruleset. Cloudflare Pages then deploys main. FEWER reviews than before changes nothing
+# and fails the run so a person looks first (re-run with accept_decrease=true if real).
+
+on:
+  schedule:
+    # Daily 16:23 UTC = 8:23 AM PST / 9:23 AM PDT (off the hour: GitHub delays
+    # top-of-hour schedules the most).
+    - cron: '23 16 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Fetch and report only; change nothing (true/false).'
+        required: false
+        default: 'false'
+      accept_decrease:
+        description: 'Also publish a LOWER review count, after Google removed reviews (true/false).'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write   # push the bot/google-reviews-* branch (the PR itself is opened with GH_PAT)
+
+# Never let two syncs race each other.
+concurrency:
+  group: google-reviews-sync
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install beautifulsoup4
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p "test_google_reviews.py"
+
+      - name: Fetch Google's numbers and update the site
+        id: sync
+        env:
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          GOOGLE_PLACE_ID:       ${{ secrets.GOOGLE_PLACE_ID }}
+          GBP_CLIENT_ID:         ${{ secrets.GBP_CLIENT_ID }}
+          GBP_CLIENT_SECRET:     ${{ secrets.GBP_CLIENT_SECRET }}
+          GBP_REFRESH_TOKEN:     ${{ secrets.GBP_REFRESH_TOKEN }}
+          GBP_ACCOUNT_ID:        ${{ secrets.GBP_ACCOUNT_ID }}
+          GBP_LOCATION_ID:       ${{ secrets.GBP_LOCATION_ID }}
+          DRY_RUN:               ${{ inputs.dry_run }}
+          ACCEPT_DECREASE:       ${{ inputs.accept_decrease }}
+        run: |
+          ARGS=""
+          if [ "$DRY_RUN" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ "$ACCEPT_DECREASE" = "true" ]; then ARGS="$ARGS --accept-decrease"; fi
+          python google_reviews.py sync $ARGS
+
+      - name: Check every copy and the whole site
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          python google_reviews.py check
+          python site_guard.py
+
+      - name: Open an auto-merging PR with the new numbers
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          SUMMARY:  ${{ steps.sync.outputs.summary }}
+          RATING:   ${{ steps.sync.outputs.rating }}
+          COUNT:    ${{ steps.sync.outputs.count }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::GH_PAT is not set. The PR must be opened with a PAT so the required 'guard' check runs."
+            exit 1
+          fi
+          git config user.name  "ProLink Reviews Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -u
+          git add data/google-reviews.json
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+
+          TITLE="Google reviews: ${RATING} from ${COUNT} reviews"
+          BRANCH="bot/google-reviews-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}"
+          git checkout -q -b "$BRANCH"
+          git commit -q -m "$TITLE" -m "$SUMMARY" \
+            -m "Synced by google-reviews-sync.yml (run ${GITHUB_RUN_ID}): data/google-reviews.json plus every page copy, stamped by google_reviews.py."
+          # Same push as generate-blog.yml (a non-protected branch). The PR is opened with
+          # GH_PAT below so the pull_request event runs pr-checks.yml (the required `guard`).
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
+
+          PR_URL=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$(printf '%s\n\n%s\n\n%s' \
+            "Automated sync of the Google rating and review count: ${SUMMARY}." \
+            "Changed: data/google-reviews.json and every page copy of the numbers (stamped by google_reviews.py; site_guard check 23 verifies them). Merges automatically once the required \`guard\` check passes. Undo = revert this PR." \
+            "Opened by google-reviews-sync.yml (run ${GITHUB_RUN_ID}).")")
+          echo "Opened PR: $PR_URL"
+
+          # Close older sync PRs that never merged; this one supersedes them. Best effort:
+          # a failure here must never stop the new PR from being armed below.
+          gh pr list --state open --json number,headRefName \
+            --jq '.[] | select(.headRefName | startswith("bot/google-reviews-")) | "\(.number) \(.headRefName)"' |
+          while read -r num ref; do
+            if [ "$ref" != "$BRANCH" ]; then
+              gh pr close "$num" --delete-branch --comment "Superseded by $PR_URL" || true
+            fi
+          done || true
+
+          # Same merge path as generate-blog.yml: arm auto-merge; if that is unavailable,
+          # poll until `guard` is green and merge directly.
+          if gh pr merge "$PR_URL" --squash --auto --delete-branch; then
+            echo "Auto-merge armed; the PR lands on main when 'guard' passes, then Cloudflare deploys it."
+          else
+            echo "::warning::Could not arm auto-merge. Polling the guard check, then merging directly."
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do
+              sleep 20
+              if gh pr merge "$PR_URL" --squash --delete-branch; then
+                echo "Merged on attempt $attempt."
+                exit 0
+              fi
+              echo "Merge attempt $attempt not ready yet (guard still running or not green); retrying..."
+            done
+            echo "::error::The update is safe on branch $BRANCH and PR $PR_URL but did not merge. Merge it once 'guard' is green."
+            exit 1
+          fi

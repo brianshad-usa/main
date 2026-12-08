@@ -1,0 +1,8 @@
+{
+  "_about": "Single source of truth for the Google rating and review count shown on prolinksystems.com. Pages get these numbers from here via google_reviews.py (stamp); .github/workflows/google-reviews-sync.yml keeps them current. Never edit a number in a page by hand.",
+  "ratingValue": 4.9,
+  "reviewCount": 43,
+  "placeId": "ChIJE0xLnq2ewoARH1TaLVS7CG4",
+  "source": "Google Business Profile API",
+  "updated": "2026-12-08"
+}
