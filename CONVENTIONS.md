@@ -270,8 +270,22 @@ fail-safe and measured; keep them that way:
   asterisk or a `required` attribute (15 of 16 forms still showed phone/company/last-name
   asterisks until the 2026-11-09 sweep). **Enforced by `site_guard.py` check 19.**
 - **Cache-buster:** pages load `/contact-form.js?v=YYYYMMDD`. Browsers keep the script
-  for 24 h + 7 d stale (`_headers`), so **bump `?v=` on all 55 pages whenever
-  `contact-form.js` changes** — an unversioned reference fails check 19.
+  for 24 h + 7 d stale (`_headers`), so **bump `?v=` on every page that loads it
+  (59 as of 2026-12-08) whenever `contact-form.js` changes** — an unversioned
+  reference fails check 19.
+- **First touch on ad pages without a form (2026-12-07, decision A).** `/it-help-desk`,
+  `/cloud-services`, `/cybersecurity-services` and `/ai-automation-services` (ad and
+  sitelink destinations) load `contact-form.js` only so the first touch is recorded;
+  a visitor who goes on to `/contact` keeps the ad attribution. Keep the tag if those
+  pages are rebuilt, and add it to any new ad or sitelink destination that has no form.
+- **Ad click ids follow advertising consent (2026-12-07; privacy policy section 7).**
+  `contact-form.js`, `contact.html` and `/api/contact` keep `gclid`/`gbraid`/`wbraid`/
+  `msclkid` (and `_gl`) only while advertising measurement is allowed (`plsConsent.ads()`:
+  off for Global Privacy Control, a saved opt-out and the EEA until accepted). Otherwise
+  they are not stored, not sent and stripped from the landing page, referrer and other URL
+  fields, so they can't reach the lead email, `ads/lead_ledger.csv` or an offline
+  conversion upload. The server also honors `Sec-GPC: 1` and `ad_measurement=off`.
+  Campaign tags (`utm_*`) are always kept. Tests: `tests/contact.test.mjs`.
 - **Fail-open: a lead is never lost to a failed robot check (2026-12-08, Brian; replaces the
   2026-11-27 "nothing is emailed unless Turnstile fully passes" rule).** A **full pass**
   (siteverify `success`, the token solved **on this host** — prolinksystems.com and www count as

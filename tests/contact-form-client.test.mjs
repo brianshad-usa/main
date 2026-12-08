@@ -37,7 +37,7 @@ function el(extra = {}) {
 }
 
 // The globals both scripts use. window === the sandbox, so window.x and a bare x are the same thing.
-function sandboxFor({ reply, turnstileLoaded, document }) {
+function sandboxFor({ reply, turnstileLoaded, document, adsAllowed = true }) {
   const out = { gtag: [], alerts: [], posts: [] };
   const sb = {
     document,
@@ -46,7 +46,9 @@ function sandboxFor({ reply, turnstileLoaded, document }) {
     FormData: class { constructor(f) { this.e = Object.entries(f.fields); } [Symbol.iterator]() { return this.e[Symbol.iterator](); } },
     URLSearchParams,
     gtag: (...a) => out.gtag.push(a),
-    plsConsent: { ads: () => true },
+    plsConsent: { ads: () => adsAllowed },          // consent.js (decision A: click ids follow ads consent)
+    navigator: {},
+    addEventListener() {},                          // window "pls:consent" (consent changed: re-read the first touch)
     alert: (m) => out.alerts.push(String(m)),
     setTimeout: (fn) => setImmediate(fn),            // the 8-second token wait runs instantly
     fetch: async (url, init) => {
@@ -67,7 +69,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const settle = async () => { for (let i = 0; i < 100; i++) await new Promise((r) => setImmediate(r)); };
 
 // ---------------------------------------------------------------- /contact-form.js (55 pages)
-function sharedPage({ token = "tok-1", turnstileLoaded = true, reply = VERIFIED } = {}) {
+function sharedPage({ token = "tok-1", turnstileLoaded = true, reply = VERIFIED, adsAllowed = true } = {}) {
   const tokenInput = el({ value: token });
   const btn = el(), panel = el(), body = el();
   const form = el({
@@ -86,7 +88,7 @@ function sharedPage({ token = "tok-1", turnstileLoaded = true, reply = VERIFIED 
     addEventListener(type, fn) { if (type === "submit") onSubmit = fn; },
     querySelector(sel) { return sel === ".form-success" ? panel : sel === ".form-body" ? body : null; },
   };
-  const out = sandboxFor({ reply, turnstileLoaded, document });
+  const out = sandboxFor({ reply, turnstileLoaded, document, adsAllowed });
   vm.runInNewContext(SHARED, out.sb);
   out.submit = async () => { onSubmit({ target: form, preventDefault() {}, stopImmediatePropagation() {} }); await settle(); };
   out.panelShown = () => panel.classList.contains("show");
@@ -105,6 +107,17 @@ test("contact-form.js: a verified reply fires the Ads conversion, UET submit_lea
   assert.deepEqual(p.uet(), ["event", "submit_lead_form"]);
   assert.ok(p.panelShown());
   assert.equal(p.alerts.length, 0);
+});
+
+test("contact-form.js: the ad click id is sent only while advertising measurement is allowed (decision A)", async () => {
+  const on = sharedPage();
+  await on.submit();
+  assert.match(JSON.stringify(on.posts[0].body), /TEST/);       // the page URL carried ?gclid=TEST
+  const off = sharedPage({ adsAllowed: false });
+  await off.submit();
+  assert.equal(off.posts.length, 1);
+  assert.doesNotMatch(JSON.stringify(off.posts[0].body), /TEST/);
+  assert.doesNotMatch(off.sb.sessionStorage.m.pls_first_touch || "", /TEST/);
 });
 
 test("contact-form.js: an [UNVERIFIED] reply shows the thank-you panel and fires NO conversion of any kind", async () => {

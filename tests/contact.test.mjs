@@ -141,8 +141,8 @@ function fields(over = {}) {
   }, over);
 }
 
-async function post(body, { ip = newIp(), host = "prolinksystems.com", env = ENV, handler = onRequestPost } = {}) {
-  const headers = { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0)" };
+async function post(body, { ip = newIp(), host = "prolinksystems.com", env = ENV, handler = onRequestPost, extraHeaders = {} } = {}) {
+  const headers = { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0)", ...extraHeaders };
   if (ip) headers["CF-Connecting-IP"] = ip;
   const request = new Request(`https://${host}/api/contact`, {
     method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body),
@@ -507,7 +507,7 @@ test("GET /api/contact?health=1: ok + version + d1 when configured; 503 without 
   const j = await r.json();
   assert.equal(j.ok, true);
   assert.equal(j.store, "d1");
-  assert.match(j.version, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(j.version, /^\d{4}-\d{2}-\d{2}[a-z]?$/);   // a release date, plus a letter for a second release that day
   r = await get(Object.assign({}, ENV, { CONTACT_DB: undefined }));
   assert.equal(r.status, 503);
   assert.equal((await r.json()).reason, "not-configured");
@@ -850,6 +850,89 @@ test("a verified lead's mail never carries [UNVERIFIED]", async () => {
   await post(fields());
   assert.equal(sends().length, 2);
   for (const m of sends()) assert.doesNotMatch(m.subject + m.body.content, /UNVERIFIED/);
+});
+
+// ---------------------------------------------------------------- ad click ids and advertising opt-out (2026-12-07)
+// Synthetic attribution as the form scripts send it for a Google Ads click that landed on /it-help-desk and went on to
+// /contact (the landing page and the same-site referrer carry the click id in their query strings).
+const CAMPAIGN = "utm_source=google&utm_medium=cpc&utm_campaign=Managed_IT_Sept1&utm_content=it_support_problem_aware";
+const adFields = (over = {}) => fields(Object.assign({
+  landing_page: `/it-help-desk?${CAMPAIGN}&gclid=SYNTH-GCLID-0001#faq`,
+  first_referrer: "https://www.google.com/",
+  referrer: `https://prolinksystems.com/it-help-desk?${CAMPAIGN}&gclid=SYNTH-GCLID-0001`,
+  utm_source: "google", utm_medium: "cpc", utm_campaign: "Managed_IT_Sept1", utm_content: "it_support_problem_aware",
+  gclid: "SYNTH-GCLID-0001", gbraid: "SYNTH-GBRAID-0001", msclkid: "SYNTH-MSCLKID-0001",
+}, over));
+const notification = () => sends()[0].body.content;
+
+test("advertising allowed: the click id and the full landing page reach the lead email (the ads lead-quality loop)", async () => {
+  const r = await post(adFields());
+  assert.equal(r.status, 200);
+  const html = notification();
+  assert.match(html, /Google Ads/);
+  assert.match(html, /SYNTH-GCLID-0001/);
+  assert.match(html, /Ads lead-quality loop/);
+  assert.doesNotMatch(html, /not kept/);
+});
+
+test("Global Privacy Control (Sec-GPC: 1): no click id anywhere in the lead email; the campaign still says Google Ads", async () => {
+  const r = await post(adFields(), { extraHeaders: { "Sec-GPC": "1" } });
+  assert.equal(r.status, 200);
+  const html = notification();
+  assert.doesNotMatch(html, /SYNTH-(GCLID|GBRAID|MSCLKID)/);
+  assert.doesNotMatch(html, /gclid=|gbraid=|msclkid=/i);
+  assert.doesNotMatch(html, /Ads lead-quality loop/);
+  assert.match(html, /Ref PLS-[A-Z0-9]{6} · from Contact · Google Ads/);
+  assert.match(html, /\/it-help-desk\?utm_source=google&amp;utm_medium=cpc&amp;utm_campaign=Managed_IT_Sept1&amp;utm_content=it_support_problem_aware#faq/);
+  assert.match(html, /not kept: the visitor turned off advertising measurement/);
+  for (const m of sends()) assert.doesNotMatch(JSON.stringify(m), /SYNTH-/);   // the confirmation too
+  assert.ok(!logs.join("\n").includes("SYNTH-"));
+});
+
+test("an opt-out reported by the form script (ad_measurement=off: saved choice, EEA default) is honored the same way", async () => {
+  const r = await post(adFields({ ad_measurement: "off" }));
+  assert.equal(r.status, 200);
+  const html = notification();
+  assert.doesNotMatch(html, /SYNTH-|gclid=|gbraid=|msclkid=/i);
+  assert.match(html, /Google Ads/);
+  assert.match(html, /not kept/);
+});
+
+test("click ids are removed from URLs whatever their case or position; other parameters and the fragment stay", async () => {
+  await post(adFields({
+    landing_page: "/cloud-services?GCLID=SYNTH-A&utm_source=google&_gl=1*SYNTH-B*&utm_medium=cpc&wbraid=SYNTH-C#pricing",
+    first_referrer: "https://prolinksystems.com/?msclkid=SYNTH-D",
+    gclid: "", gbraid: "", msclkid: "",
+  }), { extraHeaders: { "Sec-GPC": "1" } });
+  const html = notification();
+  assert.doesNotMatch(html, /SYNTH-/);
+  assert.match(html, /\/cloud-services\?utm_source=google&amp;utm_medium=cpc#pricing/);
+  assert.match(html, /https:\/\/prolinksystems\.com\/</);   // "Came from" with nothing left of its query
+});
+
+test("Sec-GPC other than '1', or no opt-out at all: nothing is stripped", async () => {
+  await post(adFields(), { extraHeaders: { "Sec-GPC": "0" } });
+  assert.match(notification(), /SYNTH-GCLID-0001/);
+});
+
+test("an [UNVERIFIED] delivery honors the advertising opt-out too: no click id in that mail either", async () => {
+  const f = adFields();
+  delete f["cf-turnstile-response"];
+  const r = await post(f, { extraHeaders: { "Sec-GPC": "1" } });
+  assert.equal(r.status, 202);
+  const m = sends();
+  assert.equal(m.length, 1);
+  assert.match(m[0].subject, /^\[UNVERIFIED\] /);
+  assert.doesNotMatch(JSON.stringify(m[0]), /SYNTH-|gclid=|gbraid=|msclkid=/i);
+  assert.match(m[0].body.content, /Google Ads/);
+  assert.match(m[0].body.content, /not kept: the visitor turned off advertising measurement/);
+  assert.ok(!logs.join("\n").includes("SYNTH-"));
+  // Advertising allowed: the [UNVERIFIED] mail keeps the click id, like a verified one.
+  resetWorld();
+  const g = adFields();
+  delete g["cf-turnstile-response"];
+  assert.equal((await post(g)).status, 202);
+  assert.match(notification(), /SYNTH-GCLID-0001/);
 });
 
 test.after(() => { console.log = realLog; Date.now = realNow; });

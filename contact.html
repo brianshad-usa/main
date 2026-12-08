@@ -720,23 +720,48 @@
   });
 
   /* First touch for this browser session (landing page, referrer, UTMs, click
-     ids) so the lead email says how the visitor found us. Same key as
-     contact-form.js. */
+     ids) so the lead email says how the visitor found us. Same key and the same
+     rules as contact-form.js: click ids are kept only while advertising
+     measurement is allowed (consent.js: off for Global Privacy Control, a saved
+     opt-out and the EEA until accepted), and never inside the landing page or
+     referrer either (2026-12-07). */
   var FT_KEY = 'pls_first_touch';
+  var CLICK_IDS = ['gclid','gbraid','wbraid','msclkid','_gl'];
+  function adsAllowed() {
+    try { if (window.plsConsent) return window.plsConsent.ads() === true; } catch (e) {}
+    return navigator.globalPrivacyControl !== true;
+  }
+  function stripIds(u) {
+    u = String(u || '');
+    var h = u.indexOf('#'), tail = h < 0 ? '' : u.slice(h);
+    if (h >= 0) u = u.slice(0, h);
+    var i = u.indexOf('?');
+    if (i < 0) return u + tail;
+    var keep = u.slice(i + 1).split('&').filter(function(p) { return p && CLICK_IDS.indexOf(p.split('=')[0].toLowerCase()) < 0; });
+    return u.slice(0, i) + (keep.length ? '?' + keep.join('&') : '') + tail;
+  }
   function firstTouch() {
     var ft = null;
     try { ft = JSON.parse(sessionStorage.getItem(FT_KEY) || 'null'); } catch (e) {}
+    var changed = !ft;
     if (!ft) {
       ft = { landing_page: location.pathname + location.search, first_referrer: document.referrer || '' };
       try {
         var q = new URLSearchParams(location.search);
         ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','gbraid','wbraid','msclkid'].forEach(function(k) { if (q.get(k)) ft[k] = q.get(k); });
       } catch (e) {}
-      try { sessionStorage.setItem(FT_KEY, JSON.stringify(ft)); } catch (e) {}
     }
+    if (!adsAllowed()) {
+      CLICK_IDS.forEach(function(k) { if (k in ft) { delete ft[k]; changed = true; } });
+      ['landing_page','first_referrer'].forEach(function(k) {
+        if (ft[k] && stripIds(ft[k]) !== ft[k]) { ft[k] = stripIds(ft[k]); changed = true; }
+      });
+    }
+    if (changed) { try { sessionStorage.setItem(FT_KEY, JSON.stringify(ft)); } catch (e) {} }
     return ft;
   }
   firstTouch();
+  window.addEventListener('pls:consent', function() { firstTouch(); });
   function track(name, params) { try { if (typeof gtag === 'function') gtag('event', name, params || {}); } catch (e) {} }
 
   function fail(msg, reason) {
@@ -800,6 +825,11 @@
     Object.keys(ft).forEach(function(k) { if (!data[k]) data[k] = ft[k]; });
     data.page_url = location.origin + location.pathname;
     data.referrer = document.referrer || '';
+    if (!adsAllowed()) {
+      CLICK_IDS.forEach(function(k) { delete data[k]; });
+      data.referrer = stripIds(data.referrer);
+      data.ad_measurement = 'off';
+    }
 
     /* Single server-side endpoint: verifies Turnstile, then sends the internal
        notification + the visitor confirmation from info@ via Microsoft Graph. */

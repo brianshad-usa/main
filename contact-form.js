@@ -30,26 +30,63 @@
  * widget may just need a click); the next Send goes without a token. A page
  * whose Turnstile script never loaded (blocked, old browser) sends right away.
  * Tested in tests/contact-form-client.test.mjs.
+ * 2026-12-08 (decision A of 2026-12-07): also loaded on four ad and sitelink pages that have no form
+ * (/it-help-desk, /cloud-services, /cybersecurity-services, /ai-automation-services), only
+ * so the first touch is recorded there; a visitor who goes on to /contact keeps the ad
+ * attribution. Ad click ids are kept only while advertising measurement is allowed
+ * (consent.js: off for Global Privacy Control, a saved opt-out, and the EEA until
+ * accepted), as the privacy policy says; campaign tags (utm_*) are always kept.
  */
 (function () {
   var FT_KEY = "pls_first_touch";
   var ATTR = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "gbraid", "wbraid", "msclkid"];
+  // Ad click ids, plus Google's cross-domain linker parameter, which can carry one.
+  var CLICK_IDS = ["gclid", "gbraid", "wbraid", "msclkid", "_gl"];
+
+  function adsAllowed() {
+    try { if (window.plsConsent) return window.plsConsent.ads() === true; } catch (e) {}
+    return navigator.globalPrivacyControl !== true;   // consent.js missing: GPC still turns it off
+  }
+
+  // A URL or path with the click ids removed from its query string.
+  function stripIds(u) {
+    u = String(u || "");
+    var h = u.indexOf("#"), tail = h < 0 ? "" : u.slice(h);
+    if (h >= 0) u = u.slice(0, h);
+    var i = u.indexOf("?");
+    if (i < 0) return u + tail;
+    var keep = u.slice(i + 1).split("&").filter(function (p) {
+      return p && CLICK_IDS.indexOf(p.split("=")[0].toLowerCase()) < 0;
+    });
+    return u.slice(0, i) + (keep.length ? "?" + keep.join("&") : "") + tail;
+  }
 
   // First touch for this browser session: the page they landed on and where from.
+  // Without advertising consent no click id is stored, not even inside the landing page or
+  // referrer, and any stored earlier in the session (before an opt-out) is removed.
   function firstTouch() {
     var ft = null;
     try { ft = JSON.parse(sessionStorage.getItem(FT_KEY) || "null"); } catch (e) {}
+    var changed = !ft;
     if (!ft) {
       ft = { landing_page: location.pathname + location.search, first_referrer: document.referrer || "" };
       try {
         var q = new URLSearchParams(location.search);
         ATTR.forEach(function (k) { if (q.get(k)) ft[k] = q.get(k); });
       } catch (e) {}
-      try { sessionStorage.setItem(FT_KEY, JSON.stringify(ft)); } catch (e) {}
     }
+    if (!adsAllowed()) {
+      CLICK_IDS.forEach(function (k) { if (k in ft) { delete ft[k]; changed = true; } });
+      ["landing_page", "first_referrer"].forEach(function (k) {
+        if (ft[k] && stripIds(ft[k]) !== ft[k]) { ft[k] = stripIds(ft[k]); changed = true; }
+      });
+    }
+    if (changed) { try { sessionStorage.setItem(FT_KEY, JSON.stringify(ft)); } catch (e) {} }
     return ft;
   }
   firstTouch();
+  // Advertising turned off during the visit (Your Privacy Choices): drop what is already stored.
+  window.addEventListener("pls:consent", function () { firstTouch(); });
 
   function track(name, params) {
     try { if (typeof gtag === "function") gtag("event", name, params || {}); } catch (e) {}
@@ -126,6 +163,12 @@
       data.source_page = data.source_page || page;
       data.page_url = location.origin + location.pathname;
       data.referrer = document.referrer || "";
+      if (!adsAllowed()) {
+        // No click id leaves the browser; /api/contact also drops any it receives with this flag.
+        CLICK_IDS.forEach(function (k) { delete data[k]; });
+        data.referrer = stripIds(data.referrer);
+        data.ad_measurement = "off";
+      }
 
       fetch("/api/contact", {
         method: "POST",

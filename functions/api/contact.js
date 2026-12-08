@@ -63,6 +63,8 @@
  *   - Visitor confirmations are capped per address, skipped when an echoed field
  *     holds link-like text, and their echoed fields are clipped.
  *   - A hidden honeypot field ("botcheck") silently drops obvious bots.
+ *   - Advertising opt-out (2026-12-07): with Global Privacy Control (Sec-GPC: 1), or ad_measurement=off from the
+ *     form script, ad click ids are dropped and removed from the URL fields before the notification is built.
  *   - Credentials live ONLY in Pages env vars (never in page source). Every
  *     user-supplied value is HTML-escaped before it goes into an email body.
  *   - GET /api/contact?health=1 answers {ok, version, store} and sends nothing
@@ -94,7 +96,7 @@
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-const VERSION = "2026-12-08";      // reported by GET /api/contact?health=1 (release checks)
+const VERSION = "2026-12-08b";     // reported by GET /api/contact?health=1 (release checks)
 // Core fields every form must carry AFTER alias normalization. Everything else
 // (last name, phone, company, message) is optional: an email is enough to follow
 // up, and every extra required field costs leads (phone was required until
@@ -110,6 +112,10 @@ const SERVER_SIDE = ["invalid-input-secret", "missing-input-secret", "internal-e
 // Attribution fields the form scripts add (contact-form.js / contact.html).
 const ATTRIBUTION = ["source_page", "page_url", "referrer", "landing_page", "first_referrer",
   "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "gbraid", "wbraid", "msclkid"];
+// Ad click ids (plus Google's cross-domain linker parameter, which can carry one) and the attribution fields that
+// are URLs and so can contain them in their query string.
+const CLICK_IDS = ["gclid", "gbraid", "wbraid", "msclkid", "_gl"];
+const URL_FIELDS = ["page_url", "referrer", "landing_page", "first_referrer"];
 
 // Turnstile hostname + action (2026-11-26). The production pair counts as one host.
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
@@ -441,9 +447,37 @@ function log(evt) {
   try { console.log(JSON.stringify(Object.assign({ evt: "contact" }, evt))); } catch (e) {}
 }
 
+// A URL or path with the click ids removed from its query string.
+function stripIds(u) {
+  u = String(u || "");
+  const h = u.indexOf("#");
+  const tail = h < 0 ? "" : u.slice(h);
+  if (h >= 0) u = u.slice(0, h);
+  const i = u.indexOf("?");
+  if (i < 0) return u + tail;
+  const keep = u.slice(i + 1).split("&").filter((p) => p && !CLICK_IDS.includes(p.split("=")[0].toLowerCase()));
+  return u.slice(0, i) + (keep.length ? "?" + keep.join("&") : "") + tail;
+}
+
+// Advertising measurement is off for this visitor (2026-12-07; privacy policy: with Global Privacy Control
+// "advertising measurement stays off for that browser"): the browser sends GPC (Sec-GPC: 1), or the form script
+// reports an opt-out (ad_measurement=off). The form scripts already drop click ids in that case; this is the
+// server-side backstop (an older cached script, a hand-made request).
+function adsOff(f, request) {
+  return request.headers.get("Sec-GPC") === "1" || String(f.ad_measurement || "") === "off";
+}
+
 function attribution(f, request) {
   const a = {};
-  for (const k of ATTRIBUTION) if (f[k]) a[k] = String(f[k]).slice(0, 500);
+  // Advertising off: no click id is kept, not even inside a URL, so none can reach the lead email, the lead
+  // ledger or an offline conversion upload. Campaign tags (utm_*) stay: they never go to Google.
+  const off = adsOff(f, request);
+  for (const k of ATTRIBUTION) {
+    if (!f[k] || (off && CLICK_IDS.includes(k))) continue;
+    const v = off && URL_FIELDS.includes(k) ? stripIds(f[k]) : String(f[k]);
+    if (v) a[k] = v.slice(0, 500);
+  }
+  if (off) a.ads_off = true;
   const cf = request.cf || {};
   if (cf.city || cf.region) a.location = [cf.city, cf.region, cf.country].filter(Boolean).join(", ");
   const ua = request.headers.get("User-Agent") || "";
@@ -534,7 +568,7 @@ ${others.length ? `<p style="margin:16px 0 4px;color:#666">Other fields</p>
 ` : ""}<p style="margin:16px 0 4px;color:#666">Message</p>
 <div style="white-space:pre-wrap;background:#f6f8fb;border:1px solid #e2e8f0;border-radius:6px;padding:12px 14px">${esc(f.message)}</div>
 <p style="margin:16px 0 4px;color:#666">How they found us</p>
-<table>${row("Channel", a.channel || "unknown")}${a.landing_page ? row("Landed on", a.landing_page) : ""}${a.first_referrer ? row("Came from", a.first_referrer) : ""}${row("Form page", a.page_url || page || "")}${utm ? row("Campaign", utm) : ""}${a.gclid ? row("Google click id (gclid)", a.gclid) : ""}${a.gbraid ? row("Google click id (gbraid)", a.gbraid) : ""}${a.wbraid ? row("Google click id (wbraid)", a.wbraid) : ""}${a.msclkid ? row("Microsoft click id (msclkid)", a.msclkid) : ""}${a.location ? row("Location (approx.)", a.location) : ""}${row("Device", a.device || "")}</table>
+<table>${row("Channel", a.channel || "unknown")}${a.landing_page ? row("Landed on", a.landing_page) : ""}${a.first_referrer ? row("Came from", a.first_referrer) : ""}${row("Form page", a.page_url || page || "")}${utm ? row("Campaign", utm) : ""}${a.gclid ? row("Google click id (gclid)", a.gclid) : ""}${a.gbraid ? row("Google click id (gbraid)", a.gbraid) : ""}${a.wbraid ? row("Google click id (wbraid)", a.wbraid) : ""}${a.msclkid ? row("Microsoft click id (msclkid)", a.msclkid) : ""}${a.ads_off ? row("Ad click id", "not kept: the visitor turned off advertising measurement (privacy choice or Global Privacy Control)") : ""}${a.location ? row("Location (approx.)", a.location) : ""}${row("Device", a.device || "")}</table>
 ${(a.gclid || a.gbraid || a.wbraid) ? `<p style="margin-top:10px;color:#666;font-size:12px">Ads lead-quality loop: when this lead qualifies (or becomes a client), record it with this click id in the war room <em>ads/lead_ledger.csv</em> (or tell Claude) so Google Ads learns which clicks produce real business.</p>` : ""}
 <p style="margin-top:16px;color:#666;font-size:12px">Reply directly to reach the sender (${esc(f.email)}).</p></div>`;
 }
