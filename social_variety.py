@@ -1,10 +1,10 @@
 """
 social_variety.py
 -----------------
-Visual-style + FORMAT + CONTENT-REGISTER rotation for the live ProLink social
+Visual-style + FORMAT + CONTENT-REGISTER rotation for the live Pro Link Systems social
 engine (content_studio.py -> social_graphic / carousel_graphic). Its job is to
-guarantee the feed looks and reads varied, while ProLink brand DNA stays
-constant on every asset (real logo, navy + gold somewhere, verified facts only,
+guarantee the feed looks and reads varied, while the Pro Link Systems brand DNA stays
+constant on every asset (real logo, the website's ink + amber palette, verified facts only,
 peer-to-executive voice owned by editorial/standards.md).
 
 Why this was rewritten (2026-10)
@@ -159,7 +159,7 @@ REGISTERS = {
     },
     "behind_scenes": {
         "kicker": "Behind the scenes",
-        "copy_directive": "A warm, first-person note from the ProLink team - who we are and how "
+        "copy_directive": "A warm, first-person note from the Pro Link Systems team - who we are and how "
                           "we work. No jargon, no selling.",
         "headline_directive": "A human, welcoming line, e.g. 'The team behind your help desk'.",
         "prefer": ["photo", "photo_light"],

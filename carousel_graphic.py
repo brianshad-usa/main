@@ -22,6 +22,12 @@ variable font, so local Windows and CI Linux render identically.
 Slide spec (from content_studio.py):
     {"role": "hook|content|takeaway|cta", "kicker": "...", "headline": "...",
      "body": "...", "footer": "..."}
+
+2026-12 (website redesign): render_carousel() now draws the slides with
+brand_render.py in the website's design system (ink hook, alternating white and
+mist body slides, ink takeaway, navy call-to-action, slide counter and a thin
+amber progress rule) through headless Chrome. The Pillow renderer below is the
+fallback when Chrome is not available, or when SOCIAL_RENDERER=legacy is set.
 """
 
 import os
@@ -277,13 +283,32 @@ def render_slide(spec, idx, total, out_path, variant="bold", ground=None):
     return out_path
 
 
-def render_carousel(slides, out_dir, stem, variant="bold"):
+def render_carousel(slides, out_dir, stem, variant="bold", art_slug=None, art_category=None,
+                    fact_ids=None):
     """Render every slide; return list of (png_path, jpg_path).
 
     The ground changes across the swipe (navy hook -> cream/navy body -> gold
     CTA), and `variant` restyles the hook cover (bold|arc|quote|stat|gold|photo)
     so consecutive carousels don't open the same way either."""
     os.makedirs(out_dir, exist_ok=True)
+    try:
+        import brand_render
+        if brand_render.available():
+            hook = next((s.get("headline") or "" for s in slides
+                         if (s.get("role") or "").lower() == "hook"), "")
+            stat = brand_render.pick_stat(hook, fact_ids or ())
+            branded = []
+            for i, spec in enumerate(slides, start=1):
+                png = os.path.join(out_dir, f"{stem}-{i:02d}.png")
+                brand_render.render_slide(spec, i, len(slides), png, variant=variant, art_slug=art_slug,
+                                          seed=stem, category=art_category, stat=stat)
+                jpg = png[:-4] + ".jpg"
+                Image.open(png).convert("RGB").save(jpg, "JPEG", quality=92)
+                branded.append((png, jpg))
+            return branded
+    except Exception as e:  # the old look is better than no post
+        import sys
+        print(f"[carousel_graphic] brand renderer failed ({e}); using the Pillow renderer", file=sys.stderr)
     outputs = []
     total = len(slides)
     grounds = _assign_grounds(slides)

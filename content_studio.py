@@ -44,6 +44,7 @@ import sys
 import json
 import datetime
 
+import brand_render
 import editorial_engine
 import carousel_graphic
 import social_graphic
@@ -81,6 +82,19 @@ BANNED_OPENINGS = ["did you know", "in today's digital world",
                    "cybersecurity is more important than ever",
                    "technology is constantly evolving", "businesses today face"]
 
+# Public label for each backlog theme, used as the card's eyebrow when the register
+# has no label of its own. Internal theme ids ("creative_surprise") never reach a card.
+# "compliance" reads as "Governance": the owner never advertises compliance work.
+THEME_LABELS = {
+    "ai_governance": "AI governance", "ai_threats": "AI and security", "identity": "Identity security",
+    "exec_strategy": "Leadership", "creative_surprise": "Perspective", "m365_security": "Microsoft 365",
+    "ransomware": "Ransomware", "continuity": "Business continuity", "industry": "Industry insight",
+    "compliance": "Governance", "cloud_cost": "Cloud costs", "soc_detection": "Threat detection",
+    "msp_change": "Changing IT providers", "productivity": "Productivity", "third_party_risk": "Vendor risk",
+    "network_edge": "Network security", "hybrid_work": "Hybrid work", "human_risk": "Security awareness",
+    "data_governance": "Data governance", "api_machine": "Machine identities",
+}
+
 
 def _read(path):
     with open(path, encoding="utf-8") as f:
@@ -98,7 +112,7 @@ def system_prompt():
         "managed IT and cybersecurity firm. The standards document below is your "
         "operating contract. Follow it exactly.\n\n"
         "=== EDITORIAL STANDARDS ===\n" + _read(STANDARDS) +
-        "\n\n=== VERIFIED FACTS (the ONLY ProLink claims you may make) ===\n" +
+        "\n\n=== VERIFIED FACTS (the ONLY Pro Link Systems claims you may make) ===\n" +
         _read(FACTS) +
         "\n\nYou always respond with ONLY a JSON object - no markdown fences, no prose "
         "around it. Strings must be plain text (no markdown) unless the field "
@@ -120,8 +134,8 @@ def draft_prompt(idea, directive=None):
             "binding as the concept. Critically: do NOT default to a cryptic, ominous\n"
             "one-liner. Only the 'insight' register is analytical/warning; every other\n"
             "register must be plain, helpful, warm or positive as described. The brand look\n"
-            "(navy, gold accent, logo, contact line) is fixed by the renderer - do not\n"
-            "describe it; write for the shape.\n"
+            "(the website's ink, white and mist panels, amber rules, Manrope headlines, line art,\n"
+            "logo, contact line) is fixed by the renderer - do not describe it; write for the shape.\n"
         )
     return f"""Create today's cross-channel content package from this approved backlog concept:
 
@@ -159,7 +173,9 @@ Return JSON with exactly these keys:
                    is 'insight'",
   "checklist_items": ["ONLY when the register is 'checklist': 3-4 short checkable actions,
                       <=6 words each; empty list otherwise"],
-  "cta_label": "2-4 word button label",
+  "cta_label": "2-4 word button label in the website's own wording: 'Schedule a consultation',
+                'Talk to our team', 'Read the article', 'Get the playbook' or 'Learn more'
+                (never 'free assessment' or 'free audit')",
   "cta_type": "LEARN_MORE|BOOK_APPOINTMENT|CALL",
   "cta_url": "the most relevant prolinksystems.com page",
   "claims_audit": ["every factual claim in any channel, each tagged FACT(id)/ANALYSIS/OPINION,
@@ -279,7 +295,64 @@ def lint(package):
             if s in seen:
                 problems.append(f"duplicate sentence across {seen[s]} and {name}")
             seen[s] = name
+    # owner-approved claim wording (the website's site_guard checks 20 and 22, plus the offer naming rule):
+    # every word that ships, cards and slides included
+    everything = dict(texts, instagram=caption, card=package.get("card_headline", ""),
+                      cta=package.get("cta_label", ""),
+                      slides=" ".join(f"{s.get('kicker', '')}. {s.get('headline', '')}. {s.get('body', '')}. "
+                                      f"{s.get('footer', '')}" for s in slides),
+                      checklist=". ".join(package.get("checklist_items") or []),
+                      x=" ".join(package.get("x") or []) if isinstance(package.get("x"), list) else str(package.get("x") or ""))
+    for name, t in everything.items():
+        for rx, why in CLAIM_RULES:
+            m = rx.search(t or "")
+            if m:
+                problems.append(f"{name}: {why}: '{m.group(0)[:60]}'")
     return problems
+
+
+# Claim wording the owner has ruled on (CONVENTIONS.md "Call handling", F001/F003/F007/F017, no compliance
+# advertising, offer naming; site_guard.py checks 20 and 22 hold the website to the same rules). A failure
+# cancels the day's post, so every rule is scoped to claims about Pro Link Systems itself: explaining a
+# regulation, a threat or another organisation's offer ("CISA offers a free assessment") passes.
+_US = r"(?:we|we're|we are|our (?:team|help desk|engineers?|technicians?|plans?|services?|agreements?)|pro link(?: systems)?)"
+CLAIM_RULES = [
+    (re.compile(r"(?i)\b(?:we are|we're|pro link(?: systems)? is)\s+(?:fully\s+)?(?:hipaa|soc ?2|pci(?:[- ]dss)?|cmmc)\b"
+                r"[^.\n]{0,40}\b(?:compliant|certified)\b"),
+     "compliance-status claim (owner: no compliance advertising)"),
+    (re.compile(r"(?i)\b(?:we|pro link(?: systems)?)\s+(?:provides?|offers?|delivers?|speciali[sz]es? in)\s+(?:fully\s+)?"
+                r"(?:hipaa|soc ?2|pci|cmmc)[- ](?:compliant|ready|compliance)\b"
+                r"|\bour\s+(?:hipaa|soc ?2|pci|cmmc)[- ](?:compliant|ready|compliance|certified)\b"),
+     "compliance-service claim (owner: no compliance advertising)"),
+    (re.compile(r"(?i)\b15[- ]minute response\b|\b" + _US + r"\b[^.\n]{0,60}\b(?:in under|under|within)\s+15\s+min"),
+     "response-time wording; F003 is the 'average ticket first-response time: 15 minutes'"),
+    (re.compile(r"(?i)\bno contracts? (?:required|needed|necessary)\b"
+                r"|\b(?:we|our plans?|our services?|our agreements?|pro link(?: systems)?)\b[^.\n]{0,40}\bno contracts\b"),
+     "'no contracts'; the approved wording is 'no long-term contracts'"),
+    (re.compile(r"(?i)\bevery (?:support )?(?:call|interaction)\b[^.\n]{0,80}\b(?:engineers?|technicians?)\b"),
+     "implies every call reaches an engineer; calls are answered by our team in business hours"),
+    (re.compile(r"(?i)\b(?:answered|answers?|picks? up|picked up)\b[^.\n]{0,30}\blive\b[^.\n]{0,20}\b(?:24/7|around[- ]the[- ]clock)\b"
+                r"|\b(?:24/7|around[- ]the[- ]clock)\s+live\s+(?:answer\w*|support|help|engineers?|technicians?|people|humans?|person|agents?)\b"
+                r"|\b" + _US + r"\b[^.\n]{0,40}\blive\s+(?:24/7|around[- ]the[- ]clock)\b|\bno phone tree\b"),
+     "live answer is business hours only (24/7 is for managed-services clients, through the on-call help desk)"),
+    (re.compile(r"(?i)\b(?:our|your|book (?:a|your)|schedule (?:a|your)|request (?:a|your)|get (?:a|your)|claim (?:a|your))\s+"
+                r"free\s+(?:it |security |network |technology |cybersecurity )?(?:assessment|audit)\b"),
+     "the free offer is the Free IT Consultation; 'assessment' means the paid assessment products"),
+]
+
+_BRAND_RX = re.compile(r"(?<![#/\w.@-])Pro-?Link(?: Systems)?(?:(['’])s\b|\b)")
+
+
+def normalize_brand(obj):
+    """'ProLink' / 'Pro-Link' -> 'Pro Link Systems' (possessive "Pro Link Systems'", as on the website) in every
+    string the package ships; URLs, hashtags and handles are left alone."""
+    if isinstance(obj, str):
+        return obj if obj.startswith("http") else _BRAND_RX.sub(lambda m: "Pro Link Systems" + (m.group(1) or ""), obj)
+    if isinstance(obj, list):
+        return [normalize_brand(v) for v in obj]
+    if isinstance(obj, dict):
+        return {k: normalize_brand(v) for k, v in obj.items()}
+    return obj
 
 
 def offline_package(idea):
@@ -509,6 +582,7 @@ def main():
     # manifest, so no channel (and no later manual/GBP post reading the dated
     # manifest) can ship a dead link.
     package["cta_url"] = resolve_cta_url(package.get("cta_url"), idea)
+    package = normalize_brand(package)   # the company is always "Pro Link Systems"
 
     # ── Render ───────────────────────────────────────────────────
     today = datetime.date.today().isoformat()
@@ -517,6 +591,16 @@ def main():
 
     render = directive["render"]
     slides = package["instagram"]["slides"]
+
+    # Artwork inputs for the website-style renderer (brand_render.py): the linked
+    # article's own line-art scene when the CTA is an Insights article, else a
+    # pattern from the Insights category that matches the theme; and the verified
+    # facts the post cites, in order (a stat card shows only the lead fact's figure).
+    cta_path = (package.get("cta_url") or "").split("prolinksystems.com", 1)[-1]
+    art_slug = (cta_path.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html")
+                if cta_path.startswith("/blog/") else None)
+    art_category = brand_render.category_for_theme(idea["theme"])
+    fact_ids = brand_render.cited_facts(package.get("claims_audit"))
 
     # Format axis: alternate single-card vs carousel instead of always rendering
     # both. The carousel is produced only when this run's format (or Instagram's
@@ -527,7 +611,8 @@ def main():
     want_carousel = directive["format"] == "carousel" or ig_fmt == "carousel"
     if want_carousel:
         rendered = carousel_graphic.render_carousel(
-            slides, out_dir, stem, variant=render.get("carousel_cover", "bold"))
+            slides, out_dir, stem, variant=render.get("carousel_cover", "bold"),
+            art_slug=art_slug, art_category=art_category, fact_ids=fact_ids)
         slide_pngs = [os.path.basename(p) for p, _ in rendered]
         slide_jpgs = [os.path.basename(j) for _, j in rendered]
         _log(f"rendered {len(rendered)} carousel slides [cover: {render.get('carousel_cover')}]")
@@ -554,8 +639,10 @@ def main():
             _log(f"photographic asset: {entry['path']} ({entry.get('shows', '')[:60]})")
 
     # The card kicker reflects the content register (Quick tip, Checklist, By the
-    # numbers, ...) so the label matches the register; falls back to the theme.
-    card_kicker = directive.get("register_kicker") or idea["theme"].replace("_", " ").title()
+    # numbers, ...) so the label matches the register; falls back to the theme's
+    # public label (never an internal theme id such as "Creative Surprise").
+    theme_label = THEME_LABELS.get(idea["theme"], idea["theme"].replace("_", " ").capitalize())
+    card_kicker = directive.get("register_kicker") or theme_label
     checklist_items = package.get("checklist_items") or None
 
     card_png = f"{stem}-card.png"
@@ -568,7 +655,12 @@ def main():
                              photo_path=photo_path,
                              photo_focal=photo_focal,
                              photo_text=photo_text,
-                             items=checklist_items)
+                             items=checklist_items,
+                             art_slug=art_slug,
+                             art_category=art_category,
+                             seed=stem,
+                             fact_ids=fact_ids,
+                             alt_kicker=theme_label)
     from PIL import Image
     card_jpg = card_png[:-4] + ".jpg"
     Image.open(os.path.join(out_dir, card_png)).convert("RGB").save(
