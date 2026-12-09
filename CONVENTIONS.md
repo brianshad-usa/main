@@ -530,7 +530,7 @@ generator (blog, GBP posts, social, SEO engine).
   (`gen_location_pages.py` does).
 - **Known phrasings only** (`google_reviews.PHRASES`): "Rated X/5 on Google" / "Rated X on Google", "X · Average
   Google rating", "Google rating … X out of 5", stat blocks "X … Rated on Google", and "N Google reviews" for a
-  count. On 2026-12-08: 34 copies of the rating (12 visible on 10 pages, 22 meta tags on 18 pages); the count is
+  count. On 2026-12-08: 34 copies of the rating in 26 files (12 visible on 9 pages, 22 meta tags on 18 pages); the count is
   not shown anywhere. `python google_reviews.py list` prints every copy (file, line, value, visible/meta).
 - **Enforced by `site_guard.py` check 23**: a copy that differs from the data file, an unrecognised phrasing of our
   Google rating or count, or a number in generator code fails the build. Fix with `stamp` or rephrase the copy;
