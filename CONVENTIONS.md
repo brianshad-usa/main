@@ -530,8 +530,17 @@ generator (blog, GBP posts, social, SEO engine).
   (`gen_location_pages.py` does).
 - **Known phrasings only** (`google_reviews.PHRASES`): "Rated X/5 on Google" / "Rated X on Google", "X · Average
   Google rating", "Google rating … X out of 5", stat blocks "X … Rated on Google", and "N Google reviews" for a
-  count. On 2026-12-08: 34 copies of the rating in 26 files (12 visible on 9 pages, 22 meta tags on 18 pages); the count is
-  not shown anywhere. `python google_reviews.py list` prints every copy (file, line, value, visible/meta).
+  count. On 2026-12-08: 34 copies of the rating in 26 files (12 visible on 9 pages, 22 meta tags on 18 pages).
+  `python google_reviews.py list` prints every copy (file, line, value, visible/meta).
+- **Review count on high-intent pages only** (Brian, 2026-12-08): "4.9★ average Google rating from 43 Google
+  reviews", the count linked to the Google reviews page (`https://share.google/ab8YpK16DxCYbt1Hd`), on the home page
+  (hero fact + reviews block), `/managed-it-services` (hero fact), `/why-pro-link-systems` (testimonials lead),
+  and as a `hero-note` line under the hero buttons on `/managed-it-services-pricing-los-angeles`, Woodland Hills
+  and Downtown LA. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
+  count or rating to blog posts, legal/privacy pages or the security-assessment / self-service pages. The star is
+  an inline `aria-hidden` SVG directly after the number (a typed ★ there would break the "X average Google
+  rating" phrasing). Downtown LA is a `gen_location_pages.py` page, but its body is hand-edited (the generator
+  never rewrites an existing page without `--force`).
 - **Enforced by `site_guard.py` check 23**: a copy that differs from the data file, an unrecognised phrasing of our
   Google rating or count, or a number in generator code fails the build. Fix with `stamp` or rephrase the copy;
   never weaken the check. Its look-alike detector skips generated `blog/` articles (known phrasings are still
