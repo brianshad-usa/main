@@ -207,6 +207,26 @@
     "lead": "Expert analysis and practical perspectives on technology leadership, cybersecurity, artificial intelligence, and the evolving challenges facing modern organizations."
   },
   "posts": {
+    "2026-12-09-t64-how-to-reduce-it-downtime-at-your-los-angeles-business": {
+      "title": "Stop Measuring Uptime. Measure Recovery.",
+      "summary": "Downtime now starts in identity, SaaS and utilities you don't control. Shorten it with faster detection, decisions made in advance and restore-tested backups.",
+      "date_published": "2026-12-09",
+      "date_modified": "2026-12-09",
+      "noindex": false,
+      "canonical": "https://prolinksystems.com/blog/2026-12-09-t64-how-to-reduce-it-downtime-at-your-los-angeles-business",
+      "words": 1369,
+      "category": "Business Continuity",
+      "local": false,
+      "executive": true,
+      "author": "pro-link-systems",
+      "reviewers": [],
+      "takeaways": [
+        "Modern downtime is often partial and goes unreported, so shortening it starts with detection and with making it easier to call IT than to work around the problem.",
+        "Many failure points now sit in identity, SaaS and utilities you don't control, so the main lever is how quickly you notice, decide and recover.",
+        "Ask for evidence of recovery, not an uptime percentage: who decides, how long a restore takes and when it was last proven by a test."
+      ],
+      "illustration": "/assets/insights/2026-12-09-t64-how-to-reduce-it-downtime-at-your-los-angeles-business.svg"
+    },
     "2026-12-02-t60-after-windows-10-end-of-life-upgrade-options-for-los-an": {
       "title": "Every Windows 10 PC Left Is a Decision",
       "summary": "The PCs still on Windows 10 are the hard cases. Each needs an owner, a reason, a path and a date, because ESU is a priced bridge with an exit, not a strategy.",
