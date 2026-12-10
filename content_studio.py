@@ -158,7 +158,8 @@ SOLUTIONS = {
                           "authorized people on trusted devices reach your systems"},
     "cisco_umbrella": {"name": "Cisco Umbrella", "label": "Network security", "page": "/network-security-services",
                        "category": "Cybersecurity & Risk",
-                       "what": "Cisco Umbrella DNS filtering, which stops connections to malicious sites before they load"},
+                       "what": "Cisco Umbrella DNS filtering, which blocks connections to malicious destinations "
+                               "before they complete"},
     "sentinelone": {"name": "SentinelOne", "label": "Endpoint security", "page": "/endpoint-security-services",
                     "category": "Cybersecurity & Risk",
                     "what": "SentinelOne endpoint detection and response for Windows, macOS and Linux: behavioral "
@@ -505,6 +506,12 @@ def lint(package):
 # regulation, a threat or another organisation's offer ("CISA offers a free assessment") passes.
 _US = r"(?:we|we're|we are|our (?:team|help desk|engineers?|technicians?|plans?|services?|agreements?)|pro link(?: systems)?)"
 _VENDORS = r"(?:proofpoint|datto|cisco|duo|umbrella|sentinel ?one|microsoft|huntress|veeam)\b"
+# "We are / We're / Pro Link Systems is [proud to be] a ..." Words may sit between the article and the rank or vendor
+# ("a long-time certified ..."); without an article the rank or vendor must come next, so "We're often asked whether
+# certified partners ..." is not read as a claim.
+_CLAIMANT = (r"\b(?:we are|we['’]re|pro link(?: systems)? is)\s+(?:proud\s+to\s+be\s+|now\s+|also\s+)?"
+             r"(?:(?:a|an|one of(?: the)?)\s+(?:[\w-]+\s+){0,3}?)?")
+_PARTNER_RANK = r"(?:certified|authori[sz]ed|premier|platinum|gold|silver|elite|official|accredited)"
 CLAIM_RULES = [
     (re.compile(r"(?i)\b(?:we are|we're|pro link(?: systems)? is)\s+(?:fully\s+)?(?:hipaa|soc ?2|pci(?:[- ]dss)?|cmmc)\b"
                 r"[^.\n]{0,40}\b(?:compliant|certified)\b"),
@@ -527,12 +534,13 @@ CLAIM_RULES = [
     (re.compile(r"(?i)\b(?:our|your|book (?:a|your)|schedule (?:a|your)|request (?:a|your)|get (?:a|your)|claim (?:a|your))\s+"
                 r"free\s+(?:it |security |network |technology |cybersecurity )?(?:assessment|audit)\b"),
      "the free offer is the Free IT Consultation; 'assessment' means the paid assessment products"),
-    (re.compile(r"(?i)\b(?:we are|we're|pro link(?: systems)? is)\s+(?:a|an|one of)?\s*(?:\w+\s+){0,5}?"
-                r"(?:certified|authori[sz]ed|premier|platinum|gold|silver|elite|official|accredited)\s+"
-                r"(?:\w+\s+){0,2}?(?:partners?|resellers?)\b"
-                r"|\bas an?\s+(?:certified\s+|authori[sz]ed\s+|official\s+|premier\s+)?" + _VENDORS +
-                r"\s+(?:partner|reseller)\b"
-                r"|\bour\s+(?:\w+\s+)?(?:partnership|certification|accreditation)\s+with\s+" + _VENDORS),
+    (re.compile(r"(?i)" + _CLAIMANT + r"(?:" + _PARTNER_RANK + r"|" + _VENDORS + r")\s+(?:[\w-]+\s+){0,2}?"
+                r"(?:partner|reseller)s?\b"
+                r"|\bas an?\s+(?:" + _PARTNER_RANK + r"\s+)?" + _VENDORS + r"\s+(?:[\w-]+\s+)?(?:partner|reseller)\b"
+                r"|\bour\s+(?:[\w-]+\s+)?(?:partnership|certification|accreditation)\s+with\s+" + _VENDORS +
+                r"|\bour\s+" + _VENDORS + r"\s+(?:[\w-]+\s+)?(?:partnership|certification|accreditation|partner status)\b"
+                r"|\b(?:we|we['’]ve|we have|pro link(?: systems)?)\s+(?:partnered|partners?|teamed up)\s+with\s+"
+                + _VENDORS),
      "vendor partner or certification claim (F021 names the products we deploy, never a partner status or tier)"),
 ]
 
