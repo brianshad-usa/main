@@ -162,7 +162,10 @@ def main():
     li_text = _with_cta_link(
         per.get("linkedin") or post, m.get("cta_label"), m.get("cta_url")
     )
-    fb_text = per.get("facebook") or post
+    # Facebook: the photo is not clickable either, and Facebook turns a bare URL in a caption into a link, so the
+    # same 'Label: https://...' line goes at the end (2026-12-10; before this, Facebook posts carried no link at all,
+    # so a reader had no way to reach the page the post was about).
+    fb_text = _with_cta_link(per.get("facebook") or post, m.get("cta_label"), m.get("cta_url"))
     gbp_text = per.get("gbp") or post
     ig_caption = per.get("instagram_caption") or post
     # X copy: dedicated key if the editorial pipeline provides one, else the

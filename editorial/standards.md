@@ -86,8 +86,8 @@ Do not manufacture urgency around a subject merely because it involves AI.
 ## AI conversations (owner, 2026-12-10)
 
 AI is a steady part of the mix: at least one post in every three is an AI post about putting AI
-to work or governing it (`editorial_engine.AI_EVERY`); with the solution posts below, that leaves
-about four posts in ten for everything else. Write these for an executive who is
+to work or governing it (`editorial_engine.AI_EVERY`); with the solution and assessment posts
+below, that leaves about a quarter of posts for everything else. Write these for an executive who is
 curious about AI or already weighing a project: practical, specific and calm, never hype.
 
 Each AI post closes with one invitation to talk through the AI work the reader is exploring or
@@ -115,6 +115,24 @@ Technology Consultation. The claims are those in F021 and nothing more: name the
 never claim a partner status, certification or tier with a vendor, never use vendor logos or
 imply a vendor endorses us, never quote vendor statistics, and never describe a client's
 deployment. "24/7" belongs to the SOC monitoring only.
+
+## Our security assessments (owner, 2026-12-10)
+
+One post in every six (about once a week, `editorial_engine.ASSESSMENTS_EVERY`) markets one of
+our own assessments, alternating the Microsoft 365 Security Assessment and the Google Workspace
+Security Assessment. Lead with something useful: a setting that drifts, a risk the reader may not
+see, a question worth asking their IT. Then show how the assessment answers it and why that helps:
+a clear picture of where their security stands, sorted by severity, checked by our team, explained
+on a complimentary, no-obligation review call, with nothing changed and no password shared.
+
+Each assessment post links its product page, its button reads "See how it works" (Google
+Business Profile: "Learn more" to the same page), and every channel closes by pointing to the
+assessment: see how it works, order it online, or talk it through with us first. The claims are
+those in F022 and nothing more. Never state the price, never call the assessment free (only the
+review call is complimentary) or an audit, never promise fix instructions or a remediation plan,
+never quote results or finding counts (the sample report is fictitious), never present it as a
+compliance or insurance requirement, and never imply Microsoft, Google or CISA provides or
+endorses it. A post that breaks one of these is held back.
 
 ## Compliance is not a Pro Link offer (owner, 2026-11-09)
 

@@ -93,7 +93,7 @@ THEME_LABELS = {
     "msp_change": "Changing IT providers", "productivity": "Productivity", "third_party_risk": "Vendor risk",
     "network_edge": "Network security", "hybrid_work": "Hybrid work", "human_risk": "Security awareness",
     "data_governance": "Data governance", "api_machine": "Machine identities",
-    "ai_opportunity": "AI & Automation", "solutions": "Solutions",
+    "ai_opportunity": "AI & Automation", "solutions": "Solutions", "assessments": "Security assessments",
 }
 
 # ── AI posts (owner, 2026-12-10) ─────────────────────────────────────────────
@@ -195,6 +195,129 @@ SOLUTION_INVITATIONS = {
 }
 SOLUTION_SLIDE_BODY = ("Schedule a free Technology Consultation. We look at what you run today and tell you plainly "
                        "what would help.")
+
+# ── Assessment posts (owner, 2026-12-10) ─────────────────────────────────────
+# "Rotate posts about our own M365 and Google Workspace assessments and push through some marketing about the
+# benefits of using these assessments ... include all of the channels including Google Business Profile."
+# editorial_engine makes one post in every six an assessment post (theme "assessments"; each idea names its
+# "assessment"), alternating the two. Each links its product page with the button "See how it works" (the
+# self-service page's own link text) and every channel, GBP included, closes by pointing to it. F022 holds all the
+# posts may say about the assessments, in the product pages' own words; the price stays on the page.
+ASSESSMENT_CTA_LABEL = "See how it works"
+ASSESSMENTS = {
+    "m365": {
+        "name": "Microsoft 365 Security Assessment", "platform": "Microsoft 365", "vendor": "Microsoft",
+        "label": "Microsoft 365 assessment", "page": "/m365-security-assessment", "category": "Cybersecurity & Risk",
+        "headline": "Know where your Microsoft 365 security stands.",
+        "facts": ("one-time and read-only; about 80 security controls across identity and multi-factor authentication "
+                  "(MFA), Conditional Access, privileged and admin access, user account hygiene, external and guest "
+                  "access, app consents, email security (Exchange Online, anti-phishing, SPF, DKIM and DMARC), "
+                  "SharePoint and OneDrive sharing, Microsoft Teams, Microsoft Defender, device management (Intune), "
+                  "data protection (Microsoft Purview) and audit logging; you order and pay online; your Global "
+                  "Administrator approves read-only access in about five minutes (our assessment app, given "
+                  "Microsoft's built-in, view-only Global Reader role) and you never give us an account or a "
+                  "password; it changes nothing and cannot read the content of email or files; after the review "
+                  "call you can remove our access in two clicks")},
+    "google_workspace": {
+        "name": "Google Workspace Security Assessment", "platform": "Google Workspace", "vendor": "Google",
+        "label": "Google Workspace assessment", "page": "/google-workspace-security-assessment",
+        "category": "Cybersecurity & Risk", "headline": "Know where your Google Workspace security stands.",
+        "facts": ("one-time and read-only; about 60 security controls aligned with the CISA SCuBA security baselines "
+                  "for Google Workspace: 2-Step Verification, admin accounts, passwords and sessions, third-party app "
+                  "access, Gmail protection (forwarding, spoofing, attachments and links), SPF, DKIM and DMARC, Drive "
+                  "sharing, external sharing in Chat, Calendar and Groups, mobile devices and suspicious sign-ins; "
+                  "services you don't use are listed as not assessed, never guessed; you order and pay online; your "
+                  "super admin authorizes our read-only service account in about three minutes, with no password, no "
+                  "new account and no software to install; it changes nothing and has no access to the content of "
+                  "email or files; removing our access afterwards takes one click")},
+}
+ASSESSMENT_COMMON_FACTS = (
+    "Pro Link Systems approves every engagement before the assessment runs (a full refund if we decline) and our "
+    "team checks every finding before the report is released. The client receives findings sorted by severity "
+    "(critical, high, medium and low), what we found and why it matters for every finding, an overall rating and "
+    "security score, and a complimentary review call that walks through every finding, with no charge and no "
+    "obligation. A sample report filled with fictitious data is on the page. Remediation is not included: the "
+    "report lists findings only, and help fixing them is scoped and priced separately, only at the client's "
+    "request. A 30-minute Teams call about scope before ordering is available but never required.")
+ASSESSMENT_DIRECTIVE = """
+ASSESSMENT POST (owner direction, 2026-12-10)
+  This post markets the {name}, which Pro Link Systems sells online. What its page says (F022),
+  and all you may say about it: {facts}. {common}
+  Lead with something genuinely useful for the executive or office manager of a 10 to 200 person
+  organization that runs {platform}: a setting that drifts, a risk they may not see, a question worth
+  asking their IT. Then show how the assessment answers it and why that helps: a clear picture of where
+  their security stands, sorted by severity, checked by people, explained on a no-obligation call, with
+  nothing changed and no password shared. Name it exactly "{name}" at least once.
+  Never state or guess the price (it is on the page) and never call the assessment free: only the review
+  call is complimentary. Never say the report includes fix instructions, a remediation plan or a roadmap.
+  Never quote results, finding counts or statistics (the sample report's numbers are fictitious), never
+  describe a client's results or what "most tenants we review" have, never call it an audit, never
+  mention compliance frameworks (HIPAA, SOC 2, PCI, CMMC) or cyber insurance, and never imply {vendor}
+  or CISA provides or endorses it.
+  Close linkedin, facebook, gbp and the instagram caption with ONE short line pointing to the assessment:
+  see how it works, order it online, or talk it through with us first. Word it differently on each
+  channel and leave out the web address: LinkedIn and Facebook get the link added after your text, the
+  Google post gets a "Learn more" button, and Instagram may say prolinksystems.com. For a carousel, the
+  final slide has role "cta" and carries that line.
+  cta_label: "See how it works". cta_url: {page}. cta_type: LEARN_MORE.
+"""
+ASSESSMENT_INVITATIONS = {
+    "linkedin": ("The {name} is one-time and read-only: findings sorted by severity, every finding checked by our "
+                 "team, and a complimentary review call. You can order it online, or talk it through with us first."),
+    "facebook": ("Want a clear picture of where your {platform} security stands? The {name} is read-only, and you can "
+                 "order it online."),
+    "gbp": ("See how our {name} works: read-only, findings sorted by severity and a complimentary review call. "
+            "Order online."),
+    "instagram": "See how the {name} works at prolinksystems.com.",
+}
+ASSESSMENT_SLIDE_BODY = ("One-time and read-only, with findings sorted by severity and a complimentary review call. "
+                         "See how it works at prolinksystems.com.")
+# An assessment post's closing line points to the assessment: the word "assessment" plus a call to look, order or
+# talk, in the closing two paragraphs (the same window as _has_invitation).
+_OFFER_CTA = re.compile(r"(?i)\b(?:see (?:how|what)|order(?:ing)? (?:it |the |your |one )?(?:online|today|now)\b"
+                        r"|order (?:the|your|an?) |learn (?:more|how)|find out|take a look|sample report"
+                        r"|request (?:the|your|an?) )")
+# Each rule is narrow enough that a true sentence from the page passes ("the report does not include fix
+# instructions", "settings recommended by Microsoft", "a spoofed invoice cost one firm $48,000"): a hit cancels the
+# day's post. _NOT_NEG stops a match from running across a negation ("does not include", "without", "separately").
+_NEGATION = (r"(?:not|no|never|without|excludes?|excluded|separate|separately|isn['’]t|doesn['’]t|don['’]t|won['’]t"
+             r"|aren['’]t)")
+_NOT_NEG = r"(?:(?!\b" + _NEGATION + r"\b)[^.\n])"
+_OFFER_RULES = [
+    (re.compile(r"(?i)\$\s?2[,.]?5(?:00|k)\b|\b2,500\s*(?:dollars|usd)\b"
+                r"|\bassessments?\b[^.\n]{0,80}\$\s?\d|\$\s?\d[^.\n]{0,80}\bassessments?\b"),
+     "price figure (the price stays on the assessment page)"),
+    (re.compile(r"(?i)\b(?:free|complimentary|no[- ](?:cost|charge))\s+(?:(?:microsoft 365|m365|office 365|google "
+                r"workspace|workspace)\s+)?(?:security\s+)?assessments?\b"
+                r"|\bassessments?\s+(?:is|are)\s+(?!(?:not|never)\b)(?:\w+\s+)?(?:free|complimentary|no[- ]cost)\b"),
+     "the assessment is paid; only the review call is complimentary"),
+    (re.compile(r"(?i)\b(?:report|assessment|findings?|review call)\b" + _NOT_NEG + r"{0,80}?"
+                r"\b(?:fix(?:ing)? instructions|step[- ]by[- ]step|remediation (?:plan|roadmap|guide|steps)|roadmap"
+                r"|how to fix)\b"),
+     "the report lists findings only (no fix instructions or remediation plan)"),
+    (re.compile(r"(?i)\b(?:found|finds|uncover(?:ed|s)?|reveal(?:ed|s)?|identif(?:ied|ies)|turn(?:ed|s) up"
+                r"|surfac(?:ed|es)|flag(?:ged|s))\s+(?:(?:an average of|on average|about|around|over|more than|up to"
+                r"|nearly|roughly)\s+)?\d[\d,]*\s+(?:[\w-]+\s+)?(?:issues|findings|problems|gaps|risks"
+                r"|vulnerabilit(?:y|ies)|misconfigurations?|critical|high)\b"
+                r"|\b(?:tenants|environments|domains|organi[sz]ations|clients|businesses|companies|accounts)\s+we\s+"
+                r"(?:assess|review|check|scan|audit|look at|examine)"),
+     "results or finding counts (the sample report's numbers are fictitious; never quote results)"),
+    (re.compile(r"(?i)\b(?:assessments?|reports?|service)\s+(?:is\s+|are\s+)?(?:(?:officially|fully)\s+)?"
+                r"(?:endorsed|approved|certified|sanctioned|provided|backed|authori[sz]ed|recommended|offered)\s+by\s+"
+                r"(?:microsoft|google|cisa)\b"
+                r"|\b(?:microsoft|google|cisa)[- ](?:endorsed|approved|certified|sanctioned|authori[sz]ed|backed)\b"
+                r"|\bofficial\s+(?:microsoft|google|cisa)\s+(?:[\w-]+\s+)?(?:assessment|review|audit|partner)\b"),
+     "implies Microsoft, Google or CISA provides or endorses the assessment"),
+    (re.compile(r"(?i)\b(?:microsoft 365|m365|google workspace|workspace|security|our|an?|the)\s+audit\b"
+                r"(?!\s+(?:log|trail|record|histor|event|setting|polic|retention|data))"),
+     "the product is an assessment, not an audit"),
+    (re.compile(r"(?i)\b(?:hipaa|soc ?2|pci(?:[- ]dss)?|cmmc|cyber[- ]?insurance|insurance|insurers?|underwrit\w*)\b"),
+     "names a compliance framework or insurance (owner: no compliance advertising; the page makes no insurance claim)"),
+    (re.compile(r"(?i)\b(?:assessment|report)\b" + _NOT_NEG + r"{0,80}?\b(?:compliance (?:requirements?|evidence"
+                r"|proof|report|certificat\w*|audit|checklist)|(?:meets?|satisf\w+|prov\w+|pass\w*|demonstrat\w+)\s+"
+                r"(?:your\s+)?compliance|compliant)\b"),
+     "presents the assessment as compliance evidence (owner: no compliance advertising)"),
+]
 # An invitation is recognised only in the closing two paragraphs, where the brief puts it: either an unmistakable
 # phrase, or an invitation word together with "we/us/our team". So advisory lines such as "talk to your finance
 # team" or "have the conversation with your leadership" do not count as an invitation to talk with us.
@@ -218,11 +341,31 @@ def solution_for(idea):
     return SOLUTIONS.get(idea.get("solution") or "")
 
 
+def assessment_for(idea):
+    """The ASSESSMENTS entry an assessment post markets, else None."""
+    if idea.get("theme") != editorial_engine.ASSESSMENT_THEME:
+        return None
+    return ASSESSMENTS.get(idea.get("assessment") or "")
+
+
 def consult_profile(idea):
-    """How a post that invites a conversation is finished: AI-work posts and solution posts. None for other posts."""
+    """How a post that closes with an invitation is finished: AI-work, solution and assessment posts. None for
+    other posts. "closes"/"slide_closes" recognise the writer's own closing line, so nothing is added twice."""
     if is_ai_work_post(idea):
         return {"kind": "AI post", "url": AI_PAGE, "label": AI_CTA_LABEL, "invitations": AI_INVITATIONS,
-                "slide": AI_CTA_SLIDE, "directive": AI_DIRECTIVE}
+                "slide": AI_CTA_SLIDE, "directive": AI_DIRECTIVE,
+                "closes": _has_invitation, "slide_closes": _invites}
+    offer = assessment_for(idea)
+    if offer:
+        name, fmt = offer["name"], {"name": offer["name"], "platform": offer["platform"]}
+        return {"kind": f"{name} post", "url": SITE + offer["page"], "label": ASSESSMENT_CTA_LABEL,
+                "invitations": {k: v.format(**fmt) for k, v in ASSESSMENT_INVITATIONS.items()},
+                "slide": {"role": "cta", "kicker": offer["label"], "headline": offer["headline"],
+                          "body": ASSESSMENT_SLIDE_BODY, "footer": ""},
+                "directive": ASSESSMENT_DIRECTIVE.format(name=name, facts=offer["facts"], common=ASSESSMENT_COMMON_FACTS,
+                                                         platform=offer["platform"], vendor=offer["vendor"],
+                                                         page=SITE + offer["page"]),
+                "closes": _has_offer_cta, "slide_closes": _offer_cta}
     sol = solution_for(idea)
     if not sol:
         return None
@@ -233,36 +376,53 @@ def consult_profile(idea):
                       "body": SOLUTION_SLIDE_BODY, "footer": ""},
             "directive": SOLUTION_DIRECTIVE.format(name=name, what=sol["what"], page=SITE + sol["page"],
                                                    extra=SOC_RULE if idea.get("solution") in ("soc", "sentinelone")
-                                                   else "")}
+                                                   else ""),
+            "closes": _has_invitation, "slide_closes": _invites}
 
 
 def _invites(text):
     return bool(_INVITE_STRONG.search(text or "") or (_INVITE_WORD.search(text or "") and _INVITE_US.search(text or "")))
 
 
-def _has_invitation(text):
+def _closing(text):
+    """The closing two paragraphs (trailing hashtags dropped), where the brief puts the closing line."""
     paras = [p for p in re.split(r"\n\s*\n", _TRAILING_TAGS.sub("", text or "").strip()) if p.strip()]
-    return _invites(" ".join(paras[-2:])[-700:])
+    return " ".join(paras[-2:])[-700:]
+
+
+def _has_invitation(text):
+    return _invites(_closing(text))
+
+
+def _offer_cta(text):
+    """A line that points to the assessment: the word itself plus a call to look, order or talk with us."""
+    text = text or ""
+    return "assessment" in text.lower() and bool(_OFFER_CTA.search(text) or _invites(text))
+
+
+def _has_offer_cta(text):
+    return _offer_cta(_closing(text))
 
 
 def apply_invitation_rules(package, idea):
-    """For AI-work and solution posts: link the matching page, use the matching button label, and make sure every
-    channel closes with an invitation (added from the fixed wording only where the writer left it out; a carousel
-    ends on the invitation slide). Other posts are returned unchanged."""
+    """For AI-work, solution and assessment posts: link the matching page, use the matching button label (GBP gets
+    LEARN_MORE to that page), and make sure every channel closes with its invitation (added from the fixed wording
+    only where the writer left it out; a carousel ends on the invitation slide). Other posts are returned unchanged."""
     prof = consult_profile(idea)
     if not prof:
         return package
     package["cta_url"] = prof["url"]
     package["cta_label"] = prof["label"]
     package["cta_type"] = "LEARN_MORE"
+    closes, slide_closes = prof["closes"], prof["slide_closes"]
     for channel in ("linkedin", "facebook", "gbp"):
         text = (package.get(channel) or "").rstrip()
-        if text and not _has_invitation(text):
+        if text and not closes(text):
             package[channel] = text + "\n\n" + prof["invitations"][channel]
             _log(f"{prof['kind']}: added the invitation to {channel}")
     ig = package.get("instagram") or {}
     cap = (ig.get("caption") or "").rstrip()
-    if cap and not _has_invitation(cap):
+    if cap and not closes(cap):
         tags = _TRAILING_TAGS.search(cap)                      # hashtags stay at the very end
         body, tail = (cap[:tags.start()], tags.group(1).strip()) if tags else (cap, "")
         ig["caption"] = body.rstrip() + "\n\n" + prof["invitations"]["instagram"] + ("\n\n" + tail if tail else "")
@@ -272,7 +432,7 @@ def apply_invitation_rules(package, idea):
         cta_at = [i for i, s in enumerate(slides) if (s.get("role") or "").lower() == "cta"]
         if cta_at:
             s = slides[cta_at[-1]]
-            if not _invites(" ".join(str(s.get(k) or "") for k in ("kicker", "headline", "body"))):
+            if not slide_closes(" ".join(str(s.get(k) or "") for k in ("kicker", "headline", "body"))):
                 slides[cta_at[-1]] = dict(prof["slide"])
                 _log(f"{prof['kind']}: the carousel's closing slide now carries the invitation")
         elif len(slides) < 10:
@@ -362,8 +522,9 @@ Return JSON with exactly these keys:
                       <=6 words each; empty list otherwise"],
   "cta_label": "2-4 word button label in the website's own wording: 'Schedule a consultation',
                 'Talk to our team', 'Read the article', 'Get the playbook' or 'Learn more';
-                AI conversation posts: 'Talk to us about AI' (never 'free assessment' or 'free audit')",
-  "cta_type": "LEARN_MORE|BOOK_APPOINTMENT|CALL",
+                AI conversation posts: 'Talk to us about AI'; assessment posts: 'See how it works'
+                (never 'free assessment' or 'free audit')",
+  "cta_type": "LEARN_MORE|BOOK|CALL",
   "cta_url": "the most relevant prolinksystems.com page",
   "claims_audit": ["every factual claim in any channel, each tagged FACT(id)/ANALYSIS/OPINION,
                    e.g. 'FACT(F003): average ticket first-response time 15 minutes'"]
@@ -486,14 +647,37 @@ def lint(package):
             seen[s] = name
     # owner-approved claim wording (the website's site_guard checks 20 and 22, plus the offer naming rule):
     # every word that ships, cards and slides included
-    everything = dict(texts, instagram=caption, card=package.get("card_headline", ""),
-                      cta=package.get("cta_label", ""),
-                      slides=" ".join(f"{s.get('kicker', '')}. {s.get('headline', '')}. {s.get('body', '')}. "
-                                      f"{s.get('footer', '')}" for s in slides),
-                      checklist=". ".join(package.get("checklist_items") or []),
-                      x=" ".join(package.get("x") or []) if isinstance(package.get("x"), list) else str(package.get("x") or ""))
-    for name, t in everything.items():
+    for name, t in _shipped_texts(package).items():
         for rx, why in CLAIM_RULES:
+            m = rx.search(t or "")
+            if m:
+                problems.append(f"{name}: {why}: '{m.group(0)[:60]}'")
+    return problems
+
+
+def _shipped_texts(package):
+    """Every piece of text that ships, by channel: posts, caption, card, button, slides, checklist and X."""
+    ig = package.get("instagram") or {}
+    x = package.get("x")
+    return {
+        "linkedin": package.get("linkedin", ""), "facebook": package.get("facebook", ""), "gbp": package.get("gbp", ""),
+        "instagram": ig.get("caption", ""), "card": package.get("card_headline", ""), "cta": package.get("cta_label", ""),
+        "slides": " ".join(f"{s.get('kicker', '')}. {s.get('headline', '')}. {s.get('body', '')}. {s.get('footer', '')}"
+                           for s in ig.get("slides", [])),
+        "checklist": ". ".join(package.get("checklist_items") or []),
+        "x": " ".join(x or []) if isinstance(x, list) else str(x or ""),
+    }
+
+
+def offer_problems(package, idea):
+    """Assessment posts only: what F022 rules out (price, 'free', fix instructions, finding counts, vendor
+    endorsement, 'audit', compliance or insurance framing), in every piece of text that ships. A hit cancels the
+    day's post like any lint failure."""
+    if not assessment_for(idea):
+        return []
+    problems = []
+    for name, t in _shipped_texts(package).items():
+        for rx, why in _OFFER_RULES:
             m = rx.search(t or "")
             if m:
                 problems.append(f"{name}: {why}: '{m.group(0)[:60]}'")
@@ -505,7 +689,7 @@ def lint(package):
 # cancels the day's post, so every rule is scoped to claims about Pro Link Systems itself: explaining a
 # regulation, a threat or another organisation's offer ("CISA offers a free assessment") passes.
 _US = r"(?:we|we're|we are|our (?:team|help desk|engineers?|technicians?|plans?|services?|agreements?)|pro link(?: systems)?)"
-_VENDORS = r"(?:proofpoint|datto|cisco|duo|umbrella|sentinel ?one|microsoft|huntress|veeam)\b"
+_VENDORS = r"(?:proofpoint|datto|cisco|duo|umbrella|sentinel ?one|microsoft|google|huntress|veeam)\b"
 # "We are / We're / Pro Link Systems is [proud to be] a ..." Words may sit between the article and the rank or vendor
 # ("a long-time certified ..."); without an article the rank or vendor must come next, so "We're often asked whether
 # certified partners ..." is not read as a claim.
@@ -532,7 +716,8 @@ CLAIM_RULES = [
                 r"|\b" + _US + r"\b[^.\n]{0,40}\blive\s+(?:24/7|around[- ]the[- ]clock)\b|\bno phone tree\b"),
      "live answer is business hours only (24/7 is for managed-services clients, through the on-call help desk)"),
     (re.compile(r"(?i)\b(?:our|your|book (?:a|your)|schedule (?:a|your)|request (?:a|your)|get (?:a|your)|claim (?:a|your))\s+"
-                r"free\s+(?:it |security |network |technology |cybersecurity )?(?:assessment|audit)\b"),
+                r"free\s+(?:(?:microsoft 365|m365|office 365|google workspace|workspace)\s+)?"
+                r"(?:it |security |network |technology |cybersecurity )?(?:assessment|audit)\b"),
      "the free offer is the Free IT Consultation; 'assessment' means the paid assessment products"),
     (re.compile(r"(?i)" + _CLAIMANT + r"(?:" + _PARTNER_RANK + r"|" + _VENDORS + r")\s+(?:[\w-]+\s+){0,2}?"
                 r"(?:partner|reseller)s?\b"
@@ -770,8 +955,8 @@ def main():
                                         round2.get("board_findings", []))
             _log(f"review round 2: overall {overall}")
 
-        package = apply_invitation_rules(package, idea)   # AI and solution posts: page link + invitation everywhere
-        problems = lint(package)
+        package = apply_invitation_rules(package, idea)   # AI, solution, assessment posts: page link + closing line
+        problems = lint(package) + offer_problems(package, idea)
         if problems:
             _log("lint failures: " + "; ".join(problems))
         if overall < FLOOR or problems:
@@ -804,7 +989,8 @@ def main():
     cta_path = (package.get("cta_url") or "").split("prolinksystems.com", 1)[-1]
     art_slug = (cta_path.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html")
                 if cta_path.startswith("/blog/") else None)
-    art_category = (solution_for(idea) or {}).get("category") or brand_render.category_for_theme(idea["theme"])
+    art_category = ((solution_for(idea) or assessment_for(idea) or {}).get("category")
+                    or brand_render.category_for_theme(idea["theme"]))
     fact_ids = brand_render.cited_facts(package.get("claims_audit"))
 
     # Format axis: alternate single-card vs carousel instead of always rendering
@@ -846,7 +1032,7 @@ def main():
     # The card kicker reflects the content register (Quick tip, Checklist, By the
     # numbers, ...) so the label matches the register; falls back to the theme's
     # public label (never an internal theme id such as "Creative Surprise").
-    theme_label = ((solution_for(idea) or {}).get("label")
+    theme_label = ((solution_for(idea) or assessment_for(idea) or {}).get("label")
                    or THEME_LABELS.get(idea["theme"], idea["theme"].replace("_", " ").capitalize()))
     card_kicker = directive.get("register_kicker") or theme_label
     checklist_items = package.get("checklist_items") or None

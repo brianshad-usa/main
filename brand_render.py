@@ -299,6 +299,7 @@ _FRAME_TICK = re.compile(r'<path d="M\d+ \d+h16M\d+ \d+v16" stroke="rgba\(255,25
 THEME_CATEGORY = {
     "ai_governance": "Artificial Intelligence & Automation", "ai_threats": "Artificial Intelligence & Automation",
     "ai_opportunity": "Artificial Intelligence & Automation", "solutions": "Cybersecurity & Risk",
+    "assessments": "Cybersecurity & Risk",
     "identity": "Cybersecurity & Risk", "m365_security": "Cybersecurity & Risk", "ransomware": "Cybersecurity & Risk",
     "soc_detection": "Cybersecurity & Risk", "network_edge": "Cybersecurity & Risk",
     "human_risk": "Cybersecurity & Risk", "third_party_risk": "Cybersecurity & Risk",
