@@ -78,6 +78,12 @@
    "claim": "Pro Link Systems provides AI and automation services: AI strategy consulting, private knowledge assistants, workflow automation, Microsoft Copilot deployment, and AI security and governance, built inside the client's existing environment. The first step is an AI readiness conversation, part of the free, no-obligation Technology Consultation: we ask about current workflows, identify two or three automation opportunities, and say plainly whether AI is the right move now and what it would take.",
    "publishing_rule": "Capability and invitation only, in the AI & Automation page's own words (/ai-automation-services). Never claim results, time or cost savings, numbers of deployments or clients, or describe any client's AI project. Never call the conversation an assessment or an audit.",
    "note": "Added 2026-12-10 at the owner's direction to invite AI consultations; worded from the live AI & Automation page. Recorded in the master cmo/verified-facts.json when this change is released."
+  },
+  {
+   "id": "F021",
+   "claim": "Pro Link Systems deploys and manages these security, backup and cloud solutions for its clients: SentinelOne endpoint detection and response; 24/7 SOC (security operations center) and SIEM monitoring as part of managed security; Proofpoint email security with DMARC, DKIM and SPF authentication; Cisco Duo multi-factor authentication with Microsoft Intune Conditional Access; Cisco Umbrella DNS filtering; Datto backup and business continuity; and cloud desktops with Azure Virtual Desktop and Windows 365.",
+   "publishing_rule": "Name the products exactly as written here. Never claim a partner status, certification or tier with any vendor, never use vendor logos, never imply a vendor endorses Pro Link Systems, never quote vendor statistics or performance figures, and never describe a specific client's deployment. '24/7' applies only to the SOC monitoring that is part of managed security, never to phone or on-site support, and never claim an in-house SOC team.",
+   "note": "Added 2026-12-10 at the owner's direction to feature these solutions in social posts; worded from the live cybersecurity, email security, endpoint security, network security, identity, cloud services and About pages. Recorded in the master cmo/verified-facts.json when this change is released."
   }
  ],
  "blocked_from_automation": [

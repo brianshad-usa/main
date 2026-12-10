@@ -4,7 +4,7 @@ editorial_engine.py
 Topic intelligence for the social pipeline: selects WHAT to publish next.
 
 Replaces the fixed 8-theme day-of-year rotation with ranked selection from
-social_backlog.json (295 qualified ideas), moderated by the published ledger:
+social_backlog.json (344 qualified ideas), moderated by the published ledger:
 
   * composite score       - weighted editorial scoring from the backlog
   * recency decay         - an idea published in the last 26 weeks is blocked;
@@ -23,6 +23,10 @@ social_backlog.json (295 qualified ideas), moderated by the published ledger:
                             ai_governance), today's post is one. These posts close
                             with an invitation to talk through the AI work the reader
                             is exploring (content_studio.AI_INVITATIONS).
+  * solutions (owner,     - one post in every four features a solution Pro Link Systems
+    2026-12-10)             deploys (cloud desktops, Proofpoint, Datto, Cisco Duo, Cisco
+                            Umbrella, SentinelOne, SOC monitoring), rotating through them,
+                            and closes with an invitation to talk with our team.
 
 The ledger (editorial/ledger.json) is append-only and committed by the
 workflow, so selection state survives between CI runs the same way
@@ -52,6 +56,15 @@ AI_THEMES = AI_WORK_THEMES | {"ai_threats"}
 # Owner, 2026-12-10: "ensure a portion of AI discussion" - at least one AI-work post in every AI_EVERY posts
 # (3 = about one in three, two or three a week at the daily cadence). Change this one number to change the share.
 AI_EVERY = 3
+
+# Owner, 2026-12-10: "also be sure to include solutions such as cloud desktops, Proofpoint, Datto, Cisco Duo,
+# Cisco Umbrella, SentinelOne, SOC". Solution posts (theme "solutions"; each idea names its "solution") run on a
+# fixed rhythm: one post in every SOLUTIONS_EVERY, never in between. When an AI post and a solution post fall due on
+# the same day the AI post goes first and the solution post follows the next day. A solution is not featured
+# again until SOLUTION_ROTATION other solutions have had a turn.
+SOLUTION_THEME = "solutions"
+SOLUTIONS_EVERY = 4
+SOLUTION_ROTATION = 3
 
 # Threat/dread themes share a soft fatigue pool so the calendar spreads across
 # service areas (continuity, productivity, cloud, strategy, ...) instead of being
@@ -131,6 +144,13 @@ def ai_post_due(posts):
     return len(window) == AI_EVERY - 1 and not any(p.get("theme") in AI_WORK_THEMES for p in window)
 
 
+def solution_post_due(posts):
+    """True when none of the last SOLUTIONS_EVERY - 1 posts was a solution post (an AI post that is due goes first)."""
+    window = posts[-(SOLUTIONS_EVERY - 1):] if SOLUTIONS_EVERY > 1 else []
+    return (len(window) == SOLUTIONS_EVERY - 1 and not any(p.get("theme") == SOLUTION_THEME for p in window)
+            and not ai_post_due(posts))
+
+
 def select(today=None, explain=False):
     """Rank the backlog against the ledger; return (idea, shortlist)."""
     today = today or datetime.date.today()
@@ -144,6 +164,10 @@ def select(today=None, explain=False):
     last_theme = recent_themes[-1] if recent_themes else None
     recent_ai = sum(1 for t in recent_themes if t in AI_THEMES)
     ai_due = ai_post_due(posts)
+    solution_due = solution_post_due(posts)
+    by_id = {i["id"]: i for i in backlog.get("ideas", [])}
+    recent_solutions = [by_id.get(p.get("idea_id"), {}).get("solution")
+                        for p in posts if p.get("theme") == SOLUTION_THEME][-SOLUTION_ROTATION:]
     threat_recent = sum(1 for t in recent_themes[-THREAT_WINDOW:] if t in THREAT_THEMES)
     timely_recent = sum(1 for p in recent if p.get("timeliness") == "timely")
 
@@ -170,6 +194,8 @@ def select(today=None, explain=False):
             continue  # beyond the AI share, a third AI post in five would let AI eat the calendar. AI-threat topics
             #           (deepfakes, AI phishing) are not capped here: they compete as security topics, spread by
             #           the threat-topic penalty, so the AI share does not crowd them out.
+        if idea["theme"] == SOLUTION_THEME and not solution_due:
+            continue  # solution posts keep their own rhythm (SOLUTIONS_EVERY), never in between
 
         # Soft scoring ----------------------------------------------------
         score = composite(idea, weights)
@@ -214,6 +240,17 @@ def select(today=None, explain=False):
         else:   # never block the day's post: fall back to the normal ranking and say so
             print("[editorial_engine] WARNING: an AI post is due but no AI idea is selectable "
                   "(all used in the last 26 weeks?); using the normal ranking. Add ai_opportunity ideas.")
+    elif solution_due:
+        sol = [t for t in shortlist if t[1]["theme"] == SOLUTION_THEME]
+        fresh = [t for t in sol if t[1].get("solution") not in recent_solutions]   # rotate through the solutions
+        if sol:
+            shortlist = fresh or sol
+            if explain:
+                print(f"Solution post due (none of the last {SOLUTIONS_EVERY - 1} posts featured one); "
+                      f"recently featured: {', '.join(s for s in recent_solutions if s) or 'none'}")
+        else:
+            print("[editorial_engine] WARNING: a solution post is due but no solution idea is selectable "
+                  "(all used in the last 26 weeks?); using the normal ranking. Add solution ideas.")
 
     if explain:
         for score, idea, why in shortlist[:12]:

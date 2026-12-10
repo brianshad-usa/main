@@ -86,7 +86,8 @@ Do not manufacture urgency around a subject merely because it involves AI.
 ## AI conversations (owner, 2026-12-10)
 
 AI is a steady part of the mix: at least one post in every three is an AI post about putting AI
-to work or governing it (`editorial_engine.AI_EVERY`). Write these for an executive who is
+to work or governing it (`editorial_engine.AI_EVERY`); with the solution posts below, that leaves
+about four posts in ten for everything else. Write these for an executive who is
 curious about AI or already weighing a project: practical, specific and calm, never hype.
 
 Each AI post closes with one invitation to talk through the AI work the reader is exploring or
@@ -98,6 +99,22 @@ channel. The post links to the AI & Automation page and its button reads "Talk t
 The only AI capability claims are those in F020. Never promise results or savings, never give
 numbers of AI projects or clients, and never describe a client's AI work. Posts about AI-enabled
 threats (deepfakes, AI phishing) keep their normal call to action.
+
+## Solutions we deploy (owner, 2026-12-10)
+
+One post in every four features a solution Pro Link Systems deploys and manages
+(`editorial_engine.SOLUTIONS_EVERY`), rotating through cloud desktops (Azure Virtual Desktop and
+Windows 365), Proofpoint email security, Datto backup and business continuity, Cisco Duo
+multi-factor authentication, Cisco Umbrella DNS filtering, SentinelOne endpoint detection and
+response, and 24/7 SOC monitoring. Lead with the business problem, explain how the solution works
+in plain terms, and give advice the reader can use even without us.
+
+Each solution post links the service page that describes it, its button reads "Talk to our team",
+and it closes with one invitation to talk with us about it, as part of the free, no-obligation
+Technology Consultation. The claims are those in F021 and nothing more: name the products exactly,
+never claim a partner status, certification or tier with a vendor, never use vendor logos or
+imply a vendor endorses us, never quote vendor statistics, and never describe a client's
+deployment. "24/7" belongs to the SOC monitoring only.
 
 ## Compliance is not a Pro Link offer (owner, 2026-11-09)
 

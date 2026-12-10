@@ -93,7 +93,7 @@ THEME_LABELS = {
     "msp_change": "Changing IT providers", "productivity": "Productivity", "third_party_risk": "Vendor risk",
     "network_edge": "Network security", "hybrid_work": "Hybrid work", "human_risk": "Security awareness",
     "data_governance": "Data governance", "api_machine": "Machine identities",
-    "ai_opportunity": "AI & Automation",
+    "ai_opportunity": "AI & Automation", "solutions": "Solutions",
 }
 
 # ── AI posts (owner, 2026-12-10) ─────────────────────────────────────────────
@@ -133,6 +133,67 @@ AI_INVITATIONS = {
 AI_CTA_SLIDE = {"role": "cta", "kicker": "AI & Automation", "headline": "Thinking about AI? Let's talk it through.",
                 "body": ("Start with an AI readiness conversation. We look at how your team works today and tell you "
                          "plainly whether AI is the right move now."), "footer": ""}
+
+# ── Solution posts (owner, 2026-12-10) ───────────────────────────────────────
+# "Also be sure to include solutions such as cloud desktops, Proofpoint, Datto, Cisco Duo, Cisco Umbrella,
+# SentinelOne, SOC." editorial_engine makes one post in every four a solution post (theme "solutions"; each idea
+# names its "solution"), rotating through them. Each links the service page that describes the solution, uses the
+# button "Talk to our team" and closes with an invitation to talk with us about it. Fact F021 is the only claim the
+# posts make about these solutions, and each "what" below is the website's own description.
+SOLUTION_CTA_LABEL = "Talk to our team"
+SOLUTIONS = {
+    "cloud_desktops": {"name": "cloud desktops", "label": "Cloud desktops", "page": "/cloud-services",
+                       "category": "Cloud & Infrastructure",
+                       "what": "Azure Virtual Desktop and Windows 365, a secure, consistent Windows desktop hosted in "
+                               "Microsoft's cloud and reachable from any device"},
+    "proofpoint": {"name": "Proofpoint", "label": "Email security", "page": "/email-security-services",
+                   "category": "Cybersecurity & Risk",
+                   "what": "Proofpoint email security: enterprise filtering plus DMARC, DKIM and SPF authentication "
+                           "against phishing, business email compromise, impersonation and spoofing"},
+    "datto": {"name": "Datto", "label": "Backup & continuity", "page": "/backup-disaster-recovery",
+              "category": "Business Continuity", "what": "Datto backup and business continuity"},
+    "cisco_duo": {"name": "Cisco Duo", "label": "Identity security", "page": "/identity-access-management",
+                  "category": "Cybersecurity & Risk",
+                  "what": "Cisco Duo multi-factor authentication with Microsoft Intune Conditional Access, so only "
+                          "authorized people on trusted devices reach your systems"},
+    "cisco_umbrella": {"name": "Cisco Umbrella", "label": "Network security", "page": "/network-security-services",
+                       "category": "Cybersecurity & Risk",
+                       "what": "Cisco Umbrella DNS filtering, which stops connections to malicious sites before they load"},
+    "sentinelone": {"name": "SentinelOne", "label": "Endpoint security", "page": "/endpoint-security-services",
+                    "category": "Cybersecurity & Risk",
+                    "what": "SentinelOne endpoint detection and response for Windows, macOS and Linux: behavioral "
+                            "detection, automatic isolation of an affected device, and rollback"},
+    "soc": {"name": "24/7 SOC monitoring", "label": "Security operations", "page": "/cybersecurity-services",
+            "category": "Cybersecurity & Risk",
+            "what": "24/7 SOC (security operations center) and SIEM monitoring, part of managed security"},
+}
+SOLUTION_DIRECTIVE = """
+SOLUTION POST (owner direction, 2026-12-10)
+  This post features {name}: {what}. Pro Link Systems deploys and manages it for clients (F021).
+  Lead with the business problem it solves and explain how it works in plain terms for an executive
+  of a 10 to 200 person organization, with advice the reader can use even without us. Name the
+  product exactly as written here. Never claim a partner status, certification or tier with any
+  vendor, never imply the vendor endorses Pro Link Systems, never describe a client's deployment,
+  and never quote vendor statistics or performance figures.{extra}
+  Close linkedin, facebook, gbp and the instagram caption with ONE short, natural invitation to talk
+  with our team about {name} or the problem it solves, as part of the free, no-obligation Technology
+  Consultation. Never call it an assessment or an audit. Word it differently on each channel.
+  For a carousel, the final slide has role "cta" and carries that invitation.
+  cta_label: "Talk to our team". cta_url: {page}
+"""
+SOC_RULE = ("\n  '24/7' describes only the SOC monitoring that is part of managed security: never phone support, "
+            "on-site\n  visits or engineers answering, and never an in-house SOC team, analyst numbers or response times.")
+SOLUTION_INVITATIONS = {
+    "linkedin": ("If you are weighing {name} for your business, talk to our team. We will look at what you run today "
+                 "and tell you plainly what would help."),
+    "facebook": ("Wondering whether {name} would help your business? Let's talk it through. We will look at your "
+                 "setup and point out what would actually make a difference."),
+    "gbp": ("Considering {name}? Schedule a free Technology Consultation and we will walk through what it would take "
+            "for your business."),
+    "instagram": "Thinking about {name}? Start with a conversation with our team.",
+}
+SOLUTION_SLIDE_BODY = ("Schedule a free Technology Consultation. We look at what you run today and tell you plainly "
+                       "what would help.")
 # An invitation is recognised only in the closing two paragraphs, where the brief puts it: either an unmistakable
 # phrase, or an invitation word together with "we/us/our team". So advisory lines such as "talk to your finance
 # team" or "have the conversation with your leadership" do not count as an invitation to talk with us.
@@ -149,6 +210,31 @@ def is_ai_work_post(idea):
     return idea.get("theme") in editorial_engine.AI_WORK_THEMES
 
 
+def solution_for(idea):
+    """The SOLUTIONS entry a solution post features, else None."""
+    if idea.get("theme") != editorial_engine.SOLUTION_THEME:
+        return None
+    return SOLUTIONS.get(idea.get("solution") or "")
+
+
+def consult_profile(idea):
+    """How a post that invites a conversation is finished: AI-work posts and solution posts. None for other posts."""
+    if is_ai_work_post(idea):
+        return {"kind": "AI post", "url": AI_PAGE, "label": AI_CTA_LABEL, "invitations": AI_INVITATIONS,
+                "slide": AI_CTA_SLIDE, "directive": AI_DIRECTIVE}
+    sol = solution_for(idea)
+    if not sol:
+        return None
+    name = sol["name"]
+    return {"kind": f"{name} post", "url": SITE + sol["page"], "label": SOLUTION_CTA_LABEL,
+            "invitations": {k: v.format(name=name) for k, v in SOLUTION_INVITATIONS.items()},
+            "slide": {"role": "cta", "kicker": sol["label"], "headline": f"Thinking about {name}? Let's talk it through.",
+                      "body": SOLUTION_SLIDE_BODY, "footer": ""},
+            "directive": SOLUTION_DIRECTIVE.format(name=name, what=sol["what"], page=SITE + sol["page"],
+                                                   extra=SOC_RULE if idea.get("solution") in ("soc", "sentinelone")
+                                                   else "")}
+
+
 def _invites(text):
     return bool(_INVITE_STRONG.search(text or "") or (_INVITE_WORD.search(text or "") and _INVITE_US.search(text or "")))
 
@@ -158,38 +244,39 @@ def _has_invitation(text):
     return _invites(" ".join(paras[-2:])[-700:])
 
 
-def apply_ai_post_rules(package, idea):
-    """For AI-work posts: link the AI & Automation page, use the AI button label, and make sure every channel closes
-    with an invitation (added from AI_INVITATIONS / AI_CTA_SLIDE only where the writer left it out). Other posts are
-    returned unchanged."""
-    if not is_ai_work_post(idea):
+def apply_invitation_rules(package, idea):
+    """For AI-work and solution posts: link the matching page, use the matching button label, and make sure every
+    channel closes with an invitation (added from the fixed wording only where the writer left it out; a carousel
+    ends on the invitation slide). Other posts are returned unchanged."""
+    prof = consult_profile(idea)
+    if not prof:
         return package
-    package["cta_url"] = AI_PAGE
-    package["cta_label"] = AI_CTA_LABEL
+    package["cta_url"] = prof["url"]
+    package["cta_label"] = prof["label"]
     package["cta_type"] = "LEARN_MORE"
     for channel in ("linkedin", "facebook", "gbp"):
         text = (package.get(channel) or "").rstrip()
         if text and not _has_invitation(text):
-            package[channel] = text + "\n\n" + AI_INVITATIONS[channel]
-            _log(f"AI post: added the consultation invitation to {channel}")
+            package[channel] = text + "\n\n" + prof["invitations"][channel]
+            _log(f"{prof['kind']}: added the invitation to {channel}")
     ig = package.get("instagram") or {}
     cap = (ig.get("caption") or "").rstrip()
     if cap and not _has_invitation(cap):
         tags = _TRAILING_TAGS.search(cap)                      # hashtags stay at the very end
         body, tail = (cap[:tags.start()], tags.group(1).strip()) if tags else (cap, "")
-        ig["caption"] = body.rstrip() + "\n\n" + AI_INVITATIONS["instagram"] + ("\n\n" + tail if tail else "")
-        _log("AI post: added the consultation invitation to the Instagram caption")
+        ig["caption"] = body.rstrip() + "\n\n" + prof["invitations"]["instagram"] + ("\n\n" + tail if tail else "")
+        _log(f"{prof['kind']}: added the invitation to the Instagram caption")
     slides = ig.get("slides")
     if slides:   # a carousel ends on the invitation
         cta_at = [i for i, s in enumerate(slides) if (s.get("role") or "").lower() == "cta"]
         if cta_at:
             s = slides[cta_at[-1]]
             if not _invites(" ".join(str(s.get(k) or "") for k in ("kicker", "headline", "body"))):
-                slides[cta_at[-1]] = dict(AI_CTA_SLIDE)
-                _log("AI post: the carousel's closing slide now carries the consultation invitation")
+                slides[cta_at[-1]] = dict(prof["slide"])
+                _log(f"{prof['kind']}: the carousel's closing slide now carries the invitation")
         elif len(slides) < 10:
-            slides.append(dict(AI_CTA_SLIDE))
-            _log("AI post: added a closing carousel slide with the consultation invitation")
+            slides.append(dict(prof["slide"]))
+            _log(f"{prof['kind']}: added a closing carousel slide with the invitation")
     return package
 
 
@@ -234,7 +321,8 @@ def draft_prompt(idea, directive=None):
             "(the website's ink, white and mist panels, amber rules, Manrope headlines, line art,\n"
             "logo, contact line) is fixed by the renderer - do not describe it; write for the shape.\n"
         )
-    ai_block = AI_DIRECTIVE if is_ai_work_post(idea) else ""
+    prof = consult_profile(idea)
+    ai_block = prof["directive"] if prof else ""   # AI and solution posts: their brief and invitation
     return f"""Create today's cross-channel content package from this approved backlog concept:
 
 CONCEPT {idea['id']} - {idea['title']}
@@ -286,7 +374,8 @@ knowledge stated qualitatively."""
 
 
 def review_prompt(idea, package):
-    ai_block = ("\nThe revision must keep this post's AI conversation brief:" + AI_DIRECTIVE) if is_ai_work_post(idea) else ""
+    prof = consult_profile(idea)
+    ai_block = ("\nThe revision must keep this post's brief:" + prof["directive"]) if prof else ""
     return f"""Review this draft package before publication. Concept: {idea['id']} - {idea['title']}.
 {ai_block}
 DRAFT:
@@ -415,6 +504,7 @@ def lint(package):
 # cancels the day's post, so every rule is scoped to claims about Pro Link Systems itself: explaining a
 # regulation, a threat or another organisation's offer ("CISA offers a free assessment") passes.
 _US = r"(?:we|we're|we are|our (?:team|help desk|engineers?|technicians?|plans?|services?|agreements?)|pro link(?: systems)?)"
+_VENDORS = r"(?:proofpoint|datto|cisco|duo|umbrella|sentinel ?one|microsoft|huntress|veeam)\b"
 CLAIM_RULES = [
     (re.compile(r"(?i)\b(?:we are|we're|pro link(?: systems)? is)\s+(?:fully\s+)?(?:hipaa|soc ?2|pci(?:[- ]dss)?|cmmc)\b"
                 r"[^.\n]{0,40}\b(?:compliant|certified)\b"),
@@ -437,6 +527,13 @@ CLAIM_RULES = [
     (re.compile(r"(?i)\b(?:our|your|book (?:a|your)|schedule (?:a|your)|request (?:a|your)|get (?:a|your)|claim (?:a|your))\s+"
                 r"free\s+(?:it |security |network |technology |cybersecurity )?(?:assessment|audit)\b"),
      "the free offer is the Free IT Consultation; 'assessment' means the paid assessment products"),
+    (re.compile(r"(?i)\b(?:we are|we're|pro link(?: systems)? is)\s+(?:a|an|one of)?\s*(?:\w+\s+){0,5}?"
+                r"(?:certified|authori[sz]ed|premier|platinum|gold|silver|elite|official|accredited)\s+"
+                r"(?:\w+\s+){0,2}?(?:partners?|resellers?)\b"
+                r"|\bas an?\s+(?:certified\s+|authori[sz]ed\s+|official\s+|premier\s+)?" + _VENDORS +
+                r"\s+(?:partner|reseller)\b"
+                r"|\bour\s+(?:\w+\s+)?(?:partnership|certification|accreditation)\s+with\s+" + _VENDORS),
+     "vendor partner or certification claim (F021 names the products we deploy, never a partner status or tier)"),
 ]
 
 _BRAND_RX = re.compile(r"(?<![#/\w.@-])Pro-?Link(?: Systems)?(?:(['’])s\b|\b)")
@@ -635,7 +732,7 @@ def main():
 
     review = None
     if offline:
-        package = apply_ai_post_rules(offline_package(idea), idea)
+        package = apply_invitation_rules(offline_package(idea), idea)
         scores = {k: 0 for k in RUBRIC}
         overall = 0
     else:
@@ -665,7 +762,7 @@ def main():
                                         round2.get("board_findings", []))
             _log(f"review round 2: overall {overall}")
 
-        package = apply_ai_post_rules(package, idea)   # AI posts: AI page link + invitation on every channel
+        package = apply_invitation_rules(package, idea)   # AI and solution posts: page link + invitation everywhere
         problems = lint(package)
         if problems:
             _log("lint failures: " + "; ".join(problems))
@@ -699,7 +796,7 @@ def main():
     cta_path = (package.get("cta_url") or "").split("prolinksystems.com", 1)[-1]
     art_slug = (cta_path.rstrip("/").rsplit("/", 1)[-1].removesuffix(".html")
                 if cta_path.startswith("/blog/") else None)
-    art_category = brand_render.category_for_theme(idea["theme"])
+    art_category = (solution_for(idea) or {}).get("category") or brand_render.category_for_theme(idea["theme"])
     fact_ids = brand_render.cited_facts(package.get("claims_audit"))
 
     # Format axis: alternate single-card vs carousel instead of always rendering
@@ -741,7 +838,8 @@ def main():
     # The card kicker reflects the content register (Quick tip, Checklist, By the
     # numbers, ...) so the label matches the register; falls back to the theme's
     # public label (never an internal theme id such as "Creative Surprise").
-    theme_label = THEME_LABELS.get(idea["theme"], idea["theme"].replace("_", " ").capitalize())
+    theme_label = ((solution_for(idea) or {}).get("label")
+                   or THEME_LABELS.get(idea["theme"], idea["theme"].replace("_", " ").capitalize()))
     card_kicker = directive.get("register_kicker") or theme_label
     checklist_items = package.get("checklist_items") or None
 
