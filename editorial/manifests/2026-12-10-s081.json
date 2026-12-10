@@ -1,0 +1,183 @@
+{
+  "post": "Picture your office manager clicking a link in what looks like a shipping notice.\n\nOn Microsoft 365 Business Premium, set up properly, Safe Links checks that link at the moment of the click. If a password still gets phished, Conditional Access can refuse a sign-in from a device your company does not manage. And if a laptop is left in a rideshare, Intune can wipe company data from it.\n\nHere is what catches growing businesses off guard. When you outgrow Business Premium and move to the larger E3 plan, basic antivirus comes along. The link scanning, and the tool that detects and responds to attacks on laptops, do not. They have to be added back.\n\nTwo habits help. Check what is actually switched on in the plan you already pay for. And read the security line items before any upgrade, not after.",
+  "headline": "The Microsoft 365 renewal is a security decision",
+  "cta_label": "Talk before your renewal",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com",
+  "image_file": "2026-12-10-s081-card.png",
+  "image_file_jpg": "2026-12-10-s081-card.jpg",
+  "theme": "m365_security",
+  "idea_id": "S081",
+  "core_idea": "The Microsoft 365 renewal quote is a security decision. Outgrowing Business Premium into E3 buys enterprise-scale management but drops endpoint detection and response and Safe Links and Safe Attachments unless they are bought back. At every tier, the larger gap is between what is licensed and what is enforced.",
+  "channels": {
+    "linkedin": "Outgrowing Microsoft 365 Business Premium can make a company less secure.\n\nIt sounds backwards. E3 is the enterprise plan and is stronger on scale and management. Out of the box, it is weaker on security. Business Premium includes endpoint detection and response through Defender for Business, plus Safe Links and Safe Attachments for email. E3 has basic antivirus-level endpoint protection, but neither EDR nor those email defenses without add-ons.\n\nThat makes the renewal quote a security decision. When a firm passes Business Premium's seat cap, the new plan looks like a step up. Unless someone budgets the add-ons back in, the security stack steps down.\n\nIn plain risk terms:\n\nBusiness Premium covers the common entry points: malicious links and attachments, stolen passwords, lost laptops.\n\nE3 is the base for enterprise-scale management. Budget EDR and email threat protection as their own line.\n\nE5 adds judgment on top of rules: sign-in risk scoring, just-in-time admin rights, visibility into unsanctioned SaaS. Its value depends on someone watching the signals.\n\nMy view: at any tier, the larger gap is between licensed and enforced. Conditional Access left in report-only mode. Devices never enrolled. Copilot raises the stakes: it works within existing permissions, so whatever is overshared becomes easier to find.\n\nOne question for your IT lead: which of our security policies are enforced today, and which are only licensed?\n\n(Microsoft revises its bundles; confirm current plan contents before deciding.)",
+    "facebook": "Picture your office manager clicking a link in what looks like a shipping notice.\n\nOn Microsoft 365 Business Premium, set up properly, Safe Links checks that link at the moment of the click. If a password still gets phished, Conditional Access can refuse a sign-in from a device your company does not manage. And if a laptop is left in a rideshare, Intune can wipe company data from it.\n\nHere is what catches growing businesses off guard. When you outgrow Business Premium and move to the larger E3 plan, basic antivirus comes along. The link scanning, and the tool that detects and responds to attacks on laptops, do not. They have to be added back.\n\nTwo habits help. Check what is actually switched on in the plan you already pay for. And read the security line items before any upgrade, not after.",
+    "gbp": "Microsoft 365 renewals hide a security decision. When a growing business moves from Business Premium to E3, it gains enterprise-scale management. It also loses endpoint detection and response and the Safe Links and Safe Attachments email protections, unless add-ons are bought. Whichever plan you hold, many protections do nothing until they are configured. Before your next renewal, ask for two lists: what you license, and what is actually enforced. Pro Link Systems has served Los Angeles businesses from Woodland Hills since 1999. If a renewal is coming, talk to us before you sign.",
+    "x": [
+      "Outgrowing Microsoft 365 Business Premium can lower your security. E3 scales better, but it lacks the EDR, Safe Links and Safe Attachments that Business Premium includes unless you buy them back. The renewal quote is a security decision. Read it that way."
+    ],
+    "instagram_caption": "Moving up a Microsoft 365 tier is not always a security upgrade.\n\nBusiness Premium includes endpoint detection and response plus Safe Links and Safe Attachments. Microsoft 365 E3 keeps basic antivirus but needs add-ons for the rest. E5 adds risk-aware identity protection and deeper investigation, which pay off when someone watches the signals.\n\nAt every tier, the bigger gap is between what is licensed and what is enforced. Swipe for the plain-terms comparison and five checks to run before your next renewal.\n\n#Microsoft365 #Cybersecurity #ITLeadership"
+  },
+  "carousel": {
+    "png": [
+      "2026-12-10-s081-01.png",
+      "2026-12-10-s081-02.png",
+      "2026-12-10-s081-03.png",
+      "2026-12-10-s081-04.png",
+      "2026-12-10-s081-05.png",
+      "2026-12-10-s081-06.png",
+      "2026-12-10-s081-07.png"
+    ],
+    "jpg": [
+      "2026-12-10-s081-01.jpg",
+      "2026-12-10-s081-02.jpg",
+      "2026-12-10-s081-03.jpg",
+      "2026-12-10-s081-04.jpg",
+      "2026-12-10-s081-05.jpg",
+      "2026-12-10-s081-06.jpg",
+      "2026-12-10-s081-07.jpg"
+    ]
+  },
+  "variety": {
+    "style": "bright_accent",
+    "format": "carousel",
+    "ground": "gold",
+    "layout": "left_block",
+    "register": "positive",
+    "channels": {
+      "linkedin": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "facebook": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "gbp": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "instagram": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "x": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 92,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 88,
+      "originality": 91,
+      "hook_strength": 94,
+      "educational_value": 95,
+      "technical_accuracy": 93,
+      "executive_value": 95,
+      "writing_quality": 94,
+      "visual_sophistication": 88,
+      "platform_fit": 94,
+      "shareability": 91,
+      "saveability": 95,
+      "brand_authority": 93,
+      "trust": 94,
+      "strategic_value": 94
+    }
+  },
+  "claims_audit": [
+    "FACT(Microsoft 365 service descriptions; VERIFY current version on publication date): Business Premium includes Defender for Business with endpoint detection and response",
+    "FACT(Microsoft 365 service descriptions; VERIFY): Business Premium includes Defender for Office 365 Plan 1 (Safe Links, Safe Attachments)",
+    "FACT(Microsoft 365 service descriptions; VERIFY): Microsoft 365 E3 includes Defender for Endpoint Plan 1 (next-generation antivirus, attack surface reduction) but not endpoint detection and response (Defender for Endpoint P2)",
+    "FACT(Microsoft 365 service descriptions; VERIFY): Microsoft 365 E3 includes Exchange Online Protection baseline filtering but not Defender for Office 365 (Safe Links, Safe Attachments) without add-ons",
+    "FACT(Microsoft 365 service descriptions; VERIFY): Business Premium includes Entra ID P1 (Conditional Access, MFA) and Intune device management",
+    "FACT(Microsoft Entra documentation; VERIFY): Conditional Access device-compliance requirements and authentication strengths (including passkeys) are available at the Entra ID P1 level",
+    "FACT(Microsoft 365 service descriptions; VERIFY): Business Premium has a seat cap; larger organizations move to Enterprise plans. No seat number is cited because the brief supplied no dated source",
+    "FACT(Microsoft 365 service descriptions; VERIFY): E5 adds Entra ID P2 sign-in risk detection and Privileged Identity Management, Defender for Cloud Apps, Defender for Endpoint P2 and Defender for Office 365 P2",
+    "FACT(Microsoft documentation): Intune can remove company data from a lost device; Safe Links checks links at time of click",
+    "FACT(Microsoft 365 Copilot documentation): Copilot accesses only data the user already has permission to access",
+    "ANALYSIS: moving from Business Premium to E3 removes EDR and Defender for Office 365 P1 protections unless add-ons are purchased; basic antivirus remains",
+    "ANALYSIS: E5's advanced signals deliver value mainly when someone monitors them",
+    "ANALYSIS: Conditional Access in report-only mode enforces nothing; unconfigured protections do not reduce risk",
+    "OPINION: the renewal quote is a security decision",
+    "OPINION: at any tier, the larger security gap is between what is licensed and what is enforced",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft fails the final test: Business Premium vs E3 vs E5 explainers are standard MSP content, and 'switch on what you already own' is a familiar MSP pitch. The revision leads with a sharper, more consequential claim: outgrowing Business Premium into E3 can lower protection unless the missing security is budgeted back in. That still does not make the post uniquely ProLink's, so the MSP test is improved but not passed."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The draft repeats itself across channels. LinkedIn, X and Instagram all open on the same 'Business Premium includes protections E3 does not' sentence, and 'The encouraging part' appears on both Facebook and Instagram. Doctrine forbids the same text twice. Each channel now expresses the idea differently: a perspective on LinkedIn, a scenario on Facebook, compression on X, progression on Instagram, advisory on GBP."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Three near-identical text slides (BP, E3, E5) waste the strongest visual opportunity in the concept, a three-layer comparison. Slide bodies of 30+ words read as paragraphs of tiny text. The revision collapses the tiers into one comparison slide built as a three-row layer diagram, trims bodies, and applies one consistent source footer. The schema still carries no layout direction, so the design system must supply the diagram treatment."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "Every product claim is sourced to undated 'Microsoft published plan contents', yet truth discipline requires a named, dated primary source, and these bundles change. The claims audit now flags every licensing fact for verification against the current Microsoft service descriptions on the publication date. The in-copy caveat is kept."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft never gives the executive a usable action. Telling a CEO to 'start with what you own' is advice they cannot act on. The revision adds one concrete question to put to the IT lead: which security policies are enforced today, and which are only licensed. It also adds a checklist an IT director can run."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "Two technical problems. First, the Facebook line about Conditional Access blocking a sign-in 'from an unfamiliar device' implies risk-based detection, which is an Entra ID P2 / E5 capability, not Business Premium; it is corrected to refusing sign-ins from devices the company does not manage. Second, pairing 'stolen passwords' with plain MFA overstates protection against modern adversary-in-the-middle phishing. The revision adds phishing-resistant sign-in (passkeys or Conditional Access authentication strengths, available at the P1 level) to the checklist."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The draft has no 2026 hook beyond licensing. Without manufacturing AI urgency, one accurate line now ties configuration to Copilot readiness: Microsoft 365 Copilot works within existing permissions, so an under-governed tenant makes oversharing easier to find. This is documented behavior, not hype."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "'Closes the doors most attacks walk through' is cliché and an implied statistic with no source. It is replaced with 'covers the common entry points'. The renewal-quote framing ('looks like a step up, the security stack is a step down') speaks to how a CFO actually meets this decision."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "Both Instagram openings use rhetorical-question padding ('Bigger plan, better security? Not necessarily.'), which the voice rules ban. The checklist_items field was also left empty despite a save-worthy checklist on slide 6. The questions are replaced with declarative hooks, and checklist_items is populated to drive saves."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The GBP post opens with a generic question and ends with a soft sales line. It is rebuilt as practical advisory with one restrained offer. The founding fact is used exactly as F012 permits, and no compliance, certification or client claims appear in any channel."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Several mechanical fixes. The Facebook and Instagram copy repeated 'The encouraging part'. The LinkedIn draft ran close to the 1,600-character ceiling, and revised lines were checked so consecutive sentences never open with the same word (e.g., 'The renewal... The security' was rewritten). The X post's 'EDR plus Safe Links and Safe Attachments that... lacks' was grammatically tangled and is rewritten."
+    },
+    {
+      "role": "Senior Technology Editor / Cybersecurity Expert",
+      "finding": "The draft says E3 drops 'email and endpoint protections' and tells readers to treat 'endpoint protection' as a separate line item. That overstates the gap. E3 includes Defender for Endpoint Plan 1, which provides next-generation antivirus and attack surface reduction. What E3 lacks is endpoint detection and response and the Defender for Office 365 email protections (Safe Links, Safe Attachments). A practitioner would catch this and stop trusting the rest of the piece. Revised: every channel now names EDR specifically, and LinkedIn and Facebook state what E3 does include. The claims audit adds the Defender for Endpoint P1 and EOP baseline facts."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The same source footer repeated on three consecutive slides reads as legal boilerplate, and it is the most-repeated text in the carousel. Slide 4, the one slide built for a diagram, is written as three dense sentences. Revised: the footer appears once, on the comparison slide where the claims concentrate. Slide 4 is rewritten as three parallel, short tier lines that a designer can set as a stacked layer diagram. Slide 6 questions no longer open consecutively with the same word."
+    },
+    {
+      "role": "Copy Editor / Brand Director",
+      "finding": "LinkedIn ran about 1,650 characters, over the 1,600 ceiling. The GBP closed on a boilerplate 'we can review your tenant' offer that any MSP could publish. Neither channel stated the distinctive argument outright: the renewal quote is itself a security decision. Revised: LinkedIn is trimmed to about 1,500 characters and makes that the pivot. GBP and X carry the same line. GBP now gives the owner a concrete two-list ask instead of a generic service offer."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
