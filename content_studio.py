@@ -93,7 +93,104 @@ THEME_LABELS = {
     "msp_change": "Changing IT providers", "productivity": "Productivity", "third_party_risk": "Vendor risk",
     "network_edge": "Network security", "hybrid_work": "Hybrid work", "human_risk": "Security awareness",
     "data_governance": "Data governance", "api_machine": "Machine identities",
+    "ai_opportunity": "AI & Automation",
 }
+
+# ── AI posts (owner, 2026-12-10) ─────────────────────────────────────────────
+# "Ensure a portion of AI discussion on our social media posts, inviting customers to consult with us regarding AI
+# work they would like to explore or have been thinking about." editorial_engine makes at least every third post an
+# AI-work post (ai_opportunity / ai_governance); those posts close with one invitation to the AI readiness
+# conversation, in the website's own words (/ai-automation-services, "Start with an AI readiness conversation"),
+# and link to that page. Fact F020 is the only AI capability claim they may make.
+AI_PAGE = "https://prolinksystems.com/ai-automation-services"
+AI_CTA_LABEL = "Talk to us about AI"
+AI_DIRECTIVE = """
+AI CONVERSATION POST (owner direction, 2026-12-10)
+  This is one of the regular AI posts. Write for an executive who is curious about AI or already
+  weighing a project: practical and specific, no hype, no promised results, no time or cost savings,
+  and no figures beyond the verified facts or a primary source in the brief.
+  Close linkedin, facebook, gbp and the instagram caption with ONE short, natural invitation to talk
+  through the AI work the reader is exploring or has been thinking about. The offer is the website's
+  own (F020): an AI readiness conversation, part of the free, no-obligation Technology Consultation,
+  in which we ask about their current workflows, identify two or three automation opportunities and
+  tell them plainly whether AI is the right move now and what it would take. Never call it an
+  assessment or an audit. Word it differently on each channel.
+  For a carousel, the final slide has role "cta" and carries that invitation.
+  cta_label: "Talk to us about AI". cta_url: the AI & Automation page.
+"""
+# Used only when a channel's text has no invitation after the review round. One per channel, each worded
+# differently, because lint rejects a long sentence repeated across channels.
+AI_INVITATIONS = {
+    "linkedin": ("If you are weighing an AI project, or wondering where AI would actually help, start with an AI "
+                 "readiness conversation. We will look at how your team works today and tell you plainly whether AI "
+                 "is the right move now."),
+    "facebook": ("Thinking about AI for your business? Let's talk it through. We will look at your current workflows "
+                 "and point out two or three places where AI could genuinely help."),
+    "gbp": ("Exploring AI? Schedule a free Technology Consultation. We will tell you plainly where AI fits in your "
+            "business and what it would take."),
+    "instagram": "Considering an AI project? Start with a conversation with our team.",
+}
+AI_CTA_SLIDE = {"role": "cta", "kicker": "AI & Automation", "headline": "Thinking about AI? Let's talk it through.",
+                "body": ("Start with an AI readiness conversation. We look at how your team works today and tell you "
+                         "plainly whether AI is the right move now."), "footer": ""}
+# An invitation is recognised only in the closing two paragraphs, where the brief puts it: either an unmistakable
+# phrase, or an invitation word together with "we/us/our team". So advisory lines such as "talk to your finance
+# team" or "have the conversation with your leadership" do not count as an invitation to talk with us.
+_INVITE_STRONG = re.compile(
+    r"(?i)\b(?:readiness conversation|technology consultation|free(?:, no-obligation)? consultation"
+    r"|conversation with (?:us|our team)|let'?s talk|talk(?:ing)? (?:it )?(?:through |over )?(?:with|to) (?:us|our team)"
+    r"|reach out|get in touch|contact us|call us)\b")
+_INVITE_WORD = re.compile(r"(?i)\b(?:conversation|consult\w*|talk\w*|chat|schedule|book|happy to|glad to)\b")
+_INVITE_US = re.compile(r"(?i)\b(?:we|we'd|we'll|we're|us|our team|pro link(?: systems)?)\b")
+_TRAILING_TAGS = re.compile(r"(\s+(?:#\w+\s*){1,3})$")
+
+
+def is_ai_work_post(idea):
+    return idea.get("theme") in editorial_engine.AI_WORK_THEMES
+
+
+def _invites(text):
+    return bool(_INVITE_STRONG.search(text or "") or (_INVITE_WORD.search(text or "") and _INVITE_US.search(text or "")))
+
+
+def _has_invitation(text):
+    paras = [p for p in re.split(r"\n\s*\n", _TRAILING_TAGS.sub("", text or "").strip()) if p.strip()]
+    return _invites(" ".join(paras[-2:])[-700:])
+
+
+def apply_ai_post_rules(package, idea):
+    """For AI-work posts: link the AI & Automation page, use the AI button label, and make sure every channel closes
+    with an invitation (added from AI_INVITATIONS / AI_CTA_SLIDE only where the writer left it out). Other posts are
+    returned unchanged."""
+    if not is_ai_work_post(idea):
+        return package
+    package["cta_url"] = AI_PAGE
+    package["cta_label"] = AI_CTA_LABEL
+    package["cta_type"] = "LEARN_MORE"
+    for channel in ("linkedin", "facebook", "gbp"):
+        text = (package.get(channel) or "").rstrip()
+        if text and not _has_invitation(text):
+            package[channel] = text + "\n\n" + AI_INVITATIONS[channel]
+            _log(f"AI post: added the consultation invitation to {channel}")
+    ig = package.get("instagram") or {}
+    cap = (ig.get("caption") or "").rstrip()
+    if cap and not _has_invitation(cap):
+        tags = _TRAILING_TAGS.search(cap)                      # hashtags stay at the very end
+        body, tail = (cap[:tags.start()], tags.group(1).strip()) if tags else (cap, "")
+        ig["caption"] = body.rstrip() + "\n\n" + AI_INVITATIONS["instagram"] + ("\n\n" + tail if tail else "")
+        _log("AI post: added the consultation invitation to the Instagram caption")
+    slides = ig.get("slides")
+    if slides:   # a carousel ends on the invitation
+        cta_at = [i for i, s in enumerate(slides) if (s.get("role") or "").lower() == "cta"]
+        if cta_at:
+            s = slides[cta_at[-1]]
+            if not _invites(" ".join(str(s.get(k) or "") for k in ("kicker", "headline", "body"))):
+                slides[cta_at[-1]] = dict(AI_CTA_SLIDE)
+                _log("AI post: the carousel's closing slide now carries the consultation invitation")
+        elif len(slides) < 10:
+            slides.append(dict(AI_CTA_SLIDE))
+            _log("AI post: added a closing carousel slide with the consultation invitation")
+    return package
 
 
 def _read(path):
@@ -137,12 +234,13 @@ def draft_prompt(idea, directive=None):
             "(the website's ink, white and mist panels, amber rules, Manrope headlines, line art,\n"
             "logo, contact line) is fixed by the renderer - do not describe it; write for the shape.\n"
         )
+    ai_block = AI_DIRECTIVE if is_ai_work_post(idea) else ""
     return f"""Create today's cross-channel content package from this approved backlog concept:
 
 CONCEPT {idea['id']} - {idea['title']}
 Theme: {idea['theme']}  |  Format: {idea['format']}  |  Timeliness: {idea.get('timeliness')}
 Editorial angle: {idea['angle']}
-{variety_block}
+{variety_block}{ai_block}
 One core idea; the best native expression of it for each channel - never the same
 text twice. The concept's angle is the assignment: express it through TODAY'S
 content register above - the same security topic becomes a practical tip, a
@@ -174,8 +272,8 @@ Return JSON with exactly these keys:
   "checklist_items": ["ONLY when the register is 'checklist': 3-4 short checkable actions,
                       <=6 words each; empty list otherwise"],
   "cta_label": "2-4 word button label in the website's own wording: 'Schedule a consultation',
-                'Talk to our team', 'Read the article', 'Get the playbook' or 'Learn more'
-                (never 'free assessment' or 'free audit')",
+                'Talk to our team', 'Read the article', 'Get the playbook' or 'Learn more';
+                AI conversation posts: 'Talk to us about AI' (never 'free assessment' or 'free audit')",
   "cta_type": "LEARN_MORE|BOOK_APPOINTMENT|CALL",
   "cta_url": "the most relevant prolinksystems.com page",
   "claims_audit": ["every factual claim in any channel, each tagged FACT(id)/ANALYSIS/OPINION,
@@ -188,8 +286,9 @@ knowledge stated qualitatively."""
 
 
 def review_prompt(idea, package):
+    ai_block = ("\nThe revision must keep this post's AI conversation brief:" + AI_DIRECTIVE) if is_ai_work_post(idea) else ""
     return f"""Review this draft package before publication. Concept: {idea['id']} - {idea['title']}.
-
+{ai_block}
 DRAFT:
 {json.dumps(package, ensure_ascii=False, indent=1)}
 
@@ -536,7 +635,7 @@ def main():
 
     review = None
     if offline:
-        package = offline_package(idea)
+        package = apply_ai_post_rules(offline_package(idea), idea)
         scores = {k: 0 for k in RUBRIC}
         overall = 0
     else:
@@ -566,6 +665,7 @@ def main():
                                         round2.get("board_findings", []))
             _log(f"review round 2: overall {overall}")
 
+        package = apply_ai_post_rules(package, idea)   # AI posts: AI page link + invitation on every channel
         problems = lint(package)
         if problems:
             _log("lint failures: " + "; ".join(problems))

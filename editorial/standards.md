@@ -39,7 +39,8 @@ businesses since 1999. Calm, precise, senior. No slogans, no hype.
   "Schedule a Technology Consultation" (the free, no-obligation consultation;
   a card button may shorten it to "Schedule a consultation"), "Talk to our team",
   "Read the article", "Get the playbook" (the incident-response playbook),
-  "Learn more", or "Call 1-800-890-6133". Never "free assessment", "free audit"
+  "Learn more", or "Call 1-800-890-6133"; AI posts use "Talk to us about AI" (see AI
+  conversations below). Never "free assessment", "free audit"
   or "book a free consultation": *assessment* means only the separately priced
   Microsoft 365 and Google Workspace Security Assessments.
 - **Service claims** use the verified wording exactly: 24/7 is for
@@ -81,6 +82,22 @@ cyber responsibility, technology consolidation, IT budgeting, and the changing
 role of both MSPs and internal IT teams.
 
 Do not manufacture urgency around a subject merely because it involves AI.
+
+## AI conversations (owner, 2026-12-10)
+
+AI is a steady part of the mix: at least one post in every three is an AI post about putting AI
+to work or governing it (`editorial_engine.AI_EVERY`). Write these for an executive who is
+curious about AI or already weighing a project: practical, specific and calm, never hype.
+
+Each AI post closes with one invitation to talk through the AI work the reader is exploring or
+has been thinking about: an AI readiness conversation, part of the free, no-obligation Technology
+Consultation, in which we look at their current workflows, identify two or three automation
+opportunities and say plainly whether AI is the right move now. Word it differently on each
+channel. The post links to the AI & Automation page and its button reads "Talk to us about AI".
+
+The only AI capability claims are those in F020. Never promise results or savings, never give
+numbers of AI projects or clients, and never describe a client's AI work. Posts about AI-enabled
+threats (deepfakes, AI phishing) keep their normal call to action.
 
 ## Compliance is not a Pro Link offer (owner, 2026-11-09)
 

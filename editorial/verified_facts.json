@@ -72,6 +72,12 @@
    "id": "F019",
    "claim": "Pro Link Systems is a member of the West Valley · Warner Center Chamber of Commerce.",
    "publishing_rule": "Membership only. Never imply the Chamber endorses, certifies, ranks or recommends Pro Link Systems, and never use the Chamber's seal or logo."
+  },
+  {
+   "id": "F020",
+   "claim": "Pro Link Systems provides AI and automation services: AI strategy consulting, private knowledge assistants, workflow automation, Microsoft Copilot deployment, and AI security and governance, built inside the client's existing environment. The first step is an AI readiness conversation, part of the free, no-obligation Technology Consultation: we ask about current workflows, identify two or three automation opportunities, and say plainly whether AI is the right move now and what it would take.",
+   "publishing_rule": "Capability and invitation only, in the AI & Automation page's own words (/ai-automation-services). Never claim results, time or cost savings, numbers of deployments or clients, or describe any client's AI project. Never call the conversation an assessment or an audit.",
+   "note": "Added 2026-12-10 at the owner's direction to invite AI consultations; worded from the live AI & Automation page. Recorded in the master cmo/verified-facts.json when this change is released."
   }
  ],
  "blocked_from_automation": [
