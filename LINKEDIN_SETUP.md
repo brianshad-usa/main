@@ -122,9 +122,12 @@ start logging an auth error (the blog keeps publishing fine). When that happens,
 just re-run **Step 4** and update the `LINKEDIN_REFRESH_TOKEN` (and
 `LINKEDIN_ACCESS_TOKEN`) secrets with the new values. Two minutes, once a year.
 
-If a run log ever prints `NOTE: LinkedIn returned a NEW refresh token`, copy that
-value into the `LINKEDIN_REFRESH_TOKEN` secret to keep the clock from resetting
-early.
+If a run log prints `NOTE: LinkedIn rotated the refresh token`, nothing needs
+doing: the stored secret keeps working until it expires. A LinkedIn refresh
+token's lifetime is fixed when you first authorize, so the new string would not
+extend it. The new value is never printed, because this repo's Actions logs are
+public. Watch the `Refresh token valid for ~N more days` line instead, and re-run
+**Step 4** before it reaches zero.
 
 ---
 
