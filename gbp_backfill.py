@@ -37,6 +37,10 @@ POST PHOTO (2026-11-30):
   answered most backfill posts with a bare "400 INVALID_ARGUMENT" (the queue
   stalled on the first article from 11/18). Before posting, each run fetches the
   photo once (read-only) and refuses to post if Google would reject it.
+  2026-12 (content refresh): an article that has its own 1200x900 card in the
+  website's design (assets/insights/share/<slug>-gbp.jpg, from brand_render.py)
+  posts with that card instead, after the same photo check; the fixed card stays
+  the fallback.
 
 USAGE:
   python gbp_backfill.py --check          # show progress, post nothing
@@ -134,8 +138,8 @@ def _meta(content, prop_patterns):
 
 
 def post_meta(url):
-    """Pull title and summary for a blog URL from its HTML file. (The photo is
-    the fixed post_image_url() card, not the page's og:image -- see the docstring.)"""
+    """Pull title and summary for a blog URL from its HTML file. (The photo is the
+    article's own GBP card or the fixed post_image_url() card -- see the docstring.)"""
     path = os.path.join(BLOG_DIR, _slug_of(url) + ".html")
     title = summary = ""
     if os.path.exists(path):
@@ -158,6 +162,19 @@ def post_meta(url):
 # --------------------------------------------------------------------------
 def post_image_url():
     return (os.environ.get("GBP_BACKFILL_IMAGE_URL") or "").strip() or DEFAULT_POST_IMAGE
+
+
+# Each article's own 1200x900 card in the website's design (brand_render.py: its line art, category and title),
+# committed beside the article's illustration and served from the same raw.githubusercontent.com host as the
+# default card. Articles without one, or whose card fails the photo check, use post_image_url().
+ARTICLE_CARD = "assets/insights/share/%s-gbp.jpg"
+RAW_BASE = "https://raw.githubusercontent.com/brianshad-usa/main/main/"
+
+
+def article_image_url(url):
+    """URL of the article's own GBP card when this checkout has one, else None."""
+    rel = ARTICLE_CARD % _slug_of(url)
+    return RAW_BASE + rel if os.path.exists(os.path.join(HERE, rel)) else None
 
 
 def _image_dims(data):
@@ -374,7 +391,15 @@ def run(cli_max=None, dry_run=False):
     for url in batch:
         meta = post_meta(url)
         summary = build_summary(meta)
-        _log(f"-> {_slug_of(url)}  (img={image_url})")
+        post_img = image_url
+        own = article_image_url(url)
+        if own:
+            own_problem = check_post_image(own)
+            if own_problem:
+                _log(f"   article card not usable ({own_problem}); using the default card")
+            else:
+                post_img = own
+        _log(f"-> {_slug_of(url)}  (img={post_img})")
         if dry_run:
             print("----- DRY RUN POST BODY -----")
             print(summary)
@@ -387,7 +412,7 @@ def run(cli_max=None, dry_run=False):
                 summary,
                 cta_type="LEARN_MORE",
                 cta_url=url,
-                image_url=image_url,
+                image_url=post_img,
             )
         except Exception as e:
             last_error = str(e)

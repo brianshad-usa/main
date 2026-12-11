@@ -613,6 +613,16 @@ reg["posts"][slug] = {
     "illustration": "/" + insights.art_rel(slug), "_body": content,
 }
 insights.ensure_art(reg, slug)
+# Branded share cards in the website's design (brand_render.py): the article's line art beside its category and
+# title, 1200x630 for og:image / twitter:image (link previews) and 1200x900 for its Google Business Profile post.
+# Rendered before the page so new_post_page() can point the share tags at them; when Chrome is unavailable the
+# post still publishes with the logo as its share image.
+try:
+    import brand_render
+    if brand_render.available():
+        brand_render.ensure_blog_share(slug, html_lib.unescape(title), _cat)
+except Exception as e:
+    print(f"[share] share images not rendered ({e}); the post uses the logo as its share image")
 html = insights.new_post_page(reg, slug, seo_title, meta)
 
 os.makedirs("blog", exist_ok=True)

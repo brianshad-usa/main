@@ -12,6 +12,7 @@ featured selection and per-article metadata) plus the article body itself. The s
   * profile pages, leadership/<author>.html, for Person authors that have a "profile".
 
     python chrome/insights.py --rebuild      # re-render every article, the index, home cards and profiles
+    python chrome/insights.py --share-meta   # point every article's og:image/twitter:image at its share card only
     python chrome/insights.py --check        # validate the registry and its assets; exit 1 on any problem
 
 Rules enforced here (Brian, 2026-11-21):
@@ -45,6 +46,7 @@ import insight_art   # noqa: E402
 SITE = "https://prolinksystems.com"
 REGISTRY = os.path.join(ROOT, "editorial", "blog_registry.json")
 ART_DIR = "assets/insights"
+SHARE_DIR = "assets/insights/share"   # branded share cards from brand_render.py: <slug>.jpg (1200x630), <slug>-gbp.jpg
 JS_VERSION = "20261122"
 PAGE_SIZE = 9             # cards shown before "Show more articles"
 LATEST_MAX = 24           # cards available in the Latest section (the Library lists every article)
@@ -439,9 +441,41 @@ def _object_span(text, start):
     raise ValueError("unbalanced JSON object")
 
 
+def share_image(slug):
+    """Absolute URL of the article's branded share card (brand_render.py), or the logo until one exists."""
+    rel = "%s/%s.jpg" % (SHARE_DIR, slug)
+    return "%s/%s" % (SITE, rel) if os.path.exists(os.path.join(ROOT, rel)) else SITE + "/logo.png"
+
+
+_SHARE_META = re.compile(r'(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*(">)')
+
+
+def set_share_meta(head, slug):
+    """Point og:image and twitter:image at the article's share card. Touches nothing else in the head."""
+    url = share_image(slug)
+    return _SHARE_META.sub(lambda m: m.group(1) + url + m.group(2), head)
+
+
+def update_share_meta(reg):
+    """--share-meta: set every article's og:image / twitter:image to its share card and change nothing else
+    (unlike --rebuild, which also refreshes related-article lists). Returns the changed files."""
+    changed = []
+    for slug in reg["posts"]:
+        rel = "blog/%s.html" % slug
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        t = read(rel)
+        h = t.index("</head>")
+        if write(rel, set_share_meta(t[:h], slug) + t[h:]):
+            changed.append(rel)
+    return changed
+
+
 def update_head(head, reg, slug):
-    """Existing post <head>: drop the legacy blog <style>, set the author node, rename the breadcrumb label."""
+    """Existing post <head>: drop the legacy blog <style>, set the author node, rename the breadcrumb label,
+    point the share tags at the article's share card."""
     p = reg["posts"][slug]
+    head = set_share_meta(head, slug)
     head = re.sub(r"[ \t]*<style>(?:(?!</style>).)*?\.blog-(?:hero|cta-box)(?:(?!</style>).)*</style>\n?", "", head,
                   flags=re.S)
 
@@ -515,11 +549,11 @@ def new_post_page(reg, slug, seo_title, meta):
             "<title>%s</title>\n<meta name=\"description\" content=\"%s\">\n<meta name=\"robots\" content=\"index, follow\">\n"
             "<link rel=\"canonical\" href=\"%s\">\n<meta property=\"og:type\" content=\"article\">\n"
             "<meta property=\"og:url\" content=\"%s\">\n<meta property=\"og:title\" content=\"%s\">\n"
-            "<meta property=\"og:description\" content=\"%s\">\n<meta property=\"og:image\" content=\"%s/logo.png\">\n"
+            "<meta property=\"og:description\" content=\"%s\">\n<meta property=\"og:image\" content=\"%s\">\n"
             "<meta name=\"twitter:card\" content=\"summary_large_image\">\n<meta name=\"twitter:site\" content=\"@ProLink_Systems\">\n"
-            "<meta name=\"twitter:image\" content=\"%s/logo.png\">\n<meta name=\"twitter:title\" content=\"%s\">\n"
+            "<meta name=\"twitter:image\" content=\"%s\">\n<meta name=\"twitter:title\" content=\"%s\">\n"
             "<meta name=\"twitter:description\" content=\"%s\">\n"
-            % (E(t), A(d), url, url, A(t), A(d), SITE, SITE, A(t), A(d))
+            % (E(t), A(d), url, url, A(t), A(d), share_image(slug), share_image(slug), A(t), A(d))
             + ld(posting) +
             "<link rel=\"stylesheet\" href=\"/_shared.css?v=%s\">\n" % css_version() + TRACKING + ld(crumbs) + ld(webpage) +
             "</head>\n<body>\n<!-- PL:HEADER -->\n<!-- /PL:HEADER -->\n\n")
@@ -926,6 +960,9 @@ def main():
         changed = rebuild(reg)
         save(reg)
         print("[insights] rebuilt; %d file(s) changed" % len(changed))
+    elif "--share-meta" in sys.argv:
+        changed = update_share_meta(reg)
+        print("[insights] share tags updated; %d file(s) changed" % len(changed))
     probs = check(reg)
     if probs:
         print("[insights] registry problems (%d):\n  %s" % (len(probs), "\n  ".join(probs)))
