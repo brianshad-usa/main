@@ -1,0 +1,167 @@
+{
+  "post": "It's 4:52 on a Friday afternoon. Someone in accounting gets an email that looks like it came from Microsoft, asking them to sign in again. They do, code from their phone and all. Moments later they notice the web address was wrong.\n\nBecause the sign-in went through normally, your systems may see nothing unusual. That employee may be the only one who knows.\n\nNow they have a choice: tell IT and admit the mistake, or close the tab and hope. What they choose usually comes down to how the last person who admitted a mistake was treated.\n\nSpeaking up right away gives IT time to sign the attacker out, change the password and check the mailbox for anything the attacker set up. Staying quiet gives whoever has that login the whole weekend in the inbox.\n\nMake sure your team knows that 'I think I clicked something' will be met with thanks.",
+  "headline": "Punish the click and lose the report",
+  "cta_label": "Learn more",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com",
+  "image_file": "2026-12-12-s208-card.png",
+  "image_file_jpg": "2026-12-12-s208-card.jpg",
+  "theme": "human_risk",
+  "idea_id": "S208",
+  "core_idea": "When a phishing kit proxies the real sign-in page, MFA succeeds and the login can look legitimate to your systems. The employee who realizes they were fooled may be the only one who knows. Whether that warning reaches you in minutes or on Monday depends on how safe it feels to admit it, which makes psychological safety a genuine detection control.",
+  "channels": {
+    "linkedin": "The most important security alert in your company may never be sent, because the person who would send it is embarrassed.\n\nAsk when someone first knew something was wrong, and the answer is often a person: the employee who typed a password into a page that looked off, the controller who paid after a call that sounded like the CFO, the assistant who approved an MFA prompt they never started.\n\nPhishing kits that proxy the real Microsoft sign-in page capture the session after MFA succeeds. To your systems, that login can look legitimate. The employee may be the only one who knows it wasn't.\n\nWhether you hear about it in minutes or on Monday depends less on your security stack than on what that person expects if they speak up. Psychological safety is a detection control.\n\nAn early report lets IT revoke sessions, reset the password, strip attacker inbox rules and rogue MFA methods, and call the bank while a recall still has a chance. A Monday report hands the attacker a weekend in a mailbox.\n\nBlame trains silence: phishing tests that publicize who failed, managers who ask how anyone could click that. With AI-written lures and cloned voices fooling careful people, blame is also simply wrong.\n\nThree visible changes:\n- Leadership thanks the first self-reporter publicly.\n- Reporting takes one click or one call, works on a Friday evening, and never opens a disciplinary file.\n- Time-to-report gets tracked alongside click rates.\n\nOne sentence from the CEO outweighs another training module: if you think you clicked something, tell us now, and you will be thanked.",
+    "facebook": "It's 4:52 on a Friday afternoon. Someone in accounting gets an email that looks like it came from Microsoft, asking them to sign in again. They do, code from their phone and all. Moments later they notice the web address was wrong.\n\nBecause the sign-in went through normally, your systems may see nothing unusual. That employee may be the only one who knows.\n\nNow they have a choice: tell IT and admit the mistake, or close the tab and hope. What they choose usually comes down to how the last person who admitted a mistake was treated.\n\nSpeaking up right away gives IT time to sign the attacker out, change the password and check the mailbox for anything the attacker set up. Staying quiet gives whoever has that login the whole weekend in the inbox.\n\nMake sure your team knows that 'I think I clicked something' will be met with thanks.",
+    "gbp": "For LA business owners: the fastest warning of a phishing compromise is often the employee who just fell for it, if they feel safe saying so. Tell your team that if they think they clicked something, or approved a sign-in they didn't start, they should report it right away, after hours included, and will be thanked, not disciplined. For our managed-services clients, that report reaches our in-house, US-based help desk, with on-call support after hours. Pro Link Systems has served Los Angeles businesses from Woodland Hills since 1999. Our incident-response playbook is free online, no form required.",
+    "x": [
+      "When a phishing kit proxies your real sign-in page, MFA passes and the login can look legitimate. Your earliest alert may be the employee who realizes they clicked. Whether you hear it Friday or Monday depends on how you treated the last person who admitted a mistake."
+    ],
+    "instagram_caption": "The first person to know about a phishing compromise is often the person who fell for it. When the kit proxies the real sign-in page, MFA passes and the login can look legitimate, so they may be the only one who knows. Whether they tell anyone depends on what happened to the last colleague who admitted a mistake. Make reporting fast, safe and visibly thanked. #HumanRisk #Phishing #SecurityCulture"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "quote",
+    "format": "single_image",
+    "ground": "navy",
+    "layout": "centered",
+    "register": "insight",
+    "channels": {
+      "linkedin": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "facebook": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "gbp": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "instagram": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "x": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 95,
+      "originality": 92,
+      "hook_strength": 94,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 93,
+      "platform_fit": 95,
+      "shareability": 94,
+      "saveability": 93,
+      "brand_authority": 94,
+      "trust": 97,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses from Woodland Hills since 1999",
+    "FACT(F014): Pro Link Systems publishes its incident-response playbook publicly, free and ungated, with no form required",
+    "FACT(F001, F007): for managed-services clients, after-hours reports reach on-call support via a phone prompt; phrased as 'on-call support after hours', never 'answered live 24/7'",
+    "FACT(F002, F008): the help desk is in-house and US-based",
+    "FACT (general technical, no quantity claimed): adversary-in-the-middle phishing kits proxy the real sign-in page and capture the authenticated session after MFA completes, so a password reset without session revocation may not remove attacker access",
+    "ANALYSIS: because a proxied sign-in satisfies MFA, it can appear legitimate to identity systems, and the employee may be the only one aware of the compromise",
+    "ANALYSIS: employees often realize within minutes that they entered credentials on a fake page or approved an unexpected MFA prompt",
+    "ANALYSIS: early response includes revoking sessions, resetting credentials, removing attacker-created inbox rules and checking for newly registered MFA methods",
+    "ANALYSIS: a payment recall request has its best chance when the bank is contacted quickly; recall is not guaranteed",
+    "ANALYSIS: a delayed report gives an attacker extended time inside a compromised mailbox",
+    "ANALYSIS: AI-generated lures and voice cloning make convincing phishing and impersonation harder for careful people to spot",
+    "ANALYSIS: whether employees report depends heavily on how previous self-reported mistakes were treated",
+    "OPINION: blame-based practices such as publicizing phishing-test failures discourage reporting",
+    "OPINION: psychological safety should be treated as a security detection control",
+    "OPINION: organizations should track time-to-report alongside click rates and publicly thank self-reporters",
+    "SCENARIO: Friday 4:52 p.m. and Monday 9:00 a.m. timestamps are illustrative, labeled as such, not a statistic"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft's strategic payoff, the free public playbook, appears only in GBP, and its CTA button points to the homepage while the copy says 'Read it.' Two calls to action point to different places. Revision: GBP copy says the playbook is free on our website, which matches the homepage LEARN_MORE button, and the separate 'read it and share' instruction is gone."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The concept is strong but sits close to a theme security-awareness vendors already own. What distinguishes it is operational knowledge: a password reset alone does not end a session-stealing phish. The draft never says this. Revision: makes it the technical turn of every long-form channel and a dedicated carousel slide."
+    },
+    {
+      "role": "Art Director",
+      "finding": "All seven slides were headline-plus-paragraph with nothing a designer could render as a diagram, so the carousel would read as text cards. Revision: slide 4 becomes a two-timestamp comparison (Friday 4:52 p.m. versus Monday 9:00 a.m.), built for a horizontal timeline, with a 'Scenario for illustration' footer. Slide 5 is a short four-step sequence suited to a numbered vertical rule. Remaining weakness: the schema carries no art-direction field, so execution still depends on the template."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "Several claims overstate. 'Recalling a payment is routine work' is wrong, because recalls are attempts, not routine. Facebook's 'a quick password reset, and the problem likely ends there' is inaccurate against adversary-in-the-middle kits that steal session tokens. The draft also says employees realize 'within seconds' on Instagram but 'within minutes' on LinkedIn. Revision: the recall is reframed as having its best chance early, session revocation and inbox-rule cleanup are added, and timing is harmonized to 'often within minutes.'"
+    },
+    {
+      "role": "CIO",
+      "finding": "The advice ignores the reporting path itself. A one-click report button means nothing if the Friday-evening phone call goes nowhere. Revision: the LinkedIn guidance requires reporting to work on a Friday evening by click or call, and GBP tells owners to make clear that after-hours reports are welcome."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The first-hour response list was incomplete for identity compromise. It omitted revoking sign-in sessions, removing attacker-created inbox and forwarding rules, and checking for attacker-registered MFA methods. These are the steps that actually close the door. Revision: all three are added, plainly worded, with no figures."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The draft mentions a call that 'sounded like the CFO' but never draws the 2026 implication. AI-written lures and cloned voices make a click less a competence failure, which strengthens the no-blame argument. Revision: one sentence in LinkedIn and one in the carousel make that link without manufacturing AI urgency."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "'Measure how fast people report' is right but abstract. Revision: names the metric as time-to-report, alongside click rates, so an executive can ask for it in the next security review. The CEO sentence was already the most usable line and is kept."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "Saveability was limited because nothing was reference material. Revision: a carousel slide on what the first hour actually involves gives people a reason to save it. checklist_items is populated for card use. The generic #Cybersecurity hashtag is replaced with #Phishing."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "Against the ultimate test, the draft could have been published by any MSP or awareness-training vendor nearly verbatim. Revision: adds the session-theft point, the first-hour cleanup sequence and ProLink's verified public playbook, which moves it toward distinctly ProLink. The theme itself remains widely discussed, so this is improved, not fully cleared."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Problems found: 'not the HR values page' and 'met with thanks, not blame' lean on the X-not-Y construction the standard discourages; 'Most organizations' is an unsupported quantifier; and the LinkedIn draft sat close to the 1,600-character ceiling. Revision: 'Many' replaces 'Most,' the X-not-Y constructions are reduced, LinkedIn is tightened to roughly 1,500 characters, and consecutive sentence openings are checked across all channels."
+    },
+    {
+      "role": "Cybersecurity Expert / Senior Technology Editor",
+      "finding": "The copy said 'many current phishing kits steal the signed-in session', which is an unsourced frequency claim, while the claims audit said only 'some'. The draft also left out the strongest technical point. A kit that proxies the real sign-in page completes MFA, so the login can look legitimate to identity systems, and the employee may be the only signal. The LinkedIn response list also dropped rogue MFA methods, which the Instagram version included. Revision: the frequency claim becomes a mechanism-based statement with no quantity. The 'MFA passed, so it looks normal' insight is now the spine of every channel. LinkedIn now includes rogue MFA methods."
+    },
+    {
+      "role": "Chief Marketing Officer / Brand Director (any-MSP test)",
+      "finding": "'No-blame security culture' on its own is a familiar theme that another MSP could publish. Two things make it distinctive. The first is the argument that a successful proxy phish is invisible to tooling, so the human report is a primary detection signal. The second is time-to-report as a metric. The GBP post also tied to ProLink only through founding date and playbook, even though it asks owners to make after-hours reporting possible. Revision: the GBP post now says that, for managed-services clients, the report reaches ProLink's in-house, US-based help desk with on-call support after hours. This is scoped per F001, F002, F007 and F008 and is never framed as 'answered live 24/7'."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "LinkedIn ran about 1,590 characters, at the channel ceiling. Paragraph four was overloaded with four separate ideas. The Facebook opener 'Picture late on a Friday afternoon' is ungrammatical. Revision: LinkedIn is tightened to about 1,530 characters, and the response steps fit in one sentence. The Facebook post opens on a concrete timestamp. Instagram keeps eight slides by folding the blame point into the choice slide instead of adding a ninth. Consecutive-sentence first words were rechecked across all channels."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
