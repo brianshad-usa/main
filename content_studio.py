@@ -248,7 +248,8 @@ ASSESSMENT POST (owner direction, 2026-12-10)
   asking their IT. Then show how the assessment answers it and why that helps: a clear picture of where
   their security stands, sorted by severity, checked by people, explained on a no-obligation call, with
   nothing changed and no password shared. Name it exactly "{name}" at least once.
-  Never state or guess the price (it is on the page) and never call the assessment free: only the review
+  Never state or guess the price (the owner shows it only on the product page) and never call the
+  assessment free: only the review
   call is complimentary. Never say the report includes fix instructions, a remediation plan or a roadmap.
   Never quote results, finding counts or statistics (the sample report's numbers are fictitious), never
   describe a client's results or what "most tenants we review" have, never call it an audit, never

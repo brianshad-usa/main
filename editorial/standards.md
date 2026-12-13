@@ -128,7 +128,8 @@ on a complimentary, no-obligation review call, with nothing changed and no passw
 Each assessment post links its product page, its button reads "See how it works" (Google
 Business Profile: "Learn more" to the same page), and every channel closes by pointing to the
 assessment: see how it works, order it online, or talk it through with us first. The claims are
-those in F022 and nothing more. Never state the price, never call the assessment free (only the
+those in F022 and nothing more. Never state the price: it is shown only on the product page
+(owner, 2026-12-13). Never call the assessment free (only the
 review call is complimentary) or an audit, never promise fix instructions or a remediation plan,
 never quote results or finding counts (the sample report is fictitious), never present it as a
 compliance or insurance requirement, and never imply Microsoft, Google or CISA provides or
