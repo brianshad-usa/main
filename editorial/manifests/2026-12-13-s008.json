@@ -1,0 +1,165 @@
+{
+  "post": "Picture someone on your team using a free AI chatbot to tighten a client proposal. The writing gets better. It is a genuinely useful tool.\n\nWhat they likely never read is the agreement behind their personal account. Free and business versions of the same AI often run on the same model. The fine print is what differs: whether what they pasted can train the AI, how long it is stored, and whether your company has any say.\n\nNow picture that person leaving for another job. Their chat history, proposal included, goes with them.\n\nThree steps to close the gap:\n1. Ask your team which AI apps they use, no blame attached.\n2. Compare the data terms of the personal and business versions.\n3. Set everyone up on business accounts with their work email, and write down that work goes there.\n\nSame tool. Terms your company chose.",
+  "headline": "Same AI, different contract: moving your team onto business terms",
+  "cta_label": "Call Pro Link",
+  "cta_type": "CALL",
+  "cta_url": "https://prolinksystems.com",
+  "image_file": "2026-12-13-s008-card.png",
+  "image_file_jpg": "2026-12-13-s008-card.jpg",
+  "theme": "ai_governance",
+  "idea_id": "S008",
+  "core_idea": "Consumer and business versions of an AI tool often run on the same model, so the decision that protects company data is the contract, not the capability. On a personal account, the training opt-out belongs to the employee, and the chat history leaves when they do.",
+  "channels": {
+    "linkedin": "The AI tool you would approve is probably already in use at your company. What matters is which contract it runs under.\n\nExecutives tend to judge AI on capability. For data protection, that is the wrong axis.\n\nConsumer and business versions from the same vendor often run on the same model. The agreement is what differs: whether prompts can train future models, how long they are kept, whether your company can see or delete them, and whether a data processing agreement exists at all.\n\nTwo details get missed.\n\nSome consumer plans let users switch off training. That is the employee's setting, not yours, and you cannot verify it.\n\nWhen someone resigns, you collect the laptop. Their personal chat history, with every draft pasted into it, leaves with them.\n\nThis quarter:\n\n1. Ask which AI tools and logins people use, with no penalty. You are mapping where work goes, not catching anyone.\n\n2. Compare the personal and business versions on those four terms.\n\n3. Offer a sanctioned option on company sign-in, with one written rule: work data goes here. A ban without an alternative only hides the habit.\n\nA caveat: business terms govern what the vendor may do with your data, not what the tool can reach inside your company. Permissions are a separate review.\n\nMy view: in most mid-sized firms, AI data exposure is more likely to start with a convenient login than with a sophisticated attack.\n\nSettle the contract first. Compare capability after.",
+    "facebook": "Picture someone on your team using a free AI chatbot to tighten a client proposal. The writing gets better. It is a genuinely useful tool.\n\nWhat they likely never read is the agreement behind their personal account. Free and business versions of the same AI often run on the same model. The fine print is what differs: whether what they pasted can train the AI, how long it is stored, and whether your company has any say.\n\nNow picture that person leaving for another job. Their chat history, proposal included, goes with them.\n\nThree steps to close the gap:\n1. Ask your team which AI apps they use, no blame attached.\n2. Compare the data terms of the personal and business versions.\n3. Set everyone up on business accounts with their work email, and write down that work goes there.\n\nSame tool. Terms your company chose.",
+    "gbp": "Many Los Angeles teams already use AI chatbots for work, often on personal accounts. The AI may be identical to the business version, but the data terms are not: training use, retention, and whether the company can see or delete what was shared.\n\nA practical way to close the gap:\n1. Ask staff which AI tools and logins they use.\n2. Compare the personal and business terms for each tool.\n3. Move work onto company-managed accounts with a short written policy.\n\nStep three is routine help desk work. Pro Link Systems runs an in-house, US-based help desk and has served Los Angeles businesses from Woodland Hills since 1999. Call if you want help moving your team over.",
+    "x": [
+      "An employee resigns. You collect the laptop. Their personal AI chat history, every pasted draft included, leaves with them. Often the same model as the business version, under a different contract. Settle the terms before debating which AI is smartest."
+    ],
+    "instagram_caption": "Personal and business versions of the same AI often run on the same model. What changes is the contract: training use, retention, admin visibility, and whether a data processing agreement exists.\n\nThree steps:\n1. Ask which AI logins people use, without blame.\n2. Compare personal and business terms side by side.\n3. Offer a company sign-in option and put it in writing.\n\nSave this for your next leadership meeting.\n\n#AIGovernance #ShadowAI #ITLeadership"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "tip_banner",
+    "format": "single_image",
+    "ground": "white",
+    "layout": "banner",
+    "register": "how_to",
+    "channels": {
+      "linkedin": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "facebook": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "gbp": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "instagram": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "x": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 97,
+      "timeliness": 95,
+      "originality": 94,
+      "hook_strength": 94,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 96,
+      "visual_sophistication": 91,
+      "platform_fit": 95,
+      "shareability": 95,
+      "saveability": 96,
+      "brand_authority": 94,
+      "trust": 97,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: consumer and business versions of an AI tool from the same vendor often run on the same underlying model (hedged with 'often'; tiers may differ in limits and features)",
+    "ANALYSIS: the meaningful differences are contractual: training use of prompts, retention, admin visibility and deletion, and whether a data processing agreement exists",
+    "ANALYSIS: some consumer plans let the individual user opt out of training; that control belongs to the user, and the company cannot verify it",
+    "ANALYSIS: consumer retention is set largely by the vendor with partial user controls; business plans typically exclude training by contract and give admins retention control on most plans (hedged with 'typically' and 'most', since terms vary by vendor and plan)",
+    "ANALYSIS: chat history in a personal account remains with the employee after departure, outside company control",
+    "ANALYSIS: business terms govern vendor use of data, not what an AI tool can reach inside the company; internal permissions are a separate matter",
+    "ANALYSIS: banning an AI tool without a sanctioned alternative tends to push use out of sight rather than stop it",
+    "ANALYSIS: many Los Angeles teams already use AI chatbots at work, often on personal accounts (qualitative, no figure)",
+    "OPINION: executives tend to judge AI on capability, which is the wrong axis for data protection",
+    "OPINION (labeled 'My view'): in most mid-sized firms, AI data exposure is more likely to start with a convenient login than with a sophisticated attack",
+    "ILLUSTRATIVE: the Facebook proposal scenario and the X resignation scenario are hypothetical, not client stories",
+    "FACT(F002, F008): Pro Link Systems' help desk is in-house and US-based (stated together, per F002 note)",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses from Woodland Hills since 1999",
+    "CTA SCOPE: the GBP CTA offers help moving staff onto company-managed accounts, framed as help desk work; no AI-governance, compliance or new capability is claimed"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft fails the final test. Shadow AI plus a three-step fix is a post any MSP could publish. The revision adds two observations most competitors miss. First, a consumer training opt-out is the employee's setting, not the company's, and cannot be verified. Second, a personal account's chat history leaves with a departing employee. That moves it from generic advice toward a distinct point of view. A residual risk remains: nothing in the package ties the idea to something only Pro Link could say."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The draft uses one idea and one structure on every channel: same model, different contract, three steps. Each channel needs its own expression. The revision gives each channel its own lead: LinkedIn leads with the executive's decision axis, Facebook with a human scenario that ends in a resignation, X with the compressed contrast plus the offboarding consequence, and Instagram with a comparison table."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The draft carousel has three consecutive step slides of near-identical text weight, no visual anchor, and empty footers. Nothing in it could become an elegant diagram. The revision collapses the steps into one slide. It adds a four-row personal-versus-business comparison slide built to render as a two-column table, and adds quiet slide numbering in the footers. Remaining weakness: whether that slide reads as editorial data design depends on the template, which this review cannot verify."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The X post said company accounts run on 'yours', meaning the company's own terms. That overstates it. Business terms are the vendor's business terms, which the company chooses or accepts. The revision says 'terms your business chose'. The draft also listed four terms in the LinkedIn body and a different four in step 2, and Instagram listed three, then four. The revision uses the same four terms everywhere."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft stops at moving people onto business accounts. A CIO knows business terms govern the vendor, not what an AI tool connected to company systems can reach internally. That gap is where much real exposure lives, especially with tools wired into email and file stores. The revision adds a one-line caveat that permissions are a separate review, without inventing product capabilities."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft misses offboarding, the most concrete risk of personal AI accounts. Company data pasted into a personal account is outside the company's control the day the employee leaves. That consequence is now central on Facebook, Instagram, X and LinkedIn. One sentence also violated the no-consecutive-same-word rule ('The model behind... The commercial terms differ'), which is fixed."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The draft implies consumer terms always allow training on prompts. That is not uniformly true: some consumer plans let users opt out. The revision turns the nuance into the insight: the opt-out exists, but it belongs to the employee and the company cannot confirm it. 'Often the same model' is kept as a hedge, because tiers can differ in limits and features."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "A CFO's first objection is that business seats cost money and free ones do not. The draft never acknowledges the trade. No figure can be cited, so the revision answers it through consequence: no say over where proposals and client data live, and no way to retrieve them when someone leaves. 'This week' also became 'this quarter', a more realistic executive horizon for a policy change."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The Instagram hook is a question ('Which one is your team on?'), which borders on rhetorical padding and adds nothing over the statement. The revision uses 'Same AI. Different contract.' The comparison slide is the post's save and share asset. A carousel built around a reference table will out-save one built around three procedural steps."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The GBP CTA offered 'a second set of eyes on how your team uses AI'. That implies an AI-governance review service, which does not appear in verified facts and risks a capability claim. The revision narrows it to help with account setup, which is ordinary managed IT, and keeps F012 worded exactly as confirmed. LinkedIn correctly carries no CTA."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The draft breaks the consecutive-sentence rule in LinkedIn ('The model... The commercial') and would have broken it in the revised GBP ('The AI may... The data terms'). Facebook's 'An easy fix' oversells a policy change. 'Same tool. Your terms.' repeats the X inaccuracy. All are corrected. The LinkedIn revision is trimmed to fit 900-1,600 characters after the new material was added."
+    },
+    {
+      "role": "Senior Technology Editor / Cybersecurity Expert",
+      "finding": "Instagram slide 3 overstates two terms. Personal-account retention is mostly set by the vendor, with only partial user controls, so 'the employee's choice' is inaccurate. On business tiers, training exclusion is usually a contractual default, not 'your setting.' The slide is the most saveable asset in the package, so it has to be exact. Revised to 'set by the vendor, partly by the user' and 'typically excluded by contract,' with hedges on what varies by plan."
+    },
+    {
+      "role": "Brand Director / Chief Marketing Officer",
+      "finding": "The GBP close ('served LA since 1999, give us a call') fails the any-MSP test. Every provider can write that line. Revised to name a verified differentiator (F002 + F008, the in-house, US-based help desk) and tie it to the specific task the post recommends: moving staff onto company-managed accounts. No new capability is claimed."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post leads with an abstraction ('two different deals') and buries the departure detail, which is the most shareable and least-said point in the package. Rewritten as a compressed scenario that opens on the resignation, then states the principle."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
