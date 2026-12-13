@@ -31,10 +31,27 @@ import urllib.error
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GBP_API_BASE     = "https://mybusiness.googleapis.com/v4"
 
+# Google's v4 CallToAction.ActionType values (developers.google.com/my-business/reference/rest/v4/
+# accounts.locations.localPosts). "BOOK_APPOINTMENT" is not one of them: the daily social job's GBP post was
+# rejected with 400 INVALID_ARGUMENT whenever the writer chose it (10/26, 11/02, 11/07, 11/08, 11/11 and
+# 12/04 never reached the profile), so it is sent as Google's "BOOK".
 VALID_CTA_TYPES = {
-    "BOOK_APPOINTMENT", "CALL", "LEARN_MORE",
+    "BOOK", "CALL", "LEARN_MORE",
     "ORDER", "SHOP", "SIGN_UP",
 }
+CTA_ALIASES = {"BOOK_APPOINTMENT": "BOOK"}
+
+
+def normalize_cta_type(cta_type, cta_url=None):
+    """Map a requested button type onto one Google accepts. An unknown type with a link falls back to
+    LEARN_MORE, so the post keeps its button instead of being rejected or losing the link."""
+    t = str(cta_type or "").strip().upper()
+    t = CTA_ALIASES.get(t, t)
+    if t not in VALID_CTA_TYPES and cta_url:
+        if t:
+            _log(f"Button type {cta_type!r} is not one Google accepts; using LEARN_MORE.")
+        t = "LEARN_MORE"
+    return t
 
 
 def _log(msg):
@@ -89,7 +106,8 @@ def post_update(summary, cta_type="LEARN_MORE", cta_url=None, image_url=None):
     Returns the post resource name on success. Raises on failure.
 
     summary   : post text, max 1500 chars (we trim automatically)
-    cta_type  : one of BOOK_APPOINTMENT, CALL, LEARN_MORE, ORDER, SHOP, SIGN_UP
+    cta_type  : one of BOOK, CALL, LEARN_MORE, ORDER, SHOP, SIGN_UP
+                (BOOK_APPOINTMENT is accepted and sent as BOOK; see normalize_cta_type)
     cta_url   : required when cta_type is not CALL
     image_url : optional PUBLIC url of a photo to attach to the post
     """
@@ -101,6 +119,7 @@ def post_update(summary, cta_type="LEARN_MORE", cta_url=None, image_url=None):
         )
 
     token = _resolve_access_token()
+    cta_type = normalize_cta_type(cta_type, cta_url)
 
     body = {
         "summary":      summary[:1500],
