@@ -61,7 +61,9 @@ def _resolve_access_token():
             tok = payload.get("access_token")
             if tok:
                 return tok
-            _log(f"No access_token in refresh response: {payload}")
+            # Key names only: never echo a token response into the public CI log.
+            _log("No access_token in refresh response "
+                 f"(keys: {', '.join(sorted(payload)) or 'none'}).")
         except Exception as e:
             _log(f"Token refresh failed ({e}). Falling back to YT_ACCESS_TOKEN if set.")
 

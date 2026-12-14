@@ -118,7 +118,11 @@ def _refresh_facebook_token():
         data = json.loads(resp.read().decode("utf-8"))
     new_token = data.get("access_token")
     if not new_token:
-        raise RuntimeError(f"fb_exchange_token returned no access_token: {data}")
+        # Key names only: never echo a token response into the public CI log.
+        raise RuntimeError(
+            "fb_exchange_token returned no access_token "
+            f"(keys: {', '.join(sorted(data)) or 'none'})"
+        )
     days = round(int(data.get("expires_in", 0)) / 86400) if data.get("expires_in") else "many"
     _log(f"Refreshed Facebook long-lived token OK; valid ~{days} more days.")
     return new_token
