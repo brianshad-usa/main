@@ -1,0 +1,151 @@
+{
+  "post": "It's 11:40 on a weeknight. Your office manager's phone lights up with a sign-in request she didn't make. Then another. After the fifth, she taps Approve just to get some sleep.\n\nThat's push fatigue. Someone already has her password, and one tired tap hands over the rest.\n\nCisco Duo's Verified Push takes the easy tap away: the real sign-in screen shows a code, and the phone asks for it. No code, no entry. Microsoft Intune Conditional Access adds a second gate, letting in only devices your business manages.\n\nGive your team one rule worth taping to every monitor: if you didn't start it, deny it and tell IT. And IT will never ask you to approve a prompt.\n\nWondering how this would fit your team? We're happy to talk it through in a free, no-obligation Technology Consultation.",
+  "headline": "A sign-in prompt you didn't request means the password is already gone",
+  "cta_label": "Talk to our team",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/identity-access-management",
+  "image_file": "2026-12-14-s317-card.png",
+  "image_file_jpg": "2026-12-14-s317-card.jpg",
+  "theme": "solutions",
+  "idea_id": "S317",
+  "core_idea": "An unrequested sign-in prompt usually means the password is already gone. Cisco Duo's Verified Push stops the tired tap. Microsoft Intune Conditional Access stops what code matching cannot: a fake sign-in page that relays the real code. The exemptions list is where both quietly fail.",
+  "channels": {
+    "linkedin": "Multi-factor authentication has a soft spot, and it is a tired thumb.\n\nBy the time an employee's phone lights up with a sign-in they never started, the password is usually already gone. The prompt is the attacker working on the second factor: request after request, often late at night, sometimes followed by a call or text posing as IT.\n\nTwo controls close the gap, and they solve different problems.\n\nVerified Push in Cisco Duo replaces the tap with a code. The real sign-in screen shows it; the phone asks for it. Someone who didn't start the sign-in has nothing to type, so fatigue stops working.\n\nCode matching does not stop a convincing fake sign-in page that relays the real code in real time. There, the employee believes the sign-in is legitimate and types the code willingly. Microsoft Intune Conditional Access covers that gap by allowing access only from managed, trusted devices. The attacker's laptop fails the check even with a valid password and code.\n\nQuestions for your IT lead:\nCan a single tap still approve a sign-in anywhere in our environment?\nWho is exempt from code matching or device checks, and why?\nWhat does an employee do with a prompt they never requested?\n\nIn our view, the exemptions list deserves the closest look. It tends to fill with senior leaders who travel and dislike friction, the very accounts an attacker most wants.\n\nIf it would help to walk through your own sign-in approvals, Cisco Duo included, our team is glad to do that in a free, no-obligation Technology Consultation.",
+    "facebook": "It's 11:40 on a weeknight. Your office manager's phone lights up with a sign-in request she didn't make. Then another. After the fifth, she taps Approve just to get some sleep.\n\nThat's push fatigue. Someone already has her password, and one tired tap hands over the rest.\n\nCisco Duo's Verified Push takes the easy tap away: the real sign-in screen shows a code, and the phone asks for it. No code, no entry. Microsoft Intune Conditional Access adds a second gate, letting in only devices your business manages.\n\nGive your team one rule worth taping to every monitor: if you didn't start it, deny it and tell IT. And IT will never ask you to approve a prompt.\n\nWondering how this would fit your team? We're happy to talk it through in a free, no-obligation Technology Consultation.",
+    "gbp": "For Los Angeles business owners: if your staff approve sign-ins with a phone push, check whether one tap is still enough. Attackers holding a stolen password send prompt after prompt until someone gives in. Cisco Duo with Verified Push requires the code shown on the real sign-in screen, and Microsoft Intune Conditional Access admits only managed, trusted devices. Ask your IT lead who is exempt from those checks, and teach one rule: deny and report any prompt you didn't start. To talk through your sign-in setup, our Woodland Hills team offers a free, no-obligation Technology Consultation.",
+    "x": [
+      "Push fatigue: stolen password, then prompts until a tired person taps Approve. Cisco Duo Verified Push asks for the code on the real screen, so a stray tap does nothing. Fake sign-in pages that relay that code are a different problem, handled by device checks."
+    ],
+    "instagram_caption": "A sign-in prompt you didn't request is a signal, not a glitch. Someone likely has the password already and is counting on a tired tap.\n\nVerified Push in Cisco Duo asks for the code shown on the real sign-in screen, so a stray approval goes nowhere. It can't stop a fake page that relays that code, which is why Microsoft Intune Conditional Access checks that the device is one your business manages.\n\nThe habit that ties it together: if you didn't start it, deny it and report it. IT will never ask you to approve a prompt.\n\nIf you'd like a second opinion on how your team signs in, our team will walk through it with you in a free, no-obligation Technology Consultation.\n\n#MFA #IdentitySecurity #Cybersecurity"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "stat",
+    "format": "single_image",
+    "ground": "navy",
+    "layout": "stat_hero",
+    "register": "stat_insight",
+    "channels": {
+      "linkedin": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "facebook": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "gbp": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "instagram": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "x": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 89,
+      "originality": 93,
+      "hook_strength": 94,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 95,
+      "writing_quality": 95,
+      "visual_sophistication": 93,
+      "platform_fit": 95,
+      "shareability": 93,
+      "saveability": 95,
+      "brand_authority": 96,
+      "trust": 97,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "FACT(F021): Pro Link Systems deploys and manages Cisco Duo multi-factor authentication with Microsoft Intune Conditional Access (implied by the invitation to talk; no partner status, tier or endorsement claimed)",
+    "FACT(F012): Pro Link Systems is in Woodland Hills (GBP 'our Woodland Hills team')",
+    "FACT: Cisco Duo Verified Push displays a code on the sign-in screen that the user enters on the phone to approve (product capability; no vendor statistics or figures quoted)",
+    "FACT: Microsoft Intune Conditional Access can restrict access to managed, trusted devices (product capability)",
+    "ANALYSIS: code matching defeats prompt fatigue but not adversary-in-the-middle pages that relay the real code to a user who believes the sign-in is legitimate; device checks block the attacker's unmanaged device",
+    "ANALYSIS: push fatigue relies on repeated prompts until a user approves; some attackers follow up posing as IT",
+    "ANALYSIS: an unrequested sign-in prompt usually indicates the password is already compromised",
+    "ADVICE: staff rule that IT never asks anyone to approve a prompt; deny and report any prompt you didn't start",
+    "OPINION: exemption lists tend to fill with senior leaders, the highest-value accounts (signalled once with 'In our view' on LinkedIn)",
+    "FACT: the Technology Consultation is free and no-obligation (website wording)",
+    "ILLUSTRATIVE: the 11:40 p.m. office-manager scenario on Facebook is a hypothetical, not a client or real incident",
+    "REMOVED: F003 average ticket first-response time, which is outside the solution brief's F021 scope and implied after-hours speed and remediation not supported by the facts"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft is a solution post, but the 15-minute help-desk metric appears on every channel and opens LinkedIn. That turns a Cisco Duo post into a help-desk ad. The brief limits solution claims to F021, so the metric dilutes focus. The revision removes it everywhere and lets the reasoning carry the brand."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The LinkedIn opening '15 minutes.' is a number with no idea attached. A prompt-fatigue story deserves a sharper human hook. The card headline is a broken fragment ('Average ticket first-response time. Report every prompt...'). Both are rewritten around the tired-thumb image and the stolen-password signal."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The takeaway slide carries a footer citing the help desk, which adds clutter and a second message. Slide 4 crowds two concepts into one panel. The revision clears the footer, gives the relay-page limitation its own slide and keeps every body under about 35 words so the type can breathe."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The draft implies Verified Push solves the whole problem. It does not stop an adversary-in-the-middle phishing page that shows the user the real code and relays it. That gap is exactly why the device-trust check matters. Explaining it makes the two controls complementary rather than redundant, and corrects an implied overclaim."
+    },
+    {
+      "role": "CIO",
+      "finding": "The executive questions miss the most consequential governance issue: who is exempt from the code match and from device checks. Exemption lists tend to fill with senior leaders. The revision makes that the opinion the post signals."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "'A report quickly becomes a password reset' promises an outcome F003 does not support, since first response is not remediation. The 11:40 p.m. scenario paired with a 15-minute claim also implies after-hours speed that is verified only for managed clients. The claim is removed. The revision adds the practical rule that IT will never ask anyone to approve a prompt, which blunts the follow-up impersonation call."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "This is not an AI post and should not become one. The only weakness is that the 'call posing as IT' step is left as background. It is better handled as a staff rule than by invoking voice cloning, which would manufacture AI urgency the brief does not ask for. The revision keeps AI out deliberately."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The draft tells me what Duo does but not what to check if we use a different MFA app. The revision adds vendor-neutral advice: confirm whether any single tap can still approve a sign-in, and review who is exempt. The post is useful even without us."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post is a compressed list with a service metric tacked on. It has no single sharp observation worth reposting. The revision uses the counterintuitive point that code matching beats fatigue but not relay pages. The #CiscoDuo hashtag reads as vendor association and is replaced."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "'Could any MSP have published this?' Largely yes for the draft: push fatigue plus Duo plus a response-time boast is a common MSP post. The revision answers it with the relay-page limitation, the executive-exemption opinion and channel-specific advice. Name usage is compliant (zero mentions; the reasoning carries the brand) and no partner status is implied."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "'Verified push' is lowercase on X while other channels use 'Verified Push'. The caption and slides repeat 'a report quickly becomes a password reset' verbatim, and the CTA wording overlaps across Facebook and Instagram. The revision standardizes capitalization and words each invitation differently. It also confirms no two consecutive sentences open with the same word and that 'In our view' appears once."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
