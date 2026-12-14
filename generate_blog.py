@@ -457,7 +457,7 @@ FORMAT_SPEC = """Structural requirements (the publishing pipeline depends on the
   or <ol class="pl-process">. No styles, ids, images or scripts. Do not add a references list or cite outside sources you
   cannot verify: the pipeline cannot open web pages, so every claim must stand without a citation.
 - Include 3-5 natural internal links using these anchor/URL pairs:
-  - "managed IT services" or "managed IT" -> /managed-it-services
+  - "managed IT services" or "managed IT" -> /managed-it-services-los-angeles
   - "cybersecurity" or "IT security" -> /cybersecurity-services
   - "cloud services" or "Microsoft 365" -> /cloud-services
   - "help desk" or "IT support" -> /it-help-desk

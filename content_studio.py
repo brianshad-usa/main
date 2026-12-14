@@ -62,6 +62,10 @@ SITEMAP = os.path.join(HERE, "sitemap.xml")
 # live set at runtime).
 SAFE_FALLBACKS = ["/services", "/"]
 SITE = "https://prolinksystems.com"
+# Pages kept for paid traffic only (2026-12-14, Brian): the Google Ads landing page is noindexed and
+# organic posts never link it. A CTA aimed at it goes to its organic counterpart, and the counterpart
+# wins ties in the topic ranking so managed-IT posts land there rather than on a short city page.
+CTA_ALIASES = {"/managed-it-services": "/managed-it-services-los-angeles"}
 
 MODEL = os.environ.get("EDITORIAL_MODEL", "claude-opus-5-5")
 TARGET = 95
@@ -842,16 +846,20 @@ def resolve_cta_url(candidate, idea, live=None, log=True):
     if live is None:
         live = load_live_paths()
     cand = _norm_path(candidate)
+    cand = CTA_ALIASES.get(cand, cand)
     if cand in live:
         return SITE + ("" if cand == "/" else cand)
 
     want = _topic_tokens(cand, idea.get("title"), idea.get("theme"), idea.get("angle"))
     # Rank real pages: most shared topic tokens wins; ties go to the shallowest
-    # (fewest '/') then shortest path, so /managed-it-services beats both
-    # /managed-it-services-encino and /blog/...-co-managed-it-....
+    # (fewest '/') then shortest path. A paid-only page (CTA_ALIASES key) never
+    # wins; its organic target ranks with the paid page's path length, so
+    # /managed-it-services-los-angeles takes the slot /managed-it-services held and
+    # still beats /managed-it-services-encino and /blog/...-co-managed-it-....
+    rank_len = {dst: len(src) for src, dst in CTA_ALIASES.items()}
     ranked = sorted(
-        ((len(want & _topic_tokens(p)), -p.count("/"), -len(p), p)
-         for p in live if not p.startswith("/blog/")),   # CTAs resolve to service/top-level pages, not blog posts
+        ((len(want & _topic_tokens(p)), -p.count("/"), -rank_len.get(p, len(p)), p)
+         for p in live if not p.startswith("/blog/") and p not in CTA_ALIASES),   # CTAs: service/top-level pages
         reverse=True,
     )
     best_score, _, _, best = ranked[0]

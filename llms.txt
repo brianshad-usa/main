@@ -28,7 +28,7 @@ Pro Link Systems is a managed IT services provider (MSP) serving the greater Los
 
 ## Services
 
-- [Managed IT Services](https://prolinksystems.com/managed-it-services): Flat-rate managed IT for LA businesses - proactive monitoring, cybersecurity and cloud, an in-house, US-based help desk with 24/7 response availability for managed-service clients, unlimited support, same-day on-site support when needed, no long-term contracts.
+- [Managed IT Services](https://prolinksystems.com/managed-it-services-los-angeles): Flat-rate managed IT for LA businesses - proactive monitoring, cybersecurity and cloud, an in-house, US-based help desk with 24/7 response availability for managed-service clients, unlimited support, same-day on-site support when needed, no long-term contracts.
 - [Cybersecurity Services](https://prolinksystems.com/cybersecurity-services): EDR, email security, 24/7 SOC monitoring, and ransomware and phishing defense.
 - [Cloud Services](https://prolinksystems.com/cloud-services): Microsoft 365, Azure, cloud migration, virtual desktops, and managed cloud infrastructure.
 - [Backup & Disaster Recovery](https://prolinksystems.com/backup-disaster-recovery): Automated backups, ransomware recovery, tested failover, and business continuity planning.

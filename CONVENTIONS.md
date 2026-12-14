@@ -535,8 +535,8 @@ generator (blog, GBP posts, social, SEO engine).
 - **Review count on high-intent pages only** (Brian, 2026-12-08): "4.9★ average Google rating from 43 Google
   reviews", the count linked to the Google reviews page (`https://share.google/ab8YpK16DxCYbt1Hd`), on the home page
   (hero fact + reviews block), `/managed-it-services` (hero fact), `/why-pro-link-systems` (testimonials lead),
-  and as a `hero-note` line under the hero buttons on `/managed-it-services-pricing-los-angeles`, Woodland Hills
-  and Downtown LA. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
+  and as a `hero-note` line under the hero buttons on `/managed-it-services-pricing-los-angeles`, Woodland Hills,
+  Downtown LA and (Brian, 2026-12-14) `/managed-it-services-los-angeles`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
   count or rating to blog posts, legal/privacy pages or the security-assessment / self-service pages. The star is
   an inline `aria-hidden` SVG directly after the number (a typed ★ there would break the "X average Google
   rating" phrasing). Downtown LA is a `gen_location_pages.py` page, but its body is hand-edited (the generator
@@ -565,7 +565,9 @@ generator (blog, GBP posts, social, SEO engine).
   inherit the formula — write new entries' title/meta in the same dual-intent form
   (<=60 / <=155 rendered chars). Sync method: copy live page values INTO CITIES
   (the live page is the source of truth), never the reverse.
-- **Cannibalization split**: `/managed-it-services` (hub) owns "Managed IT Services
+- **SUPERSEDED 2026-12-14** by "Ads landing page vs organic Los Angeles page" (end of this file): the
+  Ads landing page is now noindexed and every organic link points to `/managed-it-services-los-angeles`.
+  History: **Cannibalization split**: `/managed-it-services` (hub) owns "Managed IT Services
   Los Angeles"; `/managed-it-services-los-angeles` owns "IT Support Los Angeles". The
   hub was **"Crawled – currently not indexed"** (Google treated it as a duplicate of
   the LA page) despite 142 inbound links. Fixed by differentiating it (title/H1, a
@@ -990,7 +992,8 @@ that I would like to host on our site similarly". Every app follows this one pat
     with the supporting line it carried in iteration 5. Tenure is written as a start year: Waverly since 2003, Snitzer since
     2006, Cunico since 2012, Cooke's since 2022 (no elapsed-year counts that go stale).
   - **Insights:** the t90 Copilot governance article was merged into t49 and 301s to it; t89 stays (owner/CFO decision).
-  - **Link labels:** "Fully Managed IT" means `/services#managed-it`; "Managed IT Services" means `/managed-it-services`;
+  - **Link labels:** "Fully Managed IT" means `/services#managed-it`; "Managed IT Services" means
+    `/managed-it-services-los-angeles` (since 2026-12-14; `/managed-it-services` is the noindexed Ads landing page);
     "Outsourced IT department" means `/outsourced-it-services-los-angeles`.
   - **_redirects order:** every static rule above the first splat/placeholder rule (Cloudflare: 2,000 static + 100
     dynamic). Mixed in higher up, Cloudflare silently ignored every rule after the 100th (62 rules, live site included).
@@ -1053,3 +1056,26 @@ that I would like to host on our site similarly". Every app follows this one pat
   war-room `seo/reports/program/phase-g/redirect-map-2026-11-25.md`.
 - **Reports and data stay private:** the program report, baseline and audits live in the war-room repo
   (`seo/reports/program/`, `seo/baseline/`), never in this public repo.
+
+## Ads landing page vs organic Los Angeles page (2026-12-14, Brian)
+
+- **`/managed-it-services` is the Google Ads landing page only.** `<meta name="robots" content="noindex, follow">`
+  with its self-referencing canonical kept (never noindex plus a canonical to another page). It is not in
+  `sitemap.xml` or `llms.txt` (guard checks 11 and 18 enforce both) and nothing organic links to it: not the footer,
+  the menu, page or post bodies, or the generators. Ads keep it as their final URL; noindex does not stop ads from
+  serving or AdsBot from checking the page. Never delete it or its `_redirects` rule, and tell the Ads session
+  (war-room `ADS_HANDOFF_FROM_WEBSITE.md`) before changing its URL, form or tags.
+- **`/managed-it-services-los-angeles` is the one organic page** for "managed IT services Los Angeles" and "IT support
+  Los Angeles": `index, follow`, self canonical, in `sitemap.xml` and in `llms.txt` (Services "Managed IT Services" and
+  Locations "Los Angeles (flagship)"). Keep "Managed IT Services" in its title so the term keeps an indexable page.
+- **Where links point:** the footer "Managed IT Services" link (`chrome/footer.html`); city pages' "See all Los Angeles
+  managed IT service areas" -> `/managed-it-services-los-angeles#areas-heading` (`gen_location_pages.py`); "Schedule a
+  Technology Consultation" buttons on pages without a form -> `/managed-it-services-los-angeles#talk-to-us`; contextual
+  "managed IT" links in pages and posts -> the LA page (`generate_blog.py` link list). On the LA page itself the
+  "Managed IT & Help Desk" card links `/it-help-desk` and "See all" jumps to `#areas-heading`.
+- **Social CTAs:** `content_studio.CTA_ALIASES` sends a CTA aimed at `/managed-it-services` to the LA page.
+- **LA page copy:** clients of "about 10 to 200 employees, with or without internal IT staff" (the positioning on
+  `/managed-it-services` and the batch 1 pages); the review count as a `hero-note` (see "Google rating and review
+  count"); the block listing Downtown LA, Hollywood, Koreatown and West LA is headed "Neighborhoods & Business Districts
+  We Serve Across Los Angeles" (they are inside the city, so never "beyond" or "just outside" it).
+- Supersedes the 2026-10-14 "Cannibalization split".

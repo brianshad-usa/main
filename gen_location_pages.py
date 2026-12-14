@@ -1080,7 +1080,7 @@ def body(c):
     <p style="font-size:1.05rem;line-height:2.1;font-weight:600;">
 {nearby_links}
     </p>
-    <p style="margin-top:14px;"><a href="/managed-it-services" style="color:#0b3d6b;font-weight:700;">See all Los Angeles managed IT service areas &rarr;</a></p>
+    <p style="margin-top:14px;"><a href="/managed-it-services-los-angeles#areas-heading" style="color:#0b3d6b;font-weight:700;">See all Los Angeles managed IT service areas &rarr;</a></p>
     <p style="margin-top:8px;"><a href="/case-studies" style="color:#0b3d6b;font-weight:700;">Read 14 client success stories &rarr;</a></p>
   </div>
 </section>
