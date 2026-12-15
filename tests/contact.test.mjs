@@ -330,7 +330,15 @@ test("a notification still failing after 7 days is marked failed; health stays r
   const h = await get("/api/contact?health=1", { env });
   assert.equal(h.status, 503);
   assert.equal(h.json.reason, "delivery-failed");
+  // Recovery (CONVENTIONS.md): fix the mail problem, then requeue in the D1 console; the next sweep delivers it.
   world.sendStatus = 202;
+  db.db.exec("UPDATE inquiry SET status = 'pending', next_try = 0 WHERE status = 'failed'");
+  nextSweep();
+  await get("/api/contact?health=1", { env });          // answers from the state before its own sweep, then sweeps
+  assert.equal(row(db, r.json.refNumber).status, "sent");
+  assert.ok(notifications().some((m) => m.subject.includes(r.json.refNumber)));
+  assert.match(notifications().find((m) => m.subject.includes(r.json.refNumber)).html, /Delayed/);
+  assert.equal((await get("/api/contact?health=1", { env })).status, 200, "health green again on the next check");
 });
 
 test("Microsoft refusing the visitor's address as reply-to (400): sent again without reply-to, not lost", async () => {

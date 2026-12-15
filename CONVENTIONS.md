@@ -348,6 +348,12 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   network / server_NNN / fallback_native), `generate_lead` (key event), `form_received_not_counted`. The SEO-intel
   collector stores `ga4.form_funnel_7d`; the engine raises `LEADS-form-failing` when attempts ≥ 3 with 0 leads,
   or errors ≥ 3, in 7 days.
+- **Recovering an undelivered inquiry.** After 7 days of failed retries an inquiry is marked `failed`; its contents
+  are kept (only delivered ones are purged) and the health check stays red. Fix the mail problem, then in Cloudflare
+  → Storage & Databases → D1 → the database bound as `CONTACT_DB` → Console run
+  `UPDATE inquiry SET status = 'pending', next_try = 0 WHERE status = 'failed';` — the next request to `/api/contact`
+  (at the latest the 30-minute health check) delivers them with a "Delayed" banner (tested). To read them directly:
+  `SELECT ref, created, payload FROM inquiry WHERE status IN ('pending', 'failed');`.
 - **Tests: `node --test tests/contact.test.mjs tests/contact-form-client.test.mjs`** (D1 = real SQLite via
   `node:sqlite`, Node 22.5+; Graph mocked, any other outbound call fails the test; the client file runs
   `contact-form.js` in a vm sandbox with a small fake DOM). Then `site_guard.py`, a staging end-to-end test on the
