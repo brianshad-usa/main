@@ -18,8 +18,8 @@ Per page it:
      once those elements are gone (industry pages wire their old hamburger in a script);
   5. preloads the two self-hosted fonts before _shared.css and drops Google Fonts preconnects;
   6. loads /assets/js/pl.js (menus, mobile drawer, reveal-on-scroll) before </body>.
-Pages without the legacy header and without markers are skipped and listed (the Ads landing page
-managed-it-services.html is skipped on purpose: it has its own conversion-focused layout).
+Pages without the legacy header and without markers are skipped and listed. Pages in OWN_CHROME (the Google
+Ads landing page managed-it-services.html) keep their own focused header and footer: only consent is refreshed.
 Byte-safe: files are read and written as UTF-8 and keep their original newline style.
 """
 import os
@@ -29,6 +29,11 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PL_JS_VERSION = "20261122b"
 FOOTER_ONLY = set()   # 2026-11-25: the Managed IT Ads landing page now uses the shared header too (Phase 2 brief §7)
+# 2026-12 (Brian's Ads landing-page brief; reverses the 2026-11-25 line above): the Google Ads landing page has its own
+# focused header (logo, phone, consultation button) and a minimal footer (address, legal, privacy choices), with no
+# site menu or footer link farm, so ad visitors stay on the form. This script only keeps its consent block current.
+# Never put the shared header/footer or pl.js back on it; edit its header, footer and copyright year in the page.
+OWN_CHROME = {"managed-it-services.html"}
 SKIP_DIRS = {".git", ".github", "chrome", "editorial", "functions", "node_modules", "tools", "apps", "videos"}
 
 SOLUTIONS = {
@@ -183,6 +188,10 @@ def transform(text, rel, header_partial, footer_partial):
     crlf = "\r\n" in text
     t = text.replace("\r\n", "\n")
     notes = []
+
+    if rel.replace("\\", "/") in OWN_CHROME:
+        t = ensure_consent(t)
+        return (t.replace("\n", "\r\n") if crlf else t), ["own Ads landing-page header/footer"]
 
     if rel.replace("\\", "/") in FOOTER_ONLY:
         footer = "<!-- PL:FOOTER -->\n" + footer_partial.strip("\n") + "\n<!-- /PL:FOOTER -->"
