@@ -683,7 +683,7 @@
     <div class="pl-persp">
       <div>
         <div class="pl-video-frame">
-          <video id="pl-video" controls playsinline preload="none" poster="/assets/video/oz-poster.webp" aria-label="Client video">
+          <video id="pl-video" controls playsinline preload="none" data-poster="/assets/video/oz-poster.webp" aria-label="Client video">
             <source src="https://videos.prolinksystems.com/oz.mp4" type="video/mp4">
           </video>
         </div>
@@ -791,11 +791,20 @@
 </footer>
 
 <script>
-/* Client perspectives: a list button swaps the video and starts it inside the tap (iOS only allows play() in a gesture). */
+/* Client perspectives: a list button swaps the video and starts it inside the tap (iOS only allows play() in a gesture).
+   The first poster loads only when the video comes near the screen, so it doesn't compete with the headline on phones. */
 (function () {
   var v = document.getElementById('pl-video');
+  if (!v) return;
+  var first = v.getAttribute('data-poster');
+  function showPoster() { if (first && !v.getAttribute('poster')) v.setAttribute('poster', first); }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) { if (entries[i].isIntersecting) { showPoster(); io.disconnect(); return; } }
+    }, { rootMargin: '900px 0px' });
+    io.observe(v);
+  } else { showPoster(); }
   var btns = [].slice.call(document.querySelectorAll('[data-video-list] button'));
-  if (!v || !btns.length) return;
   btns.forEach(function (b) {
     b.addEventListener('click', function () {
       btns.forEach(function (x) { x.classList.toggle('is-active', x === b); });
