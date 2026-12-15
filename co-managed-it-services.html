@@ -604,7 +604,7 @@
   <div class="trust-item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Responsibilities Set Out in Your Agreement</div>
 </div>
 
-<!-- LEAD FORM (standard industry-page form; handled by /contact-form.js + Turnstile) -->
+<!-- LEAD FORM (standard industry-page form; /contact-form.js, posts to /api/contact, works without JavaScript; no robot check: lead-capture policy, CONVENTIONS.md) -->
 <section class="lead-section" id="talk-to-us" aria-labelledby="lead-heading">
   <div class="lead-wrap">
     <div class="lead-copy">
@@ -630,7 +630,7 @@
         </div>
         <div class="form-body" id="formBody">
           <div class="lf-alert" role="alert" aria-live="assertive" hidden></div>
-          <form method="post" id="cmForm" novalidate data-ux="lead">
+          <form action="/api/contact" method="post" id="cmForm" novalidate data-lead-form>
             <div class="form-row">
               <div class="form-group" id="fg-fname">
                 <label for="lead-first-name">First name <span class="req" aria-hidden="true">*</span></label>
@@ -696,7 +696,6 @@
                 <option value="500+">500+</option>
               </select>
             </div>
-            <div class="cf-turnstile" data-sitekey="0x4AAAAAAE_xODgbk9278VBj" data-action="contact" style="margin:0 0 16px"></div>
             <button type="submit" class="submit-btn" id="submitBtn">
               <span class="btn-label">Request a Consultation</span>
               <svg class="btn-arrow" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1041,9 +1040,7 @@
 </footer>
 <!-- /PL:FOOTER -->
 
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script src="/assets/js/lead-form-ux.js?v=20261125" defer></script>
-<script src="/contact-form.js?v=20261208b" defer></script>
+<script src="/contact-form.js?v=20261215v5" defer></script>
 <script>
   document.querySelectorAll('.faq-q').forEach(function(btn) {
     btn.addEventListener('click', function() {

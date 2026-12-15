@@ -244,8 +244,8 @@ bypass the guard; fix the content instead.
 - **Conversion events mirror the Google events and live where the gtag event
   actually fires now**, NOT where `UET_DEPLOYMENT_SPEC.md` (2026-10-12) assumed:
   - Form success `uetq.push('event','submit_lead_form')` → in **`contact-form.js`**
-    (shared handler, 15 pages) beside the gtag form-conversion, and in
-    **`contact.html`**'s inline success branch. The per-page inline
+    (the one handler for all 55 lead forms since 2026-12-15) beside the gtag form-conversion,
+    for a countable lead on prolinksystems.com only. The per-page inline
     `gtag_report_conversion()` snippets are **dead** (the capture-phase
     `contact-form.js` overrides submit and fires the conversion itself), so a UET
     push there would never run — do not add one.
@@ -254,120 +254,123 @@ bypass the guard; fix the content instead.
     pages that carry the delegated tel: listener.
 - Spec §2c (it-help-desk "UET event goes here" placeholder) was moot:
   `it-help-desk.html` has **no form** — it gets base + phone only, like any page.
-- Turnstile blocks automated form submits, so the `submit_lead_form` beacon can't
-  be self-tested from a headless browser — confirm it with a real human submit or
+- Conversions fire only on prolinksystems.com for a countable lead, so a preview or
+  headless test never fires `submit_lead_form` — confirm it with a real human submit or
   the UET Tag Helper. Base-tag `bat.js` load IS verifiable on any page load.
 
-## Lead forms — rules after the Sep–Nov 2026 lead drop (2026-11-09)
+## Lead capture first — PERMANENT BUSINESS POLICY (owner, 2026-12-15)
+
+> "Pro Link Systems accepts the operational inconvenience of additional spam in exchange for maximizing
+> legitimate lead capture. Any future proposal introducing submission challenges, additional mandatory
+> fields, aggressive spam filtering or automated rejection of inquiries requires my explicit approval."
+
+This supersedes every earlier rule that put spam prevention ahead of lead capture (Turnstile on the lead
+forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` caps). In practice:
+- **No submission challenge on a lead form, ever, without the owner's explicit approval:** no Turnstile,
+  reCAPTCHA or hCaptcha (visible or invisible), no honeypot, no minimum fill time, no behavioral check, nothing
+  that depends on cookies, consent, analytics, ad blockers, VPNs, Private Relay, IP reputation or country.
+  **Enforced by `site_guard.py` check 19.** The checkout keeps its Turnstile (payment forms, a separate decision).
+- **The only requirement is a way to reply:** a plausible email address or a phone number with 7+ digits.
+  Everything else is optional; any phone format (extensions, `+44 …`, dots), any email provider (Gmail, iCloud
+  Private Relay, …). A typo'd email with a phone number is accepted.
+- **Suspected spam is labeled, never dropped:** `[SUSPECTED SPAM]` subject prefix + a banner naming the signals;
+  no visitor confirmation; never a conversion. Heavy traffic is **held and delivered** (an hourly `[HELD]` digest),
+  not refused. Only a flood beyond 5,000 submissions a day is answered with "please call or email" (+ one
+  `[ALERT]` email). During a spam wave, raise or lower the caps (env vars below) or ask the owner — never add a
+  "temporary" challenge.
+- **Never an artificial success:** the thank-you appears only after `/api/contact` confirms it stored (or
+  delivered) the message.
+- Never reinstate EmailJS or Web3Forms; never client-side email keys.
+
+## Lead forms — how they work (v5, 2026-12-15; rules since the Sep–Nov 2026 lead drop)
 
 Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noticing
-(diagnosis: `C:\Googleads\LEAD_DROP_FINDINGS_2026-11-09.md`). The forms are now
-fail-safe and measured; keep them that way:
-- **Only name + email are required** — in `functions/api/contact.js` (`REQUIRED`),
-  `contact-form.js` and `contact.html`'s inline `validate()`. Never re-add required
-  fields; every one costs leads (the contact page had six). The **labels must match**:
-  only name/first-name/email carry `<span class="req">*</span>`; no other field gets an
-  asterisk or a `required` attribute (15 of 16 forms still showed phone/company/last-name
-  asterisks until the 2026-11-09 sweep). **Enforced by `site_guard.py` check 19.**
-- **Cache-buster:** pages load `/contact-form.js?v=YYYYMMDD`. Browsers keep the script
-  for 24 h + 7 d stale (`_headers`), so **bump `?v=` on every page that loads it
-  (59 as of 2026-12-08) whenever `contact-form.js` changes** — an unversioned
-  reference fails check 19.
-- **First touch on ad pages without a form (2026-12-07, decision A).** `/it-help-desk`,
-  `/cloud-services`, `/cybersecurity-services` and `/ai-automation-services` (ad and
-  sitelink destinations) load `contact-form.js` only so the first touch is recorded;
-  a visitor who goes on to `/contact` keeps the ad attribution. Keep the tag if those
-  pages are rebuilt, and add it to any new ad or sitelink destination that has no form.
-- **Ad click ids follow advertising consent (2026-12-07; privacy policy section 7).**
-  `contact-form.js`, `contact.html` and `/api/contact` keep `gclid`/`gbraid`/`wbraid`/
-  `msclkid` (and `_gl`) only while advertising measurement is allowed (`plsConsent.ads()`:
-  off for Global Privacy Control, a saved opt-out and the EEA until accepted). Otherwise
-  they are not stored, not sent and stripped from the landing page, referrer and other URL
-  fields, so they can't reach the lead email, `ads/lead_ledger.csv` or an offline
-  conversion upload. The server also honors `Sec-GPC: 1` and `ad_measurement=off`.
-  Campaign tags (`utm_*`) are always kept. Tests: `tests/contact.test.mjs`.
-- **Fail-open: a lead is never lost to a failed robot check (2026-12-08, Brian; replaces the
-  2026-11-27 "nothing is emailed unless Turnstile fully passes" rule).** A **full pass**
-  (siteverify `success`, the token solved **on this host** — prolinksystems.com and www count as
-  one; the site key also works on `plsmain.pages.dev` and every preview / old-deployment
-  subdomain — and action **`contact`**) gets the normal notification + visitor confirmation.
-  Every lead-form widget carries **`data-action="contact"`** (the checkout's is `checkout`;
-  **enforced by check 19**, emitted by `gen_location_pages.py`). **Every other outcome that isn't
-  a clear bot signal reaches info@ as `[UNVERIFIED] New Contact Form Submission …`** with every
-  field, an "Other fields" block for anything the rows don't show, the attribution block and a
-  red banner giving the reason: no token, a malformed / forged / expired / already-used token,
-  an unlabeled token (a page opened before a release), another host or action,
-  `invalid-input-secret` / `missing-input-secret` (e.g. a rotated key) or a missing
-  `TURNSTILE_SECRET_KEY`, `internal-error`, Cloudflare unreachable or a non-JSON reply.
-  **Never a visitor confirmation for it** (a failed check must not make info@ mail a third
-  party). The reply is **202 `{success:false, received:true, unverified:true}`**: both form
-  scripts show the thank-you panel and fire **no Google Ads / UET conversion and no
-  generate_lead** (GA4 `form_unverified` only); `success:true` stays the only reply that
-  converts, so even a script cached from before the change can't count one. **Hard drops**
-  (nothing sent): honeypot, rate limits, neither a name nor an email. A missing name or a bad
-  email gets a fix-it prompt before the token is spent. **Caps on `[UNVERIFIED]` mail:** 3 per
-  10 min and 10 per day per IP (data center), **50 per UTC day for everyone** (D1;
-  `CONTACT_UNVERIFIED_DAILY_MAX`), then 503 "call"; the same message again within an hour keeps
-  its reference. **Only the live site (`prolinksystems.com` / `www`) delivers `[UNVERIFIED]`
-  mail;** a preview or an old deployment's `*.pages.dev` address answers a failed check with 400
-  and sends nothing (previews have no D1, so the daily cap couldn't hold there). (History: an `[UNVERIFIED]` fallback ran 11-09 to 11-27 and was removed in the
-  Phase G security release; a 2026-12-08 search of info@ found no `[UNVERIFIED]` mail from that
-  period.) siteverify never sends
-  `remoteip` (an IP that differs between widget and POST must not cost a lead).
-- **D1 holds the global limits: `CONTACT_DB`** (Pages > Settings > Bindings > D1 database; tables
-  created on first use). A missing binding is handled as a D1 outage (below) and fails the health
-  check; only missing mail settings (`MS_*`, `SEND_FROM`) answer "Server not configured." Each verified
-  submission is written in **one atomic batch**: its token (one token = at most one lead,
-  worldwide; a repeat gets the same reference and sends nothing), its IP count (**5 per 10 min,
-  20 per day**, IPv6 per /64) and its address's confirmation count (**max 2 per day**). D1 runs
-  every statement on one primary, so the limits are exact across data centers and under
-  concurrency (proven in workerd: 5 of 16 concurrent over two data centers). **Only verified
-  submissions and the daily `[UNVERIFIED]` count write to D1** (the count only after the per-IP
-  caps, so junk can't burn the quota); every POST is first throttled per IP in
-  the data center (**10 per 10 min**, memory + Cache API). Cache-only counting is per data
-  center (one IP over two data centers got 10 of 10 through in workerd), and so is Cloudflare's
-  WAF rate limiting. **D1 outage** (binding present, queries failing or slower than 5 s):
-  `CONTACT_DB_OUTAGE_MODE` = `degrade` (default: the verified lead still reaches info@, per-IP
-  counting falls back to the data center, **no confirmation to the typed address**, the
-  notification says so; `[UNVERIFIED]` mail goes on with the per-IP caps) or `refuse` (a
-  verified lead gets 503 — an operator kill switch that overrides fail-open; not set in
-  Production). `GET /api/contact?health=1` →
-  `{ok, version, store}`, sends nothing (release checks). Visitor confirmations are also skipped
-  when the name / company / phone / service field holds a link or an address (the reply then
-  carries `confirmation: false`); echoed fields are clipped.
-  **Tests: `node --test tests/contact.test.mjs tests/contact-form-client.test.mjs`** (D1 = real
-  SQLite via `node:sqlite`, Node 22.5+; Turnstile, Graph and the Cache API mocked; the client file
-  runs both form scripts in a vm sandbox and proves which replies fire conversions).
-- **Old deployments keep their old code and credentials.** Every Cloudflare Pages deployment
-  stays reachable at `<hash>.plsmain.pages.dev` with the Functions and environment variables it
-  was built with, so a new protection only covers new deployments. Pages has **no automatic
-  retention**: on 2026-11-27 Cloudflare listed all 911 deployments since the project was created
-  (2026-05-15). Pre-2026-09-22 deployments still serve the retired EmailJS / Web3Forms forms
-  (inert since Brian removed both providers on 2026-11-26). The containment for old `/api/contact`
-  versions is **rotating the Turnstile secret** (every version refuses `invalid-input-secret`,
-  proven against the byte-identical files; versions from 2026-12-08 on deliver `[UNVERIFIED]`
-  mail only when addressed as the live site, which always routes to the current deployment, so an
-  old deployment's `*.pages.dev` address sends nothing either), then optionally deleting old deployments with the
-  war-room tool `seo/reports/program/phase-g/delete-old-pages-deployments.py` (dry run first).
-  After a rotation, update `TURNSTILE_SECRET_KEY` for **Production** and redeploy within the
-  2-hour overlap; never roll back to a deployment built before the rotation.
-- Every notification carries **"How they found us"** (channel, landing page, first
-  referrer, UTMs, gclid/msclkid, approx. location, device) from the session's first
-  touch (`sessionStorage.pls_first_touch`, written by both form scripts).
-- GA4 events: `form_submit_attempt`, `form_error` (`reason`: validation /
-  turnstile_missing / server_4xx|5xx / network), `generate_lead` (key event),
-  `form_unverified` (2026-12-08: an `[UNVERIFIED]` delivery; not a key event, never a conversion).
-  The SEO-intel collector stores `ga4.form_funnel_7d`; the engine raises
-  `LEADS-form-failing` when attempts ≥ 3 with 0 leads, or errors ≥ 3, in 7 days.
-- Function logs one JSON line per submission (`evt: "contact"`, outcome, reason/codes,
-  store, page, ref, channel; never the IP or the email) → Cloudflare Pages → Functions →
-  real-time logs.
-- Both form scripts **wait up to 8 s for the Turnstile token**, then (2026-12-08) ask once while
-  the widget is on the page; the next Send goes without a token (→ `[UNVERIFIED]`). A page whose
-  Turnstile script never loaded sends right away.
-- Any form/handler/Function change: test in a scratch copy, run `site_guard.py` and
-  `node --test tests/contact.test.mjs`, then a **human** submit on mobile (cellular) +
-  desktop, and confirm the info@ notification shows the attribution block.
+(diagnosis: `C:\Googleads\LEAD_DROP_FINDINGS_2026-11-09.md`). Keep the forms simple, durable and measured:
+- **Markup (55 forms):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
+  so it still works when JavaScript or the script doesn't load: `/api/contact` answers a classic POST with a
+  thank-you page (303 → `/api/contact?received=PLS-…`) or, when there is no way to reply, a page that names the
+  problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels: only name / first name /
+  email may carry `<span class="req">*</span>`; no other field gets an asterisk, `required`, `pattern` or
+  `minlength` (check 19).
+- **One script: `/contact-form.js?v=…` handles all 55 forms** (contact.html's inline handler and
+  `assets/js/lead-form-ux.js` were retired 2026-12-15). One press sends at once (button disabled while sending);
+  a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors
+  are retried automatically (1.5 s, 4 s, 9 s; 20 s per request); offline, the message waits for the connection;
+  a reply that isn't our JSON (a proxy or Cloudflare page) falls back to a classic POST; messages are inline
+  (never browser alerts) and **the fields are never cleared on an error**. When no confirmation email is sent,
+  `data-noconfirm` text replaces the "check your inbox" lines.
+- **Cache-buster:** pages load `/contact-form.js?v=…`. Browsers keep the script for 24 h + 7 d stale
+  (`_headers`), so **bump `?v=` on every page that loads it (60 as of 2026-12-15: the 55 forms + 5 form-less
+  pages) whenever `contact-form.js` changes**; `tests/contact-form-client.test.mjs` fails unless every lead page
+  loads the script's own `VERSION`, and an unversioned reference fails check 19.
+- **Conversions:** the Google Ads conversion (`transaction_id` = the reference, one per inquiry), UET
+  `submit_lead_form` and GA4 `generate_lead` fire only for a **countable lead** (reply `success:true`: not suspected
+  spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
+  conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
+  Everything else that was received fires GA4 `form_received_not_counted` only.
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-15-v5). Durable first:** every submission is written
+  to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
+  Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
+  30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
+  posts, page beacons, the health check), at most every 20 s per data center. **Without D1** (binding missing,
+  errors, or slower than 5 s) the notification is sent directly (two tries, no visitor confirmation); only when
+  that fails too does the visitor get 503 + "call 1-800-890-6133 or email info@" with every field still on the page.
+- **Labels (subject prefixes; the rest of the subject is unchanged, the weekly lead ledger parses it):**
+  `New Contact Form Submission — Pro Link Systems Website [PLS-XXXXXX]` = a lead; `[SUSPECTED SPAM] ` (score ≥ 3:
+  an old page's honeypot field filled, links in the name/phone, a link-heavy message, SEO/crypto pitch phrases,
+  random-string fields, 3+ from one network in an hour); `[TEST] ` (an @prolinksystems.com sender, `pls_test=1` on
+  the page URL, or "SYNTHETIC TEST" in the message); `[STAGING] ` (any host other than prolinksystems.com / www,
+  e.g. a `*.plsmain.pages.dev` preview); `[HELD] …` (the hourly digest); `[ALERT] …` (the 5,000-a-day cap).
+- **Duplicates:** the same `submission_id` → the same reference and one email; the same content within 10 min
+  (two tabs, a no-JavaScript resend) → the same reference; later → a new inquiry whose notification names the
+  earlier reference.
+- **Visitor confirmation** only for a lead on production with a usable email: never for a reserved/test domain,
+  a link in the name/company/phone, a third one to the same address that day, or a delivery more than 2 h late;
+  a staging host confirms only @prolinksystems.com addresses.
+- **Abuse safeguards (nothing is dropped):** more than 10 an hour from one network (IPv6 per /64) or more than
+  200 notification emails a day (protects info@'s sending limits) → **held** and delivered in one `[HELD]` digest
+  an hour (up to 100 each); more than 5,000 stored a day → 503 + one `[ALERT]`. Env overrides
+  `CONTACT_IP_HOUR_MAX`, `CONTACT_MAIL_DAY_MAX`, `CONTACT_STORE_DAY_MAX`. Body ≤ 100 KB (413), ≤ 60 fields,
+  2,000 characters a field and 20,000 for the message (longer is shortened and marked, never refused), only
+  plain top-level values (`__proto__` tricks ignored), everything HTML-escaped in the emails.
+- **Privacy:** the IP is stored only as a salted hash (flood counting); a delivered submission's contents are
+  purged after 7 days (reference, status and page stay 400 days). Logs (`evt: "contact"`, Cloudflare Pages →
+  Functions → real-time logs) never carry the email, the IP or the message.
+- **Monitoring:** `GET /api/contact?health=1` → `{ok, version, mail, store, queue}`; 503 + `reason` when mail
+  or D1 is missing, a notification has waited more than 30 min (`delivery-delayed`) or failed
+  (`delivery-failed`). `.github/workflows/contact-health.yml` checks it every 30 minutes and GitHub emails the
+  owner when it fails. `POST /api/contact?beacon=1` (from the page, no cookies, no personal data) counts
+  `form_start`, `validation_error`, `network_error`, `server_error`, `fallback_native`, `offline_wait` and
+  `retry_success` per page per day in D1 (`contact_metric`, next to the server's own accepted / duplicate /
+  delivered / delivery-failed / held counters). `GET /api/contact?metrics=1` with `Authorization: Bearer
+  <CONTACT_ADMIN_TOKEN>` returns those counters and the last 500 inquiries without personal data (404 without
+  the token; the secret is optional). GA4 events: `form_submit_attempt`, `form_error` (`reason`: validation /
+  network / server_NNN / fallback_native), `generate_lead` (key event), `form_received_not_counted`. The SEO-intel
+  collector stores `ga4.form_funnel_7d`; the engine raises `LEADS-form-failing` when attempts ≥ 3 with 0 leads,
+  or errors ≥ 3, in 7 days.
+- **Tests: `node --test tests/contact.test.mjs tests/contact-form-client.test.mjs`** (D1 = real SQLite via
+  `node:sqlite`, Node 22.5+; Graph mocked, any other outbound call fails the test; the client file runs
+  `contact-form.js` in a vm sandbox with a small fake DOM). Then `site_guard.py`, a staging end-to-end test on the
+  branch preview (needs the Preview mail variables + a separate D1 `contact-staging` bound as `CONTACT_DB`) and a
+  **human** submit on a phone (cellular) and a desktop; confirm the info@ notification shows the attribution block.
+- **Old deployments keep their old code and credentials.** Every Cloudflare Pages deployment stays reachable at
+  `<hash>.plsmain.pages.dev` with the Functions and environment variables it was built with. Deployments from
+  before 2026-12-15 still verify Turnstile (`TURNSTILE_SECRET_KEY` stays: the checkout uses it); the containment
+  for those is rotating that secret, then optionally deleting old deployments with the war-room tool
+  `seo/reports/program/phase-g/delete-old-pages-deployments.py` (dry run first). Never roll back to a deployment
+  built before a rotation. A v5 deployment's `*.pages.dev` address labels everything `[STAGING]` (separate caps).
+- **First touch on ad pages without a form (2026-12-07, decision A).** `/it-help-desk`, `/cloud-services`,
+  `/cybersecurity-services`, `/ai-automation-services` and the home page load `contact-form.js` only so the first
+  touch is recorded; a visitor who goes on to `/contact` keeps the ad attribution. Keep the tag if those pages are
+  rebuilt, and add it to any new ad or sitelink destination that has no form.
+- **Ad click ids follow advertising consent (2026-12-07; privacy policy section 7).** `contact-form.js` and
+  `/api/contact` keep `gclid`/`gbraid`/`wbraid`/`msclkid` (and `_gl`) only while advertising measurement is allowed
+  (`plsConsent.ads()`: off for Global Privacy Control, a saved opt-out and the EEA until accepted). Otherwise they
+  are not stored, not sent and stripped from the landing page, referrer and other URL fields. The server also
+  honors `Sec-GPC: 1` and `ad_measurement=off`. Campaign tags (`utm_*`) are always kept. The form itself never
+  depends on consent: it sends either way.
+- Every notification carries **"How they found us"** (channel, landing page, first referrer, UTMs,
+  gclid/msclkid, approx. location, device) from the session's first touch (`sessionStorage.pls_first_touch`).
 - Ads landing page (`/managed-it-services`) + home: Hotjar + Clarity load on the
   first scroll/tap/key or after 6 s (main-thread time = Ads landing-page experience).
   Keep `/managed-it-services` LA-focused — it is the Google + Microsoft Ads landing
@@ -375,11 +378,10 @@ fail-safe and measured; keep them that way:
 - **City pages carry the shared form (2026-11-11).** All 39 location pages
   (`managed-it-services-*.html` + `it-support-burbank.html`) have the standard lead form in
   a `#talk-to-us` section above the FAQ (styles in `/lead-form.css?v=…`, handler
-  `/contact-form.js?v=…` + Turnstile), and their hero / CTA-band "free assessment" buttons
+  `/contact-form.js?v=…`), and their hero / CTA-band "free assessment" buttons
   scroll to it instead of sending people to /contact. `gen_location_pages.py` emits the same
-  section and anchors. **Check 19 now fails any page with a Turnstile form that does not load
-  `/contact-form.js?v=` and the Turnstile script** (contact.html excepted: it has its own
-  inline handler): without them the form POSTs to the page itself and the lead is lost.
+  section and anchors. **Check 19 fails any lead form without `action="/api/contact"` or on a page that
+  does not load `/contact-form.js?v=`.**
 - **City pages are paid landing pages too (2026-11-14).** Google Ads city keywords
   ("it support pasadena") now land on the matching city page instead of
   `/managed-it-services`. Keep each city page's `#talk-to-us` form, `contact-form.js` and

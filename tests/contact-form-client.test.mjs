@@ -1,248 +1,528 @@
-// Node tests for the page side of the 2026-12-08 fail-open change: the shared /contact-form.js (55 form pages)
-// and contact.html's inline handler, each run in a vm sandbox with a tiny fake DOM.
-// Run from the repo root: node --test tests/contact-form-client.test.mjs
-// Proves:
-//   - a verified reply (200 {success:true}) still fires the Google Ads conversion, UET submit_lead_form and GA4
-//     generate_lead, exactly as before;
-//   - an [UNVERIFIED] reply (202 {success:false, received:true, unverified:true}) shows the thank-you panel and
-//     fires NONE of them (GA4 "form_unverified" only); contact.html then doesn't promise a confirmation email;
-//   - an error reply fires nothing and shows the message;
-//   - with no Turnstile token the visitor is asked once and the next Send goes without a token; a page whose
-//     Turnstile script never loaded sends right away.
+// Node tests for the page side of lead forms v5 (2026-12-15): /contact-form.js, the one handler for all 55 lead forms
+// (contact.html included), run in a vm sandbox with a small fake DOM. Run from the repo root:
+//   node --test tests/contact-form-client.test.mjs
+// Proves the lead-capture policy (CONVENTIONS.md "Lead capture first") on the page side:
+//   - one press sends at once: no robot check, no token wait, no timer; a second press while sending does nothing;
+//   - the only rule is a way to reply (email or a 7+ digit phone); messages are inline, never browser alerts;
+//   - network trouble: automatic retries with the SAME submission_id; offline: waits for the connection; the fields
+//     are never cleared on an error; a non-JSON reply (proxy / Cloudflare page) falls back to a classic form POST;
+//   - success is shown only after /api/contact confirms it stored the message (received:true);
+//   - conversions only for a countable lead on prolinksystems.com, with the reference as transaction_id, with NO
+//     personal data (no enhanced-conversions user_data) and after the form was emptied;
+//   - an old cached page (Turnstile widget, honeypot) still works and those fields are not sent;
+//   - monitoring beacons carry no personal data;
+//   - every lead page loads the current script version and posts to /api/contact without JavaScript.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 
 const ROOT = new URL("../", import.meta.url);
-const SHARED = readFileSync(new URL("contact-form.js", ROOT), "utf8");
-const CONTACT_HTML = readFileSync(new URL("contact.html", ROOT), "utf8");
-const INLINE = [...CONTACT_HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])
-  .find((s) => s.includes("getElementById('contact-form')"));
+const SCRIPT = readFileSync(new URL("contact-form.js", ROOT), "utf8");
+const VERSION = SCRIPT.match(/var VERSION = "([^"]+)"/)[1];
 
-const VERIFIED = { status: 200, json: { success: true, refNumber: "PLS-AAAAAA" } };
-const UNVERIFIED = { status: 202, json: { success: false, received: true, unverified: true, confirmation: false,
-  refNumber: "PLS-BBBBBB", message: "Thank you — your message reached our team (Ref PLS-BBBBBB)." } };
-const REFUSED = { status: 429, json: { success: false, message: "Too many attempts from your network." } };
-
-function el(extra = {}) {
-  const classes = new Set();
-  return Object.assign({
-    value: "", textContent: "", innerHTML: "", disabled: false, attrs: {},
-    classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) },
-    setAttribute(k, v) { this.attrs[k] = String(v); },
-    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
-    scrollIntoView() {}, addEventListener() {},
-  }, extra);
+// ------------------------------------------------------------------ a small fake DOM
+function parseCompound(s) {
+  const p = { tag: null, ids: [], classes: [], attrs: [], nots: [] };
+  let rest = s.trim(), m;
+  if ((m = rest.match(/^[a-zA-Z][a-zA-Z0-9]*/))) { p.tag = m[0].toUpperCase(); rest = rest.slice(m[0].length); }
+  while (rest) {
+    if ((m = rest.match(/^#([\w-]+)/))) p.ids.push(m[1]);
+    else if ((m = rest.match(/^\.([\w-]+)/))) p.classes.push(m[1]);
+    else if ((m = rest.match(/^\[([\w-]+)(?:="([^"]*)")?\]/))) p.attrs.push([m[1], m[2]]);
+    else if ((m = rest.match(/^:not\(\[([\w-]+)\]\)/))) p.nots.push(m[1]);
+    else throw new Error("fake DOM: selector not supported: " + s);
+    rest = rest.slice(m[0].length);
+  }
+  return p;
+}
+function matches(el, p) {
+  if (p.tag && el.tagName !== p.tag) return false;
+  if (p.ids.some((id) => el.attrs.id !== id)) return false;
+  const cls = String(el.attrs.class || "").split(/\s+/);
+  if (p.classes.some((c) => !cls.includes(c))) return false;
+  if (p.attrs.some(([k, v]) => !(k in el.attrs) || (v !== undefined && el.attrs[k] !== v))) return false;
+  if (p.nots.some((k) => k in el.attrs)) return false;
+  return true;
 }
 
-// The globals both scripts use. window === the sandbox, so window.x and a bare x are the same thing.
-function sandboxFor({ reply, turnstileLoaded, document, adsAllowed = true }) {
-  const out = { gtag: [], alerts: [], posts: [] };
+class El {
+  constructor(doc, tag, attrs = {}, kids = []) {
+    this.ownerDocument = doc;
+    this.tagName = tag.toUpperCase();
+    this.attrs = {};
+    for (const [k, v] of Object.entries(attrs)) if (k !== "text" && k !== "value") this.attrs[k] = String(v);
+    this.children = [];
+    this.parentNode = null;
+    this.style = {};
+    this.hidden = "hidden" in this.attrs;
+    this.disabled = false;
+    this._text = attrs.text || "";
+    this._html = null;
+    this.value = attrs.value ?? "";
+    this.defaultValue = this.value;
+    const self = this;
+    this.classList = {
+      add(c) { const s = new Set(String(self.attrs.class || "").split(/\s+/).filter(Boolean)); s.add(c); self.attrs.class = [...s].join(" "); },
+      remove(c) { self.attrs.class = String(self.attrs.class || "").split(/\s+/).filter((x) => x && x !== c).join(" "); },
+      contains(c) { return String(self.attrs.class || "").split(/\s+/).includes(c); },
+    };
+    kids.forEach((k) => this.appendChild(k));
+  }
+  get id() { return this.attrs.id || ""; }
+  set id(v) { this.attrs.id = String(v); }
+  get className() { return this.attrs.class || ""; }
+  set className(v) { this.attrs.class = String(v); }
+  get type() { return this.attrs.type || (this.tagName === "BUTTON" ? "submit" : "text"); }
+  set type(v) { this.attrs.type = String(v); }
+  get name() { return this.attrs.name || ""; }
+  set name(v) { this.attrs.name = String(v); }
+  get form() { for (let n = this.parentNode; n; n = n.parentNode) if (n.tagName === "FORM") return n; return null; }
+  get textContent() { return this._text + this.children.map((c) => c.textContent).join(""); }
+  set textContent(v) { this._text = String(v); this.children = []; }
+  get innerHTML() { return this._html ?? this.textContent; }
+  set innerHTML(v) { this._html = String(v); this._text = ""; this.children = []; }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === "style") this.style = {}; }
+  removeAttribute(k) { delete this.attrs[k]; if (k === "style") this.style = {}; }
+  hasAttribute(k) { return k in this.attrs; }
+  appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
+  insertBefore(c, ref) { c.parentNode = this; const i = this.children.indexOf(ref); this.children.splice(i < 0 ? this.children.length : i, 0, c); return c; }
+  *walk() { for (const c of this.children) { yield c; yield* c.walk(); } }
+  querySelectorAll(sel) { const ps = sel.split(",").map(parseCompound); return [...this.walk()].filter((e) => ps.some((p) => matches(e, p))); }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  focus() { this.ownerDocument.activeElement = this; }
+  scrollIntoView() {}
+  reset() { for (const e of this.walk()) if ("defaultValue" in e) e.value = e.defaultValue; }
+  submit() { this.ownerDocument.nativeSubmits.push(this); }
+}
+
+class Doc {
+  constructor() { this.listeners = {}; this.activeElement = null; this.nativeSubmits = []; this.referrer = "https://www.google.com/"; }
+  createElement(tag) { return new El(this, tag); }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  fire(type, target) {
+    const ev = { type, target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopImmediatePropagation() {} };
+    for (const fn of this.listeners[type] || []) fn(ev);
+    return ev;
+  }
+}
+
+// A city-page lead form (+ options for the other variants and for an old cached page).
+function buildPage(doc, o = {}) {
+  const E = (tag, attrs, kids) => new El(doc, tag, attrs, kids);
+  const group = (name, label, tag = "input", extra = {}) => E("div", { class: "form-group", id: "fg-" + name }, [
+    E("label", { for: "lead-" + name, text: label }),
+    E(tag, { id: "lead-" + name, name, ...extra }),
+    ...(name === "email" && !o.noEmailSpan ? [E("span", { class: "form-error", text: "Valid email required" })] : []),
+  ]);
+  const fields = [
+    ...(o.sourcePage ? [E("input", { type: "hidden", name: "source_page", value: o.sourcePage })] : []),
+    ...(o.botcheck ? [E("input", { type: "checkbox", name: "botcheck", style: "display:none" })] : []),
+    group("first_name", "First Name *"), group("last_name", "Last Name *"),
+    ...(o.noEmail ? [] : [group("email", "Work Email *", "input", { type: "email" })]),
+    group("firm_name", "Company"),
+    ...(o.noPhone ? [] : [group("phone", "Phone", "input", { type: "tel" })]),
+    group("firm_size", "Employees", "select"), group("challenge", "Main challenge", "textarea"),
+    ...(o.turnstile ? [E("div", { class: "cf-turnstile", "data-sitekey": "x", "data-action": "contact" },
+      [E("input", { type: "hidden", name: "cf-turnstile-response", value: "" })])] : []),
+    E("button", { type: "submit", class: "submit-btn", id: "submitBtn", text: "Send" }),
+  ];
+  const formAttrs = o.oldPage ? { method: "post", id: "cityForm", novalidate: "" }
+    : { action: "/api/contact", method: "post", id: "cityForm", novalidate: "", "data-lead-form": "" };
+  const form = E("form", formAttrs, fields);
+  const body = E("div", { class: "form-body", id: "formBody" }, [...(o.lfAlert ? [E("div", { class: "lf-alert", role: "alert", hidden: "" })] : []), form]);
+  const ok = E("div", { class: "form-success", id: "formSuccess" }, [
+    E("h3", { text: "Thank you." }),
+    E("p", { class: "success-greeting" }, [E("strong", { id: "successName", text: "for reaching out" }),
+      E("span", { "data-noconfirm": " and will reply to you personally", text: " and sent a confirmation to your email" })]),
+    E("div", { class: "success-ref" }, [E("strong", { id: "successRef", text: "PLS-——" })]),
+  ]);
+  const card = E("div", { class: "form-card" }, [body, ok]);
+  const root = E("main", {}, [card]);
+  return { form, body, ok, card, root };
+}
+
+const JSONH = { get: (k) => (/content-type/i.test(k) ? "application/json; charset=utf-8" : null) };
+const HTMLH = { get: (k) => (/content-type/i.test(k) ? "text/html; charset=utf-8" : null) };
+const received = (ref = "PLS-AB12CD", extra = {}) => ({ status: 200, json: { success: true, received: true, countable: true,
+  refNumber: ref, confirmation: true, message: "Thank you — your message has been received (Ref " + ref + ")." , ...extra } });
+
+// Loads contact-form.js into a fresh sandbox. replies: what each fetch() returns, in order:
+// { status, json } | { status, html } | "network" (rejects) | "hang" (never answers until aborted).
+function load(o = {}) {
+  const doc = new Doc();
+  const page = buildPage(doc, o.page || {});
+  const out = { gtag: [], fetches: [], beacons: [], uet: null, timers: [], conversionSnapshot: null };
+  const replies = [...(o.replies || [])];
+  let timerId = 0;
+  const windowListeners = {};
   const sb = {
-    document,
-    location: { pathname: "/managed-it-services", search: "?gclid=TEST", origin: "https://prolinksystems.com" },
-    sessionStorage: { m: {}, getItem(k) { return this.m[k] || null; }, setItem(k, v) { this.m[k] = String(v); } },
-    FormData: class { constructor(f) { this.e = Object.entries(f.fields); } [Symbol.iterator]() { return this.e[Symbol.iterator](); } },
-    URLSearchParams,
-    gtag: (...a) => out.gtag.push(a),
-    plsConsent: { ads: () => adsAllowed },          // consent.js (decision A: click ids follow ads consent)
-    navigator: {},
-    addEventListener() {},                          // window "pls:consent" (consent changed: re-read the first touch)
-    alert: (m) => out.alerts.push(String(m)),
-    setTimeout: (fn) => setImmediate(fn),            // the 8-second token wait runs instantly
-    fetch: async (url, init) => {
-      out.posts.push({ url, body: JSON.parse(init.body) });
-      return { ok: reply.status >= 200 && reply.status < 300, status: reply.status, json: async () => reply.json };
+    document: doc,
+    location: { pathname: o.path || "/managed-it-services-glendale", search: o.search ?? "?utm_source=google&gclid=TESTCLICK",
+      origin: "https://" + (o.host || "prolinksystems.com"), hostname: o.host || "prolinksystems.com" },
+    sessionStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = String(v); } },
+    navigator: { onLine: o.onLine ?? true, globalPrivacyControl: false,
+      sendBeacon: (url, body) => { out.beacons.push({ url, body: JSON.parse(body) }); return true; } },
+    plsConsent: { ads: () => o.adsAllowed ?? true, analytics: () => true },
+    gtag: (...a) => {
+      out.gtag.push(a);
+      if (a[0] === "event" && a[1] === "conversion") out.conversionSnapshot = page.form.querySelectorAll("input, textarea").map((e) => e.value).join("");
     },
+    URLSearchParams, AbortController, crypto: globalThis.crypto,
+    FormData: class {
+      constructor(form) {
+        this.list = form.querySelectorAll("input, select, textarea")
+          .filter((e) => e.name && !["submit", "button"].includes(e.type) && (e.type !== "checkbox" || e.checked))
+          .map((e) => [e.name, String(e.value)]);
+      }
+      entries() { return this.list[Symbol.iterator](); }
+    },
+    HTMLFormElement: Object.assign(function () {}, { prototype: { submit() { this.submit(); } } }),
+    alert: () => { throw new Error("no browser alerts allowed"); },
+    setTimeout: (fn, ms) => { out.timers.push({ id: ++timerId, fn, ms }); return timerId; },
+    clearTimeout: (id) => { out.timers = out.timers.filter((t) => t.id !== id); },
+    addEventListener: (t, fn) => { (windowListeners[t] ||= []).push(fn); },
+    removeEventListener: (t, fn) => { windowListeners[t] = (windowListeners[t] || []).filter((f) => f !== fn); },
   };
-  if (turnstileLoaded) sb.turnstile = { reset() {} };
+  if (!o.noFetch) {
+    sb.fetch = (url, init) => {
+      out.fetches.push({ url, init, body: init && init.body ? JSON.parse(init.body) : null });
+      if (url.includes("?beacon")) return Promise.resolve({ status: 204 });
+      const r = replies.length ? replies.shift() : received();
+      if (r === "network") return Promise.reject(new TypeError("Failed to fetch"));
+      if (r === "hang") return new Promise((_, rej) => init.signal.addEventListener("abort", () => rej(new Error("AbortError"))));
+      return Promise.resolve({ status: r.status, headers: r.html ? HTMLH : JSONH, json: async () => r.json });
+    };
+  }
   sb.window = sb;
-  out.sb = sb;
-  out.events = () => out.gtag.filter((a) => a[0] === "event").map((a) => a[1]);
-  out.uet = () => plain((sb.uetq || []).filter((x) => typeof x === "string"));
-  return out;
-}
-
-// Objects made inside the sandbox have its prototypes; compare plain copies.
-const plain = (x) => JSON.parse(JSON.stringify(x));
-const settle = async () => { for (let i = 0; i < 100; i++) await new Promise((r) => setImmediate(r)); };
-
-// ---------------------------------------------------------------- /contact-form.js (55 pages)
-function sharedPage({ token = "tok-1", turnstileLoaded = true, reply = VERIFIED, adsAllowed = true } = {}) {
-  const tokenInput = el({ value: token });
-  const btn = el(), panel = el(), body = el();
-  const form = el({
-    tagName: "FORM",
-    fields: { first_name: "Dana", last_name: "Rivera", email: "dana@example.com", phone: "818-555-0100", "cf-turnstile-response": token },
-    querySelector(sel) {
-      if (sel === ".cf-turnstile") return {};
-      if (sel === '[name="cf-turnstile-response"]') return tokenInput;
-      if (sel.includes('type="submit"')) return btn;
-      return null;
-    },
-  });
-  let onSubmit;
-  const document = {
-    referrer: "",
-    addEventListener(type, fn) { if (type === "submit") onSubmit = fn; },
-    querySelector(sel) { return sel === ".form-success" ? panel : sel === ".form-body" ? body : null; },
+  vm.createContext(sb);
+  vm.runInContext(SCRIPT, sb);
+  const posts = () => out.fetches.filter((f) => f.url === "/api/contact");
+  const fill = (vals) => { for (const [k, v] of Object.entries(vals)) page.form.querySelector(`[name="${k}"]`).value = v; };
+  const submit = () => doc.fire("submit", page.form);
+  const runTimer = (ms) => {
+    const t = out.timers.find((x) => x.ms === ms);
+    assert.ok(t, "expected a " + ms + " ms timer; have " + out.timers.map((x) => x.ms).join(","));
+    out.timers = out.timers.filter((x) => x !== t);
+    t.fn();
   };
-  const out = sandboxFor({ reply, turnstileLoaded, document, adsAllowed });
-  vm.runInNewContext(SHARED, out.sb);
-  out.submit = async () => { onSubmit({ target: form, preventDefault() {}, stopImmediatePropagation() {} }); await settle(); };
-  out.panelShown = () => panel.classList.contains("show");
-  return out;
+  const fireWindow = (t) => (windowListeners[t] || []).forEach((fn) => fn({ type: t }));
+  return { sb, doc, page, out, posts, fill, submit, runTimer, fireWindow };
 }
+const settle = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); };
+const VALID = { first_name: "Dana", last_name: "Rivera", email: "dana@riveradental.com", phone: "818-555-0100", firm_name: "Rivera Dental", challenge: "Our email keeps going down." };
+const gtagEvents = (out, name) => out.gtag.filter((a) => a[0] === "event" && a[1] === name);
 
-test("contact-form.js: a verified reply fires the Ads conversion, UET submit_lead_form and generate_lead (unchanged)", async () => {
-  const p = sharedPage();
-  await p.submit();
-  assert.equal(p.posts.length, 1);
-  assert.equal(p.posts[0].url, "/api/contact");
-  assert.equal(p.posts[0].body["cf-turnstile-response"], "tok-1");
-  const conv = p.gtag.find((a) => a[0] === "event" && a[1] === "conversion");
-  assert.deepEqual(plain(conv[2]), { send_to: "AW-1068497497/yYS5CNKQkbccENn0v_0D", value: 50.0, currency: "USD" });
-  assert.ok(p.events().includes("generate_lead"));
-  assert.deepEqual(p.uet(), ["event", "submit_lead_form"]);
-  assert.ok(p.panelShown());
-  assert.equal(p.alerts.length, 0);
+// ------------------------------------------------------------------ tests
+test("one press sends immediately: no robot check, no token wait, no timer; then success + conversions without personal data", async () => {
+  const t = load();
+  t.fill(VALID);
+  const ev = t.submit();
+  assert.equal(ev.defaultPrevented, true);
+  assert.equal(t.posts().length, 1, "sent synchronously on the first press");
+  assert.equal(t.out.timers.filter((x) => x.ms !== 20000).length, 0, "no waiting timer (only the 20 s request time limit)");
+  const body = t.posts()[0].body;
+  assert.equal(body.email, "dana@riveradental.com");
+  assert.equal(body.first_name, "Dana");
+  assert.match(body.submission_id, /^[A-Za-z0-9_-]{8,64}$/);
+  assert.equal(body.form_version, VERSION);
+  assert.equal(body.source_page, "managed-it-services-glendale");
+  assert.equal(body.page_url, "https://prolinksystems.com/managed-it-services-glendale");
+  assert.equal(body.utm_source, "google");
+  assert.equal(body.gclid, "TESTCLICK", "click ids travel while advertising measurement is allowed");
+  assert.ok(!("cf-turnstile-response" in body) && !("botcheck" in body));
+  assert.equal(t.page.form.querySelector("button").disabled, true, "button disabled while sending");
+  await settle();
+  assert.ok(t.page.ok.classList.contains("show"), "success panel shown");
+  assert.ok(t.page.body.classList.contains("hide"));
+  assert.equal(t.page.ok.querySelector("#successName").textContent, "Dana");
+  assert.equal(t.page.ok.querySelector("#successRef").textContent, "PLS-AB12CD");
+  assert.equal(t.doc.activeElement, t.page.ok.querySelector("h3"), "focus moves to the confirmation");
+  const conv = gtagEvents(t.out, "conversion");
+  assert.equal(conv.length, 1);
+  assert.equal(conv[0][2].send_to, "AW-1068497497/yYS5CNKQkbccENn0v_0D");
+  assert.equal(conv[0][2].transaction_id, "PLS-AB12CD", "one conversion per inquiry");
+  assert.equal(t.out.gtag.filter((a) => a[0] === "set" && a[1] === "user_data").length, 0, "no enhanced-conversions user_data");
+  assert.ok(!JSON.stringify(t.out.gtag).includes("riveradental"), "nothing personal sent to Google tags");
+  assert.equal(t.out.conversionSnapshot, "", "the form was emptied before the conversion tag ran");
+  assert.equal(JSON.stringify(t.sb.uetq), '["event","submit_lead_form",{}]');
+  assert.equal(gtagEvents(t.out, "generate_lead").length, 1);
+  assert.equal(t.page.form.querySelector("button").disabled, false);
 });
 
-test("contact-form.js: the ad click id is sent only while advertising measurement is allowed (decision A)", async () => {
-  const on = sharedPage();
-  await on.submit();
-  assert.match(JSON.stringify(on.posts[0].body), /TEST/);       // the page URL carried ?gclid=TEST
-  const off = sharedPage({ adsAllowed: false });
-  await off.submit();
-  assert.equal(off.posts.length, 1);
-  assert.doesNotMatch(JSON.stringify(off.posts[0].body), /TEST/);
-  assert.doesNotMatch(off.sb.sessionStorage.m.pls_first_touch || "", /TEST/);
+test("received but not countable (suspected spam / test): thank-you shown, no conversion of any kind", async () => {
+  const t = load({ replies: [received("PLS-SPAM01", { success: false, countable: false, confirmation: false })] });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  assert.ok(t.page.ok.classList.contains("show"));
+  assert.equal(gtagEvents(t.out, "conversion").length, 0);
+  assert.equal(gtagEvents(t.out, "generate_lead").length, 0);
+  assert.equal(t.sb.uetq, undefined);
+  assert.equal(gtagEvents(t.out, "form_received_not_counted").length, 1);
+  // confirmation:false: the panel stops promising a confirmation email
+  assert.equal(t.page.ok.querySelector("[data-noconfirm]").innerHTML, " and will reply to you personally");
 });
 
-test("contact-form.js: an [UNVERIFIED] reply shows the thank-you panel and fires NO conversion of any kind", async () => {
-  const p = sharedPage({ reply: UNVERIFIED });
-  await p.submit();
-  assert.equal(p.posts.length, 1);
-  assert.ok(!p.events().includes("conversion"));
-  assert.ok(!p.events().includes("generate_lead"));
-  assert.ok(!p.gtag.some((a) => a[0] === "set" && a[1] === "user_data"));
-  assert.deepEqual(p.uet(), []);
-  assert.ok(p.events().includes("form_unverified"));
-  assert.ok(p.panelShown());
-  assert.equal(p.alerts.length, 0);
+test("a preview/staging host never fires conversions and sends nothing to the live GA4 property", async () => {
+  const t = load({ host: "lead-forms-v5.plsmain.pages.dev" });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  assert.ok(t.page.ok.classList.contains("show"));
+  assert.equal(t.out.gtag.length, 0, "no gtag calls at all from the form script on a preview");
+  assert.equal(t.sb.uetq, undefined);
+  assert.ok(t.out.beacons.length >= 0);
 });
 
-test("contact-form.js: an error reply fires nothing and shows the server's message", async () => {
-  const p = sharedPage({ reply: REFUSED });
-  await p.submit();
-  assert.ok(!p.events().includes("conversion") && !p.events().includes("generate_lead"));
-  assert.deepEqual(p.uet(), []);
-  assert.deepEqual(p.alerts, ["Too many attempts from your network."]);
-  assert.ok(!p.panelShown());
+test("the only rule is a way to reply: nothing typed -> inline message on the email field, focus, nothing sent, no alert", () => {
+  const t = load();
+  t.fill({ first_name: "Dana" });
+  t.submit();
+  assert.equal(t.posts().length, 0);
+  const g = t.page.form.querySelector("#fg-email");
+  assert.ok(g.classList.contains("has-error"));
+  const span = g.querySelector(".form-error");
+  assert.equal(span.textContent, "Please enter your email address or phone number so we can reply.");
+  assert.equal(span.style.display, "block");
+  const email = t.page.form.querySelector('[name="email"]');
+  assert.equal(email.getAttribute("aria-invalid"), "true");
+  assert.match(email.getAttribute("aria-describedby"), new RegExp(span.id));
+  assert.equal(t.doc.activeElement, email);
+  assert.deepEqual(t.out.beacons.map((b) => b.body), [{ e: "validation_error", p: "managed-it-services-glendale", r: "no-contact" }]);
+  // typing a phone number clears the message as they type
+  t.page.form.querySelector('[name="phone"]').value = "(818) 555-0100";
+  t.doc.fire("input", t.page.form.querySelector('[name="phone"]'));
+  assert.ok(!g.classList.contains("has-error"));
+  assert.equal(span.style.display, "none");
 });
 
-test("contact-form.js: no token while the widget is on the page -> asked once; the next Send goes without a token", async () => {
-  const p = sharedPage({ token: "", reply: UNVERIFIED });
-  await p.submit();
-  assert.equal(p.posts.length, 0);
-  assert.match(p.alerts[0], /complete the "I'm not a robot" check, then press Send again.*just press Send again/);
-  await p.submit();
-  assert.equal(p.posts.length, 1);
-  assert.ok(!p.posts[0].body["cf-turnstile-response"]);
-  assert.equal(p.posts[0].body.gclid, "TEST");          // attribution still attached
-  assert.ok(p.panelShown());
-  assert.ok(!p.events().includes("conversion"));
+test("phone only, a typo'd email WITH a phone, any phone format and personal email providers are all sent", () => {
+  for (const vals of [
+    { phone: "818.555.0100" }, { phone: "+44 20 7946 0958" }, { phone: "(818) 555-0100 ext. 204" },
+    { email: "dana@riveradental", phone: "818 555 0100" }, { email: "dana.r@gmail.com" }, { email: " Dana@Yahoo.com " },
+    { email: "mailto:dana@icloud.com" }, { email: "dana@privaterelay.appleid.com" },
+  ]) {
+    const t = load();
+    t.fill(vals);
+    t.submit();
+    assert.equal(t.posts().length, 1, JSON.stringify(vals));
+  }
+  const t = load();
+  t.fill({ email: " mailto:Dana@Yahoo.com. " });
+  t.submit();
+  assert.equal(t.posts()[0].body.email, "Dana@Yahoo.com", "spaces, mailto: and trailing punctuation are tidied");
 });
 
-test("contact-form.js: Turnstile script never loaded (blocked) -> sends right away, no prompt", async () => {
-  const p = sharedPage({ token: "", turnstileLoaded: false, reply: UNVERIFIED });
-  await p.submit();
-  assert.equal(p.posts.length, 1);
-  assert.equal(p.alerts.length, 0);
-  assert.ok(p.panelShown());
+test("a typo'd email without a phone gets a specific inline message", () => {
+  const t = load();
+  t.fill({ email: "dana@riveradental" });
+  t.submit();
+  assert.equal(t.posts().length, 0);
+  assert.equal(t.page.form.querySelector("#fg-email").querySelector(".form-error").textContent,
+    "Please check your email address (for example, jane@company.com), or add a phone number.");
 });
 
-// ---------------------------------------------------------------- contact.html (its own inline handler)
-function contactPage({ token = "tok-1", turnstileLoaded = true, reply = VERIFIED } = {}) {
-  assert.ok(INLINE, "contact.html inline handler found");
-  const ids = {};
-  for (const id of ["form-body", "form-success", "submit-btn", "success-name", "success-ref", "fg-first", "fg-last",
-    "fg-email", "fg-phone", "fg-company", "fg-message"]) ids[id] = el();
-  ids["success-confirm-note"] = el({ textContent: " and a confirmation has been sent to your email" });
-  ids["success-step-inbox"] = el({ innerHTML: "<strong>Check your inbox.</strong> A confirmation has been sent." });
-  const values = { first_name: "Dana", last_name: "Rivera", email: "dana@example.com", phone: "", company: "", message: "Hi" };
-  for (const [k, v] of Object.entries(values)) ids[k] = el({ value: v });
-  const tokenInput = el({ value: token });
-  let onSubmit;
-  const form = el({
-    fields: Object.assign({}, values, { "cf-turnstile-response": token }),
-    querySelector(sel) { return sel === '[name="cf-turnstile-response"]' ? tokenInput : null; },
-    addEventListener(type, fn) { if (type === "submit") onSubmit = fn; },
-  });
-  ids["contact-form"] = form;
-  const document = { referrer: "", getElementById: (id) => ids[id] || null };
-  const out = sandboxFor({ reply, turnstileLoaded, document });
-  vm.runInNewContext(INLINE, out.sb);
-  out.submit = async () => { onSubmit({ preventDefault() {} }); await settle(); };
-  out.ids = ids;
-  out.panelShown = () => ids["form-success"].classList.contains("show");
-  return out;
-}
-
-test("contact.html: a verified reply fires the Ads conversion, UET submit_lead_form and generate_lead (unchanged)", async () => {
-  const p = contactPage();
-  await p.submit();
-  const conv = p.gtag.find((a) => a[0] === "event" && a[1] === "conversion");
-  assert.deepEqual(plain(conv[2]), { send_to: "AW-1068497497/yYS5CNKQkbccENn0v_0D", value: 50.0, currency: "USD" });
-  assert.ok(p.events().includes("generate_lead"));
-  assert.deepEqual(p.uet(), ["event", "submit_lead_form"]);
-  assert.ok(p.panelShown());
-  assert.equal(p.ids["success-ref"].textContent, "PLS-AAAAAA");
-  assert.match(p.ids["success-confirm-note"].textContent, /a confirmation has been sent/);   // it was sent
+test("a second press while sending does nothing (no duplicate)", async () => {
+  const t = load({ replies: ["hang"] });
+  t.fill(VALID);
+  t.submit(); t.submit(); t.submit();
+  assert.equal(t.posts().length, 1);
 });
 
-test("contact.html: an [UNVERIFIED] reply shows the panel, fires NO conversion, and doesn't promise a confirmation", async () => {
-  const p = contactPage({ reply: UNVERIFIED });
-  await p.submit();
-  assert.ok(!p.events().includes("conversion"));
-  assert.ok(!p.events().includes("generate_lead"));
-  assert.deepEqual(p.uet(), []);
-  assert.ok(p.events().includes("form_unverified"));
-  assert.ok(p.panelShown());
-  assert.equal(p.ids["success-ref"].textContent, "PLS-BBBBBB");
-  assert.equal(p.ids["success-confirm-note"].textContent, ". We'll reply personally");
-  assert.match(p.ids["success-step-inbox"].innerHTML, /reply personally/);
-  assert.equal(p.alerts.length, 0);
+test("network failure: retried automatically with the SAME submission_id; the visitor sees one success", async () => {
+  const t = load({ replies: ["network", "network", received("PLS-RETRY1")] });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  assert.equal(t.posts().length, 1);
+  assert.match(t.page.card.querySelector(".pls-form-alert").textContent, /trying again/);
+  t.runTimer(1500);
+  await settle();
+  t.runTimer(4000);
+  await settle();
+  assert.equal(t.posts().length, 3);
+  const ids = new Set(t.posts().map((p) => p.body.submission_id));
+  assert.equal(ids.size, 1, "the same id every time, so the server records it once");
+  assert.ok(t.page.ok.classList.contains("show"));
+  assert.equal(t.page.card.querySelector(".pls-form-alert").hidden, true);
+  assert.deepEqual(t.out.beacons.map((b) => b.body.e), ["network_error", "network_error", "retry_success"]);
 });
 
-test("contact.html: a verified reply without a confirmation (confirmation:false) still converts; the panel doesn't promise one", async () => {
-  const p = contactPage({ reply: { status: 200, json: { success: true, refNumber: "PLS-CCCCCC", confirmation: false } } });
-  await p.submit();
-  assert.ok(p.events().includes("conversion"));
-  assert.deepEqual(p.uet(), ["event", "submit_lead_form"]);
-  assert.equal(p.ids["success-confirm-note"].textContent, ". We'll reply personally");
+test("a request that hangs is abandoned after 20 s and retried with the same id", async () => {
+  const t = load({ replies: ["hang", received("PLS-HANG01")] });
+  t.fill(VALID);
+  t.submit();
+  t.runTimer(20000);
+  await settle();
+  t.runTimer(1500);
+  await settle();
+  assert.equal(t.posts().length, 2);
+  assert.equal(t.posts()[0].body.submission_id, t.posts()[1].body.submission_id);
+  assert.ok(t.page.ok.classList.contains("show"));
 });
 
-test("contact.html: no token -> asked once, then sent without a token; no Turnstile script -> sent right away", async () => {
-  let p = contactPage({ token: "", reply: UNVERIFIED });
-  await p.submit();
-  assert.equal(p.posts.length, 0);
-  assert.match(p.alerts[0], /then press Send again.*just press Send again/);
-  await p.submit();
-  assert.equal(p.posts.length, 1);
-  assert.ok(!p.posts[0].body["cf-turnstile-response"]);
-  assert.ok(p.panelShown());
-  p = contactPage({ token: "", turnstileLoaded: false, reply: UNVERIFIED });
-  await p.submit();
-  assert.equal(p.posts.length, 1);
-  assert.equal(p.alerts.length, 0);
+test("still failing after 3 retries: a clear inline message, every field kept, Send works again with the same id", async () => {
+  const t = load({ replies: ["network", "network", "network", "network", received("PLS-LATE01")] });
+  t.fill(VALID);
+  t.submit();
+  for (const ms of [1500, 4000, 9000]) { await settle(); t.runTimer(ms); }
+  await settle();
+  assert.equal(t.posts().length, 4);
+  const box = t.page.card.querySelector(".pls-form-alert");
+  assert.match(box.textContent, /couldn't reach our server.*1-800-890-6133.*info@prolinksystems\.com/);
+  assert.equal(box.hidden, false);
+  assert.equal(t.page.form.querySelector('[name="email"]').value, "dana@riveradental.com", "nothing cleared");
+  assert.equal(t.page.form.querySelector('[name="challenge"]').value, "Our email keeps going down.");
+  assert.equal(t.page.form.querySelector("button").disabled, false);
+  t.submit();
+  await settle();
+  assert.equal(t.posts().length, 5);
+  assert.equal(new Set(t.posts().map((p) => p.body.submission_id)).size, 1);
+  assert.ok(t.page.ok.classList.contains("show"));
 });
 
-test("contact.html: an error reply fires nothing and shows the message", async () => {
-  const p = contactPage({ reply: REFUSED });
-  await p.submit();
-  assert.ok(!p.events().includes("conversion") && !p.events().includes("generate_lead"));
-  assert.deepEqual(p.alerts, ["Too many attempts from your network."]);
-  assert.ok(!p.panelShown());
+test("offline: the message waits on the page and is sent when the connection returns", async () => {
+  const t = load({ onLine: false, replies: ["network", received("PLS-ONLN01")] });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  assert.match(t.page.card.querySelector(".pls-form-alert").textContent, /offline/);
+  assert.equal(t.posts().length, 1);
+  t.sb.navigator.onLine = true;
+  t.fireWindow("online");
+  await settle();
+  assert.equal(t.posts().length, 2);
+  assert.ok(t.page.ok.classList.contains("show"));
+  assert.ok(t.out.beacons.some((b) => b.body.e === "offline_wait"));
+});
+
+test("a reply that isn't our JSON (a Cloudflare or proxy page) falls back to a classic form POST with attribution", async () => {
+  const t = load({ replies: [{ status: 403, html: "<html>Just a moment...</html>" }] });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  assert.equal(t.doc.nativeSubmits.length, 1, "sent the classic way");
+  const f = t.page.form;
+  assert.equal(f.getAttribute("action"), "/api/contact");
+  assert.equal(f.getAttribute("method"), "post");
+  const hidden = Object.fromEntries(f.querySelectorAll("input").filter((e) => e.type === "hidden").map((e) => [e.name, e.value]));
+  assert.equal(hidden.submission_id, t.posts()[0].body.submission_id, "same id: if the first try did land, no duplicate");
+  assert.equal(hidden.utm_source, "google");
+  assert.equal(hidden.form_version, VERSION);
+  assert.ok(!("email" in hidden), "visible fields are not duplicated");
+  assert.ok(t.out.beacons.some((b) => b.body.e === "fallback_native"));
+});
+
+test("the server's field message (400) is shown inline; a server error message (503) inline too; data kept", async () => {
+  let t = load({ replies: [{ status: 400, json: { success: false, errors: { email: "Please check your email address (for example, jane@company.com), or add a phone number." } } }] });
+  t.fill({ email: "dana@x.co", first_name: "Dana" });
+  t.submit();
+  await settle();
+  assert.match(t.page.form.querySelector("#fg-email").querySelector(".form-error").textContent, /check your email/);
+  assert.ok(!t.page.ok.classList.contains("show"));
+  t = load({ replies: [{ status: 503, json: { success: false, message: "Our server is busy. Your details are still on the page." } }] });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  assert.equal(t.page.card.querySelector(".pls-form-alert").textContent, "Our server is busy. Your details are still on the page.");
+  assert.equal(t.page.form.querySelector('[name="email"]').value, "dana@riveradental.com");
+  assert.equal(gtagEvents(t.out, "conversion").length, 0);
+});
+
+test("the Ads pages' existing .lf-alert box is used for messages", async () => {
+  const t = load({ page: { lfAlert: true }, replies: [{ status: 503, json: { success: false, message: "Busy." } }] });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  const box = t.page.card.querySelector(".lf-alert");
+  assert.equal(box.textContent, "Busy.");
+  assert.equal(box.hidden, false);
+  assert.equal(t.page.card.querySelector(".pls-form-alert"), null);
+});
+
+test("an old cached page (Turnstile widget + honeypot, no action) is still handled and those fields are not sent", async () => {
+  const t = load({ page: { oldPage: true, turnstile: true, botcheck: true } });
+  t.fill(VALID);
+  const ev = t.submit();
+  assert.equal(ev.defaultPrevented, true);
+  assert.equal(t.posts().length, 1, "no token wait");
+  const body = t.posts()[0].body;
+  assert.ok(!("cf-turnstile-response" in body) && !("botcheck" in body));
+  await settle();
+  assert.ok(t.page.ok.classList.contains("show"));
+});
+
+test("advertising measurement off (GPC / consent declined): click ids never stored or sent; the form still sends", async () => {
+  const t = load({ adsAllowed: false, search: "?utm_source=google&gclid=TESTCLICK&gbraid=X" });
+  t.fill(VALID);
+  t.submit();
+  const body = t.posts()[0].body;
+  assert.ok(!("gclid" in body) && !("gbraid" in body));
+  assert.equal(body.ad_measurement, "off");
+  assert.equal(body.utm_source, "google");
+  assert.ok(!JSON.parse(t.sb.sessionStorage.getItem("pls_first_touch")).landing_page.includes("gclid"));
+});
+
+test("works without analytics or consent scripts (blocked by an ad blocker)", async () => {
+  const t = load();
+  delete t.sb.gtag; delete t.sb.plsConsent;
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  assert.equal(t.posts().length, 1);
+  assert.ok(t.page.ok.classList.contains("show"));
+});
+
+test("a browser without fetch: the classic POST goes through untouched", () => {
+  const t = load({ noFetch: true });
+  t.fill(VALID);
+  const ev = t.submit();
+  assert.equal(ev.defaultPrevented, false);
+});
+
+test("monitoring: one form_start per form, and beacons carry only event, page and reason", () => {
+  const t = load({ page: { sourcePage: "contact" } });
+  const email = t.page.form.querySelector('[name="email"]');
+  t.doc.fire("focusin", email);
+  t.doc.fire("input", email);
+  t.doc.fire("focusin", t.page.form.querySelector('[name="phone"]'));
+  assert.deepEqual(t.out.beacons, [{ url: "/api/contact?beacon=1", body: { e: "form_start", p: "contact", r: "" } }]);
+});
+
+test("pls_test=1 marks a submission as an internal test", () => {
+  const t = load({ search: "?pls_test=1" });
+  t.fill(VALID);
+  t.submit();
+  assert.equal(t.posts()[0].body.test, "1");
+});
+
+test("after a success, a deliberate second inquiry gets a new submission_id", async () => {
+  const t = load({ replies: [received("PLS-ONE111"), received("PLS-TWO222")] });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  assert.notEqual(t.posts()[0].body.submission_id, t.posts()[1].body.submission_id);
+});
+
+// ------------------------------------------------------------------ the pages themselves
+test("every lead page posts to /api/contact without JavaScript, loads this script version and has no challenge", () => {
+  const pages = readdirSync(ROOT).filter((f) => f.endsWith(".html"));
+  let forms = 0;
+  for (const f of pages) {
+    const html = readFileSync(new URL(f, ROOT), "utf8");
+    if (!/data-lead-form/.test(html)) continue;
+    forms++;
+    assert.match(html, /<form action="\/api\/contact" method="post" [^>]*data-lead-form/, f);
+    assert.ok(html.includes(`/contact-form.js?v=${VERSION}`), f + " loads /contact-form.js?v=" + VERSION);
+    assert.ok(!/cf-turnstile|challenges\.cloudflare\.com|name="botcheck"|lead-form-ux/.test(html), f + " has no challenge/honeypot");
+  }
+  assert.equal(forms, 55);
+  const contact = readFileSync(new URL("contact.html", ROOT), "utf8");
+  assert.ok(!contact.includes("getElementById('contact-form')"), "contact.html's old inline handler is gone");
+  assert.equal((contact.match(/data-noconfirm=/g) || []).length, 2);
 });

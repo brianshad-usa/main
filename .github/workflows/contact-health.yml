@@ -1,0 +1,41 @@
+name: Contact form health
+
+# Lead forms v5 (2026-12-15; CONVENTIONS.md "Lead forms — how they work"). Every 30 minutes, ask the live
+# /api/contact whether mail and storage are configured and no inquiry is waiting or failed. A failed run makes
+# GitHub email the owner. The request also runs the delivery retry sweep, so a notification that Microsoft
+# refused earlier goes out within 30 minutes even when nobody visits the site. Read-only: sends no form data.
+# Free (public repository). Runs only from the default branch.
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contact-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check https://prolinksystems.com/api/contact?health=1
+        run: |
+          url='https://prolinksystems.com/api/contact?health=1'
+          for i in 1 2 3; do
+            code=$(curl -s -o body.txt -w '%{http_code}' --max-time 20 \
+              -H 'Accept: application/json' -A 'prolink-contact-health/1.0 (GitHub Actions)' "$url") || code=000
+            body=$(head -c 400 body.txt 2>/dev/null | tr -d '\r\n')
+            echo "attempt $i: HTTP $code $body"
+            if [ "$code" = "200" ]; then exit 0; fi
+            [ "$i" -lt 3 ] && sleep 60
+          done
+          case "$body" in
+            \{*) echo "::error::The contact form reports a problem: $body (delivery-delayed / delivery-failed = an inquiry is not reaching info@; check Cloudflare Pages > plsmain > Functions logs and the info@ mailbox)";;
+            *)   echo "::error::No answer from /api/contact (HTTP $code). If this is a Cloudflare challenge page, a security rule is in front of the form endpoint.";;
+          esac
+          exit 1

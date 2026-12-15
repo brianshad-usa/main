@@ -1,47 +1,30 @@
-// Node tests for the lead-form Function (functions/api/contact.js).
+// Node tests for the lead-form Function (functions/api/contact.js), LEAD FORMS v5 (2026-12-15).
 // Run from the repo root: node --test tests/contact.test.mjs
-// (Node 22.5+ for node:sqlite; no other dependencies. Mocks Turnstile siteverify, Microsoft Graph and the
-// Cache API; the D1 database is a real SQLite database behind a D1-shaped adapter.)
-// 2026-11-26 (Phase G security closeout): Turnstile hostname + action checks, per-IP limits, once-per-token
-// processing, visitor-confirmation gates. 2026-11-27 (final security release): no [UNVERIFIED] fallback —
-// nothing is sent unless Turnstile fully passes; D1 (CONTACT_DB) required; D1 outage modes; health check.
-// 2026-12-08 (FAIL-OPEN, Brian): every failed robot check that isn't a clear bot signal reaches info@ as
-// [UNVERIFIED] (one test per reason), never with a visitor confirmation, never as success:true (no conversion);
-// hard drops stay: honeypot, rate limits (incl. the new [UNVERIFIED] caps), neither name nor email.
-// And throughout: proof that real submissions still work.
-import { test, beforeEach } from "node:test";
+// (Node 22.5+ for node:sqlite; no other dependencies. Microsoft login + Graph are mocked; every D1 database is a
+// real SQLite database behind a D1-shaped adapter; the clock is mocked so retries, windows and purges can be tested.)
+//
+// Proves the owner's 2026-12-15 policy ("lead capture first"):
+//   - no robot check of any kind: no token needed, Turnstile never called, the old honeypot drops nothing;
+//   - the only requirement is a way to reply (email, or a phone number in any format); a typo'd email + phone is fine;
+//   - every accepted submission is stored BEFORE the reply, and a Graph failure never loses it: it is retried and
+//     delivered later (with a Delayed banner), and the health check turns red while it waits;
+//   - spam is labeled after receipt, never dropped; tests and staging are labeled; only real leads are countable;
+//   - duplicates (retries, double submits) send one notification; no-JavaScript posts work; extreme floods are
+//     held into a digest and only a 5,000/day flood is refused.
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { createHash } from "node:crypto";
 
-// ---------------------------------------------------------------- clock + Cache API mocks
+// ---------------------------------------------------------------- clock
 const realNow = Date.now;
 let clockOffset = 0;                               // seconds; tests move time forward
 Date.now = () => realNow() + clockOffset * 1000;
-
-class MemCache {
-  constructor() { this.m = new Map(); this.fail = false; }
-  async match(url) {
-    if (this.fail) throw new Error("cache down");
-    const e = this.m.get(String(url));
-    if (!e || e.exp <= Date.now()) return undefined;
-    return new Response(e.body);
-  }
-  async put(url, res) {
-    if (this.fail) throw new Error("cache down");
-    const cc = res.headers.get("Cache-Control") || "";
-    const age = Number((/max-age=(\d+)/.exec(cc) || [])[1] || 0);
-    this.m.set(String(url), { body: await res.text(), exp: Date.now() + age * 1000 });
-  }
-  async delete(url) { if (this.fail) throw new Error("cache down"); return this.m.delete(String(url)); }
-}
-const cache = new MemCache();
-globalThis.caches = { default: cache };
+const advance = (sec) => { clockOffset += sec; };
+const nowSec = () => Math.floor(Date.now() / 1000);
 
 // ---------------------------------------------------------------- D1: a real SQLite database, D1-shaped
-// prepare(sql).bind(...).first()/run()/all(), and batch() = one transaction (as D1 runs it).
 class FakeD1 {
-  constructor() { this.db = new DatabaseSync(":memory:"); this.fail = false; this.hang = false; this.batches = 0; }
+  constructor() { this.db = new DatabaseSync(":memory:"); this.fail = false; this.hang = false; }
   async check() {
     if (this.hang) await new Promise(() => {});    // a D1 call that never answers
     if (this.fail) throw new Error("D1_ERROR: storage unavailable (simulated outage)");
@@ -59,880 +42,744 @@ class FakeD1 {
   }
   async batch(stmts) {
     await this.check();
-    this.batches++;
     this.db.exec("BEGIN");
     try { const out = stmts.map((s) => s.exec()); this.db.exec("COMMIT"); return out; }
     catch (e) { this.db.exec("ROLLBACK"); throw e; }
   }
-  rows(table) {
-    try { return this.db.prepare(`SELECT * FROM ${table}`).all().map((r) => ({ ...r })); } catch (e) { return []; }
+  rows(sql = "SELECT * FROM inquiry ORDER BY created") {
+    try { return this.db.prepare(sql).all().map((r) => ({ ...r })); } catch (e) { return []; }
   }
 }
-const db = new FakeD1();
 
 // ---------------------------------------------------------------- upstream mocks
-let calls, world, logs;
+let world, sent, calls, logs;
 function resetWorld() {
+  world = { tokenStatus: 200, sendStatus: 202, sendStatusFor: null, sendThrows: false };
+  sent = [];
   calls = [];
   logs = [];
-  world = {
-    sv: { success: true, hostname: "prolinksystems.com", action: "contact", "error-codes": [] },
-    byToken: {},                                   // token -> siteverify reply (overrides world.sv)
-    used: new Set(),                               // like Cloudflare: a token passes once, then "timeout-or-duplicate"
-    siteverifyThrows: false,
-    siteverifyHtml: false,
-    graphTokenStatus: 200,
-    sendStatus: 202,
-    graphGate: null,                               // a promise that holds the Microsoft login call
-  };
 }
+resetWorld();
 const realLog = console.log;
 console.log = (...a) => { logs.push(a.join(" ")); };
 
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
-  const body = init.body == null ? "" : String(init.body);
-  calls.push({ url, method: init.method || "GET", body });
-  if (url === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
-    if (world.siteverifyThrows) throw new Error("network");
-    if (world.siteverifyHtml) return new Response("<html>502 Bad Gateway</html>", { status: 502 });
-    const token = new URLSearchParams(body).get("response");
-    let reply = world.byToken[token] || world.sv;
-    if (reply.success === true) {
-      if (world.used.has(token)) reply = { success: false, "error-codes": ["timeout-or-duplicate"] };
-      world.used.add(token);
-    }
-    return new Response(JSON.stringify(reply), { status: 200 });
-  }
+  calls.push(url);
   if (url.startsWith("https://login.microsoftonline.com/")) {
-    if (world.graphGate) await world.graphGate;
-    return new Response(JSON.stringify({ access_token: "graph-token" }), { status: world.graphTokenStatus });
+    return new Response(JSON.stringify({ access_token: "graph-token" }), { status: world.tokenStatus });
   }
-  if (url.startsWith("https://graph.microsoft.com/v1.0/users/")) return new Response(null, { status: world.sendStatus });
-  throw new Error("unexpected fetch " + url);
+  if (url.startsWith("https://graph.microsoft.com/v1.0/users/")) {
+    if (world.sendThrows) throw new Error("network down");
+    const m = JSON.parse(String(init.body));
+    const status = world.sendStatusFor ? world.sendStatusFor(m) : world.sendStatus;
+    if (status === 202) {
+      sent.push({ to: m.message.toRecipients.map((r) => r.emailAddress.address).join(","), subject: m.message.subject,
+        html: m.message.body.content, replyTo: (m.message.replyTo || []).map((r) => r.emailAddress.address), saveToSentItems: m.saveToSentItems });
+    }
+    return new Response(null, { status });
+  }
+  throw new Error("unexpected fetch " + url);       // e.g. Turnstile siteverify: must never be called
 };
 
 const FN = new URL("../functions/api/contact.js", import.meta.url).href;
 const { onRequestPost, onRequest } = await import(FN);
-// A second module instance = a second isolate: own memory, same D1, same (mocked) data-center cache.
-const isolateB = await import(FN + "?isolate=b");
 
 // ---------------------------------------------------------------- helpers
 let seq = 0;
-const uniq = () => (++seq).toString(36) + "-" + realNow().toString(36);
+const uniq = () => (++seq).toString(36) + "x" + realNow().toString(36);
 const newIp = () => { seq++; return `198.51.${Math.floor(seq / 250) % 250}.${(seq % 250) + 1}`; };
-// Move the mock clock to just after the next multiple of `win` seconds, so a test's requests share one window.
-const alignTo = (win) => { const t = Date.now() / 1000; clockOffset += win - (t % win) + 1; };
-// The D1 key of a token, as the Function computes it.
-const tokenKey = (t) => "tok-" + createHash("sha256").update("pls-contact:tok:" + t).digest("hex").slice(0, 24);
 
-const ENV = {
-  MS_TENANT_ID: "tenant", MS_CLIENT_ID: "client", MS_CLIENT_SECRET: "secret",
-  SEND_FROM: "info@prolinksystems.com", TURNSTILE_SECRET_KEY: "ts-secret", CONTACT_DB: db,
-  CONTACT_UNVERIFIED_DAILY_MAX: "1000",            // the default (50) is tested on its own, on a fresh day
-};
+function envWith(db, over = {}) {
+  return Object.assign({ MS_TENANT_ID: "tenant", MS_CLIENT_ID: "client", MS_CLIENT_SECRET: "secret",
+    SEND_FROM: "info@prolinksystems.com", CONTACT_DB: db }, over);
+}
+const DB = new FakeD1();
+const ENV = envWith(DB);
 
 function fields(over = {}) {
+  const u = uniq();
   return Object.assign({
-    first_name: "Dana", last_name: "Rivera", email: `dana.${uniq()}@example.com`, phone: "818-555-0100",
-    company: "Rivera Dental Group", message: "We need help with Microsoft 365.", interest: "Managed IT Services",
-    source_page: "Contact", page_url: "https://prolinksystems.com/contact",
-    "cf-turnstile-response": "tok-" + uniq(),
+    first_name: "Dana", last_name: "Rivera", email: `dana.${u}@riveradental.net`, phone: "818-555-0100",
+    company: "Rivera Dental Group", message: `We need help with Microsoft 365 (${u}).`, interest: "Managed IT Services",
+    source_page: "contact", page_url: "https://prolinksystems.com/contact", submission_id: "sid-" + u, form_version: "20261215v5",
   }, over);
 }
 
-async function post(body, { ip = newIp(), host = "prolinksystems.com", env = ENV, handler = onRequestPost, extraHeaders = {} } = {}) {
-  const headers = { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0)", ...extraHeaders };
-  if (ip) headers["CF-Connecting-IP"] = ip;
-  const request = new Request(`https://${host}/api/contact`, {
-    method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body),
-  });
-  const res = await handler({ request, env, waitUntil() {} });
+// Runs one request through the Function; waits for everything it handed to waitUntil (background work).
+async function call(handler, request, env) {
+  const pending = [];
+  const res = await handler({ request, env, waitUntil: (p) => pending.push(p) });
+  for (let i = 0; i < 20 && pending.length; i++) await Promise.all(pending.splice(0));
+  return res;
+}
+
+async function post(body, { ip = newIp(), host = "prolinksystems.com", env = ENV, headers = {}, raw = false } = {}) {
+  const h = { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0)", ...headers };
+  if (ip) h["CF-Connecting-IP"] = ip;
+  const request = new Request(`https://${host}/api/contact`, { method: "POST", headers: h,
+    body: typeof body === "string" ? body : JSON.stringify(body) });
+  const res = await call(onRequestPost, request, env);
+  if (raw) return res;
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch (e) {}
-  return { status: res.status, json, headers: res.headers };
+  return { status: res.status, json, text, headers: res.headers };
 }
 
-const sends = () => calls.filter((c) => c.url.includes("/sendMail")).map((c) => JSON.parse(c.body).message);
-const graphCalls = () => calls.filter((c) => c.url.startsWith("https://login.microsoftonline.com/") || c.url.includes("graph.microsoft.com"));
-const siteverifyCalls = () => calls.filter((c) => c.url.includes("siteverify")).length;
-const lastLog = () => JSON.parse(logs.filter((l) => l.startsWith("{")).slice(-1)[0] || "{}");
-const noMail = (r, label) => { assert.equal(graphCalls().length, 0, label || "no Microsoft call at all"); assert.notEqual(r.status, 200, label); };
-
-// An [UNVERIFIED] delivery (2026-12-08 fail-open): 202, received but NOT a verified lead (success:false is what keeps
-// every form script from firing a conversion), exactly ONE mail (to info@, never to the visitor) carrying every
-// field and the attribution block, and the reason in the log.
-function assertUnverified(r, reason, f, label = reason) {
-  assert.equal(r.status, 202, label);
-  assert.equal(r.json.success, false, label);
-  assert.equal(r.json.received, true, label);
-  assert.equal(r.json.unverified, true, label);
-  assert.equal(r.json.confirmation, false, label);
-  assert.match(r.json.refNumber, /^PLS-[A-Z0-9]{6}$/, label);
-  assert.ok(r.json.message.includes(r.json.refNumber), label);
-  const s = sends();
-  assert.equal(s.length, 1, label + ": exactly one mail, the notification to info@");
-  const n = s[0];
-  assert.equal(n.subject, `[UNVERIFIED] New Contact Form Submission — Pro Link Systems Website [${r.json.refNumber}]`, label);
-  assert.deepEqual(n.toRecipients.map((x) => x.emailAddress.address), ["info@prolinksystems.com"], label);
-  assert.match(n.body.content, /UNVERIFIED — the robot check did not pass/, label);
-  assert.match(n.body.content, /No confirmation email was sent to this visitor/, label);
-  if (f) {
-    assert.equal(n.replyTo[0].emailAddress.address, f.email, label);
-    for (const k of ["first_name", "last_name", "email", "phone", "company", "interest", "message"]) {
-      if (f[k]) assert.ok(n.body.content.includes(f[k]), `${label}: ${k} in the notification`);
-    }
-    assert.match(n.body.content, /How they found us/, label);
-    assert.ok(n.body.content.includes(f.page_url), label + ": the attribution block");
-  }
-  assert.equal(lastLog().outcome, "unverified", label);
-  assert.equal(lastLog().reason, reason, label);
+async function get(path, { host = "prolinksystems.com", env = ENV, headers = {} } = {}) {
+  const res = await call(onRequest, new Request(`https://${host}${path}`, { method: "GET", headers }), env);
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) {}
+  return { status: res.status, json, text, headers: res.headers };
 }
-const FORGED = { success: false, "error-codes": ["invalid-input-response"] };
 
-beforeEach(() => { resetWorld(); cache.fail = false; db.fail = false; db.hang = false; });
+const notifications = () => sent.filter((m) => /New Contact Form Submission/.test(m.subject));
+const confirmations = () => sent.filter((m) => /Your inquiry has been received/.test(m.subject));
+const row = (db, ref) => db.rows().find((r) => r.ref === ref);
+const fresh = (over = {}) => { const db = new FakeD1(); return { db, env: envWith(db, over) }; };
+// Lets a sweep run again (sweeps are throttled per isolate: one per 20 s per host class).
+const nextSweep = () => advance(21);
 
-// ---------------------------------------------------------------- legitimate submissions keep working
-test("contact page submission: notification to info@ + visitor confirmation, reference returned, recorded in D1", async () => {
+// ================================================================= the one requirement: a way to reply
+test("a complete lead: stored, notified to info@ (unchanged subject), visitor confirmed, countable", async () => {
+  resetWorld();
   const f = fields();
   const r = await post(f);
   assert.equal(r.status, 200);
   assert.equal(r.json.success, true);
+  assert.equal(r.json.received, true);
+  assert.equal(r.json.countable, true);
+  assert.equal(r.json.confirmation, true);
   assert.match(r.json.refNumber, /^PLS-[A-Z0-9]{6}$/);
-  const [notify, confirm] = sends();
-  assert.equal(sends().length, 2);
-  assert.equal(notify.toRecipients[0].emailAddress.address, "info@prolinksystems.com");
-  assert.doesNotMatch(notify.subject, /UNVERIFIED/);
-  assert.match(notify.subject, new RegExp(r.json.refNumber));
-  assert.equal(notify.replyTo[0].emailAddress.address, f.email);
-  assert.equal(confirm.toRecipients[0].emailAddress.address, f.email);
-  assert.match(confirm.subject, /Your inquiry has been received/);
-  assert.match(confirm.body.content, /You're in good hands, Dana\./);
-  assert.doesNotMatch(notify.body.content, /No confirmation email was sent/);
-  assert.equal(lastLog().outcome, "accepted");
-  assert.equal(lastLog().store, "d1");
-  const row = db.rows("contact_token").find((x) => x.h === tokenKey(f["cf-turnstile-response"]));
-  assert.equal(row.v, r.json.refNumber);
+  const n = notifications();
+  assert.equal(n.length, 1);
+  assert.equal(n[0].subject, `New Contact Form Submission — Pro Link Systems Website [${r.json.refNumber}]`);
+  assert.equal(n[0].to, "info@prolinksystems.com");
+  assert.deepEqual(n[0].replyTo, [f.email]);
+  assert.match(n[0].html, /New website inquiry — Dana Rivera/);
+  assert.match(n[0].html, /How they found us/);
+  assert.equal(confirmations().length, 1);
+  assert.equal(confirmations()[0].to, f.email);
+  assert.doesNotMatch(confirmations()[0].html, /Microsoft 365 \(/, "the confirmation never repeats the message");
+  const stored = row(DB, r.json.refNumber);
+  assert.equal(stored.status, "sent");
+  assert.equal(stored.kind, "lead");
+  assert.equal(stored.confirm, "sent");
+  assert.ok(!calls.some((u) => /challenges\.cloudflare\.com/.test(u)), "Turnstile is never called");
 });
 
-test("industry, city and Ads landing page field names are still accepted (name / firm_name / firm_size / challenge)", async () => {
-  const r = await post({
-    name: "Sam Lee", email: `sam.${uniq()}@example.com`, firm_name: "Lee & Park LLP", firm_size: "11-25",
-    challenge: "Security and compliance", source_page: "Law firm IT", "cf-turnstile-response": "tok-" + uniq(),
-  });
-  assert.equal(r.status, 200);
-  const [notify, confirm] = sends();
-  assert.match(notify.body.content, /Lee &amp; Park LLP/);
-  assert.match(notify.body.content, /Firm size: 11-25/);
-  assert.match(confirm.body.content, /You're in good hands, Sam\./);
-});
-
-test("a token solved on www.prolinksystems.com is accepted on prolinksystems.com (one site)", async () => {
-  world.sv = { success: true, hostname: "www.prolinksystems.com", action: "contact" };
-  const r = await post(fields());
-  assert.equal(r.status, 200);
-  assert.equal(sends().length, 2);
-});
-
-test("one visitor sending two different forms from the same IP: both go through", async () => {
-  const ip = newIp();
-  const a = await post(fields(), { ip });
-  const b = await post(fields(), { ip });
-  assert.equal(a.status, 200);
-  assert.equal(b.status, 200);
-  assert.notEqual(a.json.refNumber, b.json.refNumber);
-  assert.equal(sends().length, 4);
-});
-
-test("a branch preview accepts a token solved on that same preview (staging review keeps working)", async () => {
-  const host = "seo-growth-2026-11.plsmain.pages.dev";
-  world.sv = { success: true, hostname: host, action: "contact" };
-  const r = await post(fields(), { host });
-  assert.equal(r.status, 200);
-});
-
-test("off the live site (a preview, an old deployment's own address) a failed robot check sends NOTHING", async () => {
-  // No token, on a branch preview: the pre-2026-12-08 answer, no [UNVERIFIED] mail.
-  const host = "failopen-staging-2026-12.plsmain.pages.dev";
-  const f = fields();
-  delete f["cf-turnstile-response"];
-  const r = await post(f, { host });
-  assert.equal(r.status, 400);
-  assert.equal(r.json.success, false);
-  assert.ok(!r.json.received);
-  noMail(r, "preview, no token");
-  assert.equal(lastLog().outcome, "rejected");
-  assert.equal(lastLog().reason, "unverified-off-production");
-  assert.equal(lastLog().why, "no-token");
-  // A forged token on an old deployment's address: siteverify refuses it, still nothing sent.
+test("no robot check: no token, a junk token or an old page's Turnstile field are all accepted the same way", async () => {
   resetWorld();
-  world.sv = FORGED;
-  const r2 = await post(fields(), { host: "2b85327c.plsmain.pages.dev" });
-  assert.equal(r2.status, 400);
-  noMail(r2, "old deployment, forged token");
-  assert.equal(lastLog().why, "turnstile");
-  // www counts as the live site.
-  resetWorld();
-  const f3 = fields();
-  delete f3["cf-turnstile-response"];
-  assertUnverified(await post(f3, { host: "www.prolinksystems.com" }), "no-token", f3);
-});
-
-// ---------------------------------------------------------------- hostname and action: not a verified lead -> [UNVERIFIED]
-test("a token solved on a preview / old deployment, used on production: [UNVERIFIED] to info@ only, no token written to D1", async () => {
-  world.sv = { success: true, hostname: "2b85327c.plsmain.pages.dev", action: "contact" };
-  const f = fields();
-  assertUnverified(await post(f), "hostname", f);
-  assert.match(sends()[0].body.content, /solved on another site or host \(host 2b85327c\.plsmain\.pages\.dev\)/);
-  assert.ok(!db.rows("contact_token").some((x) => x.h === tokenKey(f["cf-turnstile-response"])));
-});
-
-test("a token from another site, or with no hostname at all: [UNVERIFIED]", async () => {
-  world.sv = { success: true, hostname: "evil.example", action: "contact" };
-  assertUnverified(await post(fields()), "hostname", null, "evil.example");
-  resetWorld();
-  world.sv = { success: true, action: "contact" };
-  assertUnverified(await post(fields()), "hostname", null, "no hostname");
-});
-
-test("TURNSTILE_ALLOWED_HOSTNAMES (local testing with Cloudflare's dummy keys) accepts the listed hostname", async () => {
-  world.sv = { success: true, hostname: "example.com", action: "contact" };
-  const r = await post(fields(), { host: "localhost:8788", env: Object.assign({}, ENV, { TURNSTILE_ALLOWED_HOSTNAMES: "example.com" }) });
-  assert.equal(r.status, 200);
-});
-
-test("a checkout token (action 'checkout') on /api/contact: [UNVERIFIED]", async () => {
-  world.sv = { success: true, hostname: "prolinksystems.com", action: "checkout" };
-  const f = fields();
-  assertUnverified(await post(f), "action", f);
-  assert.match(sends()[0].body.content, /another kind of widget \(action checkout\)/);
-});
-
-test("an unlabeled token (page opened before the 2026-11-26 release): [UNVERIFIED], not sent away to reload", async () => {
-  world.sv = { success: true, hostname: "prolinksystems.com", action: "" };
-  const f = fields();
-  assertUnverified(await post(f), "unlabeled-widget", f);
-});
-
-// ---------------------------------------------------------------- every failed robot check: [UNVERIFIED], never dropped
-test("no token at all (the check didn't load, or wasn't completed): [UNVERIFIED] without asking Cloudflare", async () => {
-  for (const over of [{ "cf-turnstile-response": "" }, { "cf-turnstile-response": undefined }]) {
-    resetWorld();
-    const f = fields(over);
-    assertUnverified(await post(f), "no-token", f, JSON.stringify(over));
-    assert.equal(siteverifyCalls(), 0);
-  }
-});
-
-test("a forged token (invalid-input-response): [UNVERIFIED]", async () => {
-  world.sv = FORGED;
-  const f = fields();
-  assertUnverified(await post(f), "turnstile", f);
-  assert.match(sends()[0].body.content, /Cloudflare rejected the robot-check token \(invalid-input-response\)/);
-});
-
-test("an expired or already-used token whose lead was never sent (timeout-or-duplicate): [UNVERIFIED]", async () => {
-  world.sv = { success: false, "error-codes": ["timeout-or-duplicate"] };
-  const f = fields();
-  assertUnverified(await post(f), "expired-or-used", f);
-});
-
-test("a Turnstile secret Cloudflare rejects (invalid-input-secret, e.g. after a key rotation): [UNVERIFIED]", async () => {
-  for (const codes of [["invalid-input-secret"], ["missing-input-secret"], ["invalid-input-secret", "timeout-or-duplicate"]]) {
-    resetWorld();
-    world.sv = { success: false, "error-codes": codes };
-    const f = fields();
-    assertUnverified(await post(f), "turnstile-unavailable", f, codes.join(","));
-  }
-});
-
-test("Cloudflare-side failure (internal-error, siteverify unreachable, a non-JSON reply): [UNVERIFIED]", async () => {
-  world.sv = { success: false, "error-codes": ["internal-error"] };
-  assertUnverified(await post(fields()), "turnstile-unavailable", null, "internal-error");
-  resetWorld();
-  world.siteverifyThrows = true;
-  assertUnverified(await post(fields()), "turnstile-unavailable", null, "siteverify unreachable");
-  resetWorld();
-  world.siteverifyHtml = true;
-  assertUnverified(await post(fields()), "turnstile-unavailable", null, "non-JSON reply");
-});
-
-test("any other failure (unknown codes, no codes, success not exactly true): [UNVERIFIED]", async () => {
-  for (const sv of [{ success: false, "error-codes": ["bad-request"] }, { success: false }, { success: "true", hostname: "prolinksystems.com", action: "contact" }]) {
-    resetWorld();
-    world.sv = sv;
-    assertUnverified(await post(fields()), "turnstile", null, JSON.stringify(sv));
-  }
-});
-
-test("a token longer than any real one (2048 characters): [UNVERIFIED] without asking Cloudflare", async () => {
-  const f = fields({ "cf-turnstile-response": "x".repeat(2049) });
-  assertUnverified(await post(f), "bad-token", f);
-  assert.equal(siteverifyCalls(), 0);
-  resetWorld();
-  assert.equal((await post(fields({ "cf-turnstile-response": "y".repeat(2048) }))).status, 200);
-});
-
-test("the Turnstile secret missing from the configuration (our side): [UNVERIFIED], Cloudflare not asked", async () => {
-  const f = fields();
-  assertUnverified(await post(f, { env: Object.assign({}, ENV, { TURNSTILE_SECRET_KEY: "" }) }), "no-secret", f);
-  assert.equal(siteverifyCalls(), 0);
-});
-
-test("the same [UNVERIFIED] message twice (double click, resend): the same reference, one mail", async () => {
-  world.sv = FORGED;
-  const f = fields();
-  const a = await post(f);
-  assertUnverified(a, "turnstile", f);
-  const b = await post(Object.assign({}, f, { "cf-turnstile-response": "tok-" + uniq() }), { handler: isolateB.onRequestPost });
-  assert.equal(b.status, 202);
-  assert.equal(b.json.refNumber, a.json.refNumber);
-  assert.equal(sends().length, 1);
-  assert.equal(lastLog().outcome, "duplicate");
-  const c = await post(fields({ email: f.email, message: "Also: the printer." }));   // a different message is new
-  assert.equal(c.status, 202);
-  assert.notEqual(c.json.refNumber, a.json.refNumber);
-  assert.equal(sends().length, 2);
-});
-
-test("[UNVERIFIED] with Graph down: 502 'call', nothing recorded; the resend goes through once Graph is back", async () => {
-  world.sv = FORGED;
-  world.sendStatus = 503;
-  const f = fields();
-  const r = await post(f);
-  assert.equal(r.status, 502);
-  assert.match(r.json.message, /call 1-800-890-6133/);
-  world.sendStatus = 202;
-  calls = [];
-  assertUnverified(await post(f), "turnstile", f);
-});
-
-test("fields the notification rows don't show are listed under 'Other fields' (verified and [UNVERIFIED])", async () => {
-  const extra = { team_size: "11-25", content_security: "Yes <b>please</b>", cmmc_level: "" };
-  assert.equal((await post(fields(extra))).status, 200);
-  const html = sends()[0].body.content;
-  assert.match(html, /Other fields/);
-  assert.match(html, /team_size<\/td><td style="font-weight:600">11-25/);
-  assert.ok(html.includes("Yes &lt;b&gt;please&lt;/b&gt;"));         // escaped
-  assert.ok(!html.includes("cmmc_level"));                            // empty: skipped
-  assert.ok(!html.includes("cf-turnstile-response") && !html.includes("tok-"));
-  resetWorld();
-  world.sv = FORGED;
-  assert.equal((await post(fields(extra))).status, 202);
-  assert.match(sends()[0].body.content, /team_size<\/td><td style="font-weight:600">11-25/);
-  resetWorld();
-  await post(fields());
-  assert.doesNotMatch(sends()[0].body.content, /Other fields/);     // the usual forms: no extra block
-});
-
-test("the form is checked BEFORE the token is spent: a missing name or bad email doesn't use up the robot check", async () => {
-  let r = await post(fields({ first_name: "" }));
-  assert.equal(r.status, 400);
-  assert.match(r.json.message, /enter your name and email/);
-  r = await post(fields({ email: "not-an-email" }));
-  assert.equal(r.status, 400);
-  assert.match(r.json.message, /valid email/);
-  assert.equal(siteverifyCalls(), 0);
-  noMail(r);
-});
-
-test("an address pasted with spaces around it is accepted (trimmed), not refused as invalid", async () => {
-  const f = fields();
-  const r = await post(Object.assign({}, f, { email: "  " + f.email + " " }));
-  assert.equal(r.status, 200);
-  assert.equal(sends()[0].replyTo[0].emailAddress.address, f.email);
-  assert.equal(sends()[1].toRecipients[0].emailAddress.address, f.email);
-});
-
-test("honeypot -> 200 and nothing sent (with or without a token); invalid JSON / null / array body -> 400; GET -> 405", async () => {
-  const h = await post(fields({ botcheck: "on" }));
-  assert.equal(h.status, 200);
-  assert.equal(calls.length, 0);
-  assert.equal((await post(fields({ botcheck: "on", "cf-turnstile-response": "" }))).status, 200);
-  assert.equal(calls.length, 0);
-  assert.equal((await post("{not json")).status, 400);
-  assert.equal((await post("null")).status, 400);
-  assert.equal((await post("[]")).status, 400);
-  const g = await onRequest({ request: new Request("https://prolinksystems.com/api/contact"), env: ENV });
-  assert.equal(g.status, 405);
-});
-
-test("the mail settings are required: 500 'Server not configured.' and nothing sent", async () => {
-  for (const k of ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"]) {
-    const env = Object.assign({}, ENV, { [k]: "" });
-    const r = await post(fields(), { env });
-    assert.equal(r.status, 500, k);
-    assert.equal(r.json.message, "Server not configured.");
-  }
-  assert.equal(calls.length, 0);
-});
-
-test("the D1 binding missing, or not a D1 database (our side): handled as an outage, the verified lead still reaches info@", async () => {
-  // undefined = not bound; an object = a KV namespace bound under the wrong name.
-  for (const CONTACT_DB of [undefined, { get() {}, put() {} }]) {
-    resetWorld();
-    const r = await post(fields(), { env: Object.assign({}, ENV, { CONTACT_DB }) });
+  for (const extra of [{}, { "cf-turnstile-response": "garbage" }, { "cf-turnstile-response": "" }, { turnstile_token: "x".repeat(5000) }]) {
+    const r = await post(fields(extra));
     assert.equal(r.status, 200);
     assert.equal(r.json.success, true);
-    assert.equal(r.json.confirmation, false);        // no confirmation to the typed address during an outage
-    assert.equal(sends().length, 1);
-    assert.equal(lastLog().store, "degraded");
   }
+  assert.equal(notifications().length, 4);
+  assert.ok(!calls.some((u) => /challenges\.cloudflare\.com/.test(u)));
 });
 
-test("the release probe POST {} still answers 'Verification failed' when configured (and sends nothing)", async () => {
-  const r = await post({});
-  assert.equal(r.status, 400);
-  assert.match(r.json.message, /Verification failed/);
-  assert.equal(calls.length, 0);
-});
-
-test("neither a name nor an email (a bot): dropped with or without a token, nothing sent", async () => {
-  for (const over of [{ first_name: "", last_name: "", email: "" }, { first_name: " ", email: " ", "cf-turnstile-response": "" },
-    { first_name: undefined, email: undefined, name: "" }]) {
-    resetWorld();
-    const r = await post(fields(over));
-    assert.equal(r.status, 400, JSON.stringify(over));
-    assert.equal(calls.length, 0, JSON.stringify(over));
-    assert.equal(lastLog().reason, "empty");
-  }
-});
-
-// ---------------------------------------------------------------- health check
-test("GET /api/contact?health=1: ok + version + d1 when configured; 503 without D1 or when D1 fails; never sends", async () => {
-  const get = (env) => onRequest({ request: new Request("https://prolinksystems.com/api/contact?health=1"), env });
-  let r = await get(ENV);
-  assert.equal(r.status, 200);
-  const j = await r.json();
-  assert.equal(j.ok, true);
-  assert.equal(j.store, "d1");
-  assert.match(j.version, /^\d{4}-\d{2}-\d{2}[a-z]?$/);   // a release date, plus a letter for a second release that day
-  r = await get(Object.assign({}, ENV, { CONTACT_DB: undefined }));
-  assert.equal(r.status, 503);
-  assert.equal((await r.json()).reason, "not-configured");
-  db.fail = true;
-  r = await get(ENV);
-  assert.equal(r.status, 503);
-  assert.equal((await r.json()).reason, "store-unavailable");
-  assert.equal(calls.length, 0);
-});
-
-// ---------------------------------------------------------------- once per token (D1, global)
-test("the same token twice: the repeat gets the first reference and nothing is sent again", async () => {
-  const f = fields();
-  const a = await post(f);
-  const b = await post(f);
-  assert.equal(a.status, 200);
-  assert.equal(b.status, 200);
-  assert.equal(b.json.refNumber, a.json.refNumber);
-  assert.equal(sends().length, 2);
-  assert.equal(siteverifyCalls(), 1);
-});
-
-test("a token replayed on another isolate / data center: Cloudflare says 'used', D1 knows the lead -> same reference, nothing sent", async () => {
-  const f = fields();
-  const a = await post(f);
-  cache.m.clear();                                  // another data center: nothing shared but D1
-  const b = await post(f, { handler: isolateB.onRequestPost });
-  assert.equal(b.status, 200);
-  assert.equal(b.json.refNumber, a.json.refNumber);
-  assert.equal(sends().length, 2);
-  assert.equal(lastLog().outcome, "duplicate");
-});
-
-test("a processed token replayed hours later still sends nothing", async () => {
-  const f = fields();
-  const a = await post(f);
-  clockOffset += 6 * 3600;
-  const b = await post(f, { handler: isolateB.onRequestPost });
-  assert.equal(b.status, 200);
-  assert.equal(b.json.refNumber, a.json.refNumber);
-  assert.equal(sends().length, 2);
-});
-
-test("while the first request for a token is still running, a repeat elsewhere gets 409 and sends nothing", { timeout: 5000 }, async () => {
-  const f = fields();
-  let release;
-  world.graphGate = new Promise((r) => { release = r; });
-  const timer = setTimeout(() => release(), 1000);  // never hang
-  try {
-    const first = post(f);
-    await new Promise((r) => setTimeout(r, 30));
-    const repeat = await post(f, { handler: isolateB.onRequestPost });
-    assert.equal(repeat.status, 409);
-    assert.match(repeat.json.message, /already being sent/);
-    release();
-    assert.equal((await first).status, 200);
-  } finally {
-    clearTimeout(timer);
-    release();
-  }
-  assert.equal(sends().length, 2);
-});
-
-test("an abandoned claim (a crash mid-request) expires and does not block the token for good", async () => {
-  const t = "tok-" + uniq();
-  const now = Math.floor(Date.now() / 1000);
-  await post(fields());                             // make sure the tables exist
-  db.db.prepare("INSERT INTO contact_token (h, v, exp) VALUES (?, 'pending', ?)").run(tokenKey(t), now - 1);
+test("a page opened before v5 (old script, no form_version): delivered as a normal lead, but success:false so the old script never sends contact details to Google", async () => {
   resetWorld();
-  const r = await post(fields({ "cf-turnstile-response": t }));
+  const old = fields();
+  delete old.form_version;
+  const r = await post(Object.assign(old, { "cf-turnstile-response": "" }));
   assert.equal(r.status, 200);
-  assert.equal(sends().length, 2);
-});
-
-test("Graph down -> 502, nothing recorded; the same token again reaches info@ [UNVERIFIED] (Cloudflare: used); a fresh check is verified", async () => {
-  world.sendStatus = 503;
-  const f = fields();
-  assert.equal((await post(f)).status, 502);
-  assert.ok(!db.rows("contact_token").some((x) => x.h === tokenKey(f["cf-turnstile-response"])));
-  world.sendStatus = 202;
-  calls = [];                                       // count only what follows
-  assertUnverified(await post(f), "expired-or-used", f);
-  calls = [];
-  const fresh = await post(fields({ email: f.email }));
-  assert.equal(fresh.status, 200);
-  assert.equal(sends().length, 2);
-});
-
-// ---------------------------------------------------------------- rate limits
-test("per-IP limit (D1, global): the 6th verified submission within 10 minutes gets 429; other IPs and later windows are fine", async () => {
-  alignTo(600);
-  const ip = newIp();
-  for (let i = 0; i < 5; i++) assert.equal((await post(fields(), { ip })).status, 200, `submission ${i + 1}`);
-  const blocked = await post(fields(), { ip });
-  assert.equal(blocked.status, 429);
-  assert.match(blocked.json.message, /Too many attempts/);
-  assert.ok(Number(blocked.headers.get("Retry-After")) > 0);
-  assert.equal(lastLog().reason, "rate-limit:sent");
-  assert.equal(sends().length, 10);
-  assert.equal((await post(fields(), { ip: newIp() })).status, 200);
-  clockOffset += 601;                               // next 10-minute window
-  assert.equal((await post(fields(), { ip })).status, 200);
-});
-
-test("the per-IP limit is global: 3 submissions in one data center + 3 in another -> the 6th is refused", async () => {
-  alignTo(600);
-  const ip = newIp();
-  for (let i = 0; i < 3; i++) assert.equal((await post(fields(), { ip })).status, 200);
-  cache.m.clear();                                  // another data center: nothing shared but D1
-  for (let i = 0; i < 2; i++) assert.equal((await post(fields(), { ip, handler: isolateB.onRequestPost })).status, 200);
-  assert.equal((await post(fields(), { ip, handler: isolateB.onRequestPost })).status, 429);
-});
-
-test("16 concurrent verified submissions from one IP over two isolates: exactly 5 accepted (atomic D1 counting)", async () => {
-  alignTo(600);
-  const ip = newIp();
-  const rs = await Promise.all(Array.from({ length: 16 }, (_, i) => post(fields(), { ip, handler: i % 2 ? isolateB.onRequestPost : onRequestPost })));
-  assert.equal(rs.filter((r) => r.status === 200).length, 5);
-  assert.equal(rs.filter((r) => r.status === 429).length, 11);
-  assert.equal(sends().length, 10);
-});
-
-test("daily cap: 20 verified submissions per IP per day", async () => {
-  alignTo(86400);
-  const ip = newIp();
-  let ok = 0;
-  for (let w = 0; w < 5 && ok < 21; w++) {
-    for (let i = 0; i < 5; i++) { const r = await post(fields(), { ip }); if (r.status === 200) ok++; }
-    clockOffset += 601;
+  assert.equal(r.json.received, true);
+  assert.equal(r.json.success, false, "old scripts fire conversions + enhanced conversions only on success:true");
+  assert.equal(r.json.countable, true, "still a real lead for reporting");
+  assert.equal(notifications().length, 1);
+  assert.equal(notifications()[0].subject, `New Contact Form Submission — Pro Link Systems Website [${r.json.refNumber}]`);
+  assert.equal(confirmations().length, 1);
+  for (const v of ["20261208b", "", "x", "2026121"]) {
+    const r2 = await post(fields({ form_version: v }));
+    assert.equal(r2.json.success, false, "form_version " + JSON.stringify(v));
   }
-  assert.equal(ok, 20);
+  assert.equal((await post(fields({ form_version: "20270301" }))).json.success, true, "later versions count");
 });
 
-test("per-IP limit counts IPv6 clients by their /64", async () => {
-  alignTo(600);
-  const p = `2001:db8:${(seq % 9000) + 100}:1`;
-  for (let i = 0; i < 5; i++) assert.equal((await post(fields(), { ip: `${p}::${i + 1}` })).status, 200);
-  assert.equal((await post(fields(), { ip: `${p}:0:0:0:beef` })).status, 429);
-});
-
-test("junk traffic: 3 [UNVERIFIED] per IP per 10 minutes, then 429; every POST throttled at 10 before Cloudflare; D1 only counts the day", async () => {
-  alignTo(600);
-  const ip = newIp();
-  world.sv = FORGED;
-  const keysBefore = new Set(db.rows("contact_counter").map((x) => x.k));
-  const tokensBefore = db.rows("contact_token").length;
-  const statuses = [];
-  for (let i = 0; i < 12; i++) statuses.push((await post(fields(), { ip })).status);
-  assert.deepEqual(statuses, [202, 202, 202, 429, 429, 429, 429, 429, 429, 429, 429, 429]);
-  assert.equal(siteverifyCalls(), 10);              // the 11th and 12th stop at the edge limit
-  assert.equal(sends().length, 3);
-  assert.equal(db.rows("contact_token").length, tokensBefore);
-  const newKeys = db.rows("contact_counter").map((x) => x.k).filter((k) => !keysBefore.has(k));
-  assert.ok(newKeys.every((k) => /^unverified-86400-\d+-all$/.test(k)), newKeys.join(","));
-});
-
-test("[UNVERIFIED] per IP per day: at most 10", async () => {
-  alignTo(86400);
-  const ip = newIp();
-  world.sv = FORGED;
-  let ok = 0;
-  for (let w = 0; w < 5; w++) {
-    for (let i = 0; i < 3; i++) if ((await post(fields(), { ip })).status === 202) ok++;
-    clockOffset += 601;
-  }
-  assert.equal(ok, 10);
-  assert.equal(sends().length, 10);
-});
-
-test("[UNVERIFIED] daily cap for everyone (D1, default 50): the 51st gets 503 'call'; remembered; verified leads unaffected", async () => {
-  alignTo(86400);
-  const env = Object.assign({}, ENV);
-  delete env.CONTACT_UNVERIFIED_DAILY_MAX;         // the production default
-  const day = Math.floor(Date.now() / 1000 / 86400);
-  const count = () => (db.rows("contact_counter").find((x) => x.k === `unverified-86400-${day}-all`) || {}).n;
-  world.sv = FORGED;
-  for (let i = 0; i < 50; i++) assert.equal((await post(fields(), { env })).status, 202, `unverified ${i + 1}`);
-  const r = await post(fields(), { env });
-  assert.equal(r.status, 503);
-  assert.match(r.json.message, /temporarily unavailable.*1-800-890-6133/);
-  assert.equal(lastLog().reason, "rate-limit:unverified-daily");
-  assert.equal(sends().length, 50);
-  assert.equal(count(), 51);
-  assert.equal((await post(fields(), { env })).status, 503);
-  assert.equal(count(), 51);                        // remembered for the day: D1 isn't written again
+test("phone only (no email): accepted as a lead; the notification says to call; no reply-to, no confirmation", async () => {
   resetWorld();
-  assert.equal((await post(fields(), { env })).status, 200);   // verified leads are not capped
-  clockOffset += 86400;                             // a new UTC day: the cap starts over
-  world.sv = FORGED;
-  assert.equal((await post(fields(), { env })).status, 202);
-});
-
-test("no client IP header (local development): not counted per IP", async () => {
-  for (let i = 0; i < 7; i++) assert.equal((await post(fields(), { ip: "" })).status, 200);
-});
-
-// ---------------------------------------------------------------- visitor confirmation gates
-test("confirmations to one address are capped at 2 per day, globally; the lead still reaches info@ and says why", async () => {
-  alignTo(86400);
-  const email = `repeat.${uniq()}@example.com`;
-  assert.equal((await post(fields({ email }))).status, 200);
-  assert.equal((await post(fields({ email }), { handler: isolateB.onRequestPost })).status, 200);
-  assert.equal(sends().length, 4);
-  const r = await post(fields({ email }));
+  const r = await post(fields({ email: "", phone: "+44 20 7946 0958 ext. 12" }));
   assert.equal(r.status, 200);
-  assert.equal(sends().length, 5);                  // notification only
-  assert.match(sends()[4].body.content, /No confirmation email was sent to this visitor/);
-  assert.equal(lastLog().confirmation, "skipped:address-cap");
+  assert.equal(r.json.success, true);
+  assert.equal(r.json.confirmation, false);
+  const n = notifications()[0];
+  assert.deepEqual(n.replyTo, []);
+  assert.match(n.html, /No usable email address/);
+  assert.match(n.html, /\+44 20 7946 0958 ext\. 12/);
+  assert.equal(confirmations().length, 0);
 });
 
-test("link-like text in an echoed field: lead captured, no confirmation to the typed address", async () => {
-  for (const over of [{ first_name: "Visit www.cheap-meds.example" }, { company: "http://spam.example/win" },
-    { last_name: "contact me at someone@else.example" }, { company: "bestdeals.ru" }]) {
-    resetWorld();
-    const r = await post(fields(over));
-    assert.equal(r.status, 200);
-    assert.equal(sends().length, 1, JSON.stringify(over));
-    assert.equal(sends()[0].toRecipients[0].emailAddress.address, "info@prolinksystems.com");
-    assert.equal(lastLog().confirmation, "skipped:linkish");
-    assert.equal(r.json.confirmation, false);       // the page can say "we'll reply personally"
-  }
+test("a typo'd email WITH a phone number is accepted (we can call); the notification shows what they typed", async () => {
   resetWorld();
-  assert.equal((await post(fields())).json.confirmation, undefined);
-});
-
-test("ordinary punctuation is not mistaken for a link (St. John's, J.P. Morgan, 555.123.4567)", async () => {
-  const r = await post(fields({ first_name: "J.P.", last_name: "O'Neil", company: "St. John's Health", phone: "555.123.4567" }));
+  const r = await post(fields({ email: "dana@riveradental", phone: "(818) 555-0100 x204" }));
   assert.equal(r.status, 200);
-  assert.equal(sends().length, 2);
+  assert.equal(r.json.received, true);
+  assert.match(notifications()[0].html, /they typed "dana@riveradental"/);
 });
 
-test("echoed fields are clipped in the confirmation; the notification keeps the full text", async () => {
-  const longName = "A".repeat(300);
-  await post(fields({ first_name: longName }));
-  const [notify, confirm] = sends();
-  assert.ok(notify.body.content.includes(longName));
-  assert.ok(!confirm.body.content.includes("A".repeat(41)));
-  assert.ok(confirm.body.content.includes("A".repeat(39) + "…"));
+test("no way to reply (no email, no phone): 400 with a field message, nothing stored or sent", async () => {
+  resetWorld();
+  const before = DB.rows().length;
+  const r1 = await post(fields({ email: "", phone: "" }));
+  assert.equal(r1.status, 400);
+  assert.equal(r1.json.received, false);
+  assert.match(r1.json.errors.email, /email address or phone number/);
+  const r2 = await post(fields({ email: "dana@riveradental", phone: "12" }));
+  assert.equal(r2.status, 400);
+  assert.match(r2.json.errors.email, /check your email address/);
+  const r3 = await post({});                         // the release probe
+  assert.equal(r3.status, 400);
+  assert.equal(DB.rows().length, before);
+  assert.equal(sent.length, 0);
 });
 
-// ---------------------------------------------------------------- D1 outage
-test("D1 outage, default 'degrade': the verified lead reaches info@, NO confirmation goes to the typed address", async () => {
-  db.fail = true;
-  const f = fields();
+test("name, company, message and dropdowns are optional; any phone format and personal email providers are accepted", async () => {
+  resetWorld();
+  const cases = [
+    { first_name: "", last_name: "", company: "", message: "", interest: "", email: `x${uniq()}@gmail.com` },
+    { email: `y${uniq()}@yahoo.com`, phone: "818.555.0100" },
+    { email: `z${uniq()}@outlook.com`, phone: "+1 (818) 555-0100 ext 7" },
+    { email: `w${uniq()}@icloud.com`, phone: "0044 7700 900123" },
+    { email: `  v${uniq()}@Hotmail.com. `, phone: "" },                 // pasted with spaces and a full stop
+    { email: `mailto:<u${uniq()}@aol.com>` },
+  ];
+  for (const c of cases) {
+    const r = await post(fields(c));
+    assert.equal(r.status, 200, JSON.stringify(c));
+    assert.equal(r.json.success, true);
+  }
+  assert.match(notifications()[0].html, /\(no name given\)/);
+});
+
+test("an Ads-page form that sends 'name' (one field) is split into first and last name", async () => {
+  resetWorld();
+  const f = fields({ first_name: undefined, last_name: undefined, name: "Maria del Carmen Lopez", source_page: "managed-it-services" });
+  delete f.first_name; delete f.last_name;
   const r = await post(f);
   assert.equal(r.status, 200);
-  assert.equal(sends().length, 1);
-  assert.equal(sends()[0].toRecipients[0].emailAddress.address, "info@prolinksystems.com");
-  assert.match(sends()[0].body.content, /rate-limit database was unavailable/);
-  assert.equal(lastLog().store, "degraded");
-  assert.equal(lastLog().confirmation, "skipped:store-unavailable");
-  const again = await post(f);                      // once per token still holds (memory / data-center cache)
-  assert.equal(again.json.refNumber, r.json.refNumber);
-  assert.equal(sends().length, 1);
+  assert.match(notifications()[0].html, /New website inquiry — Maria del Carmen Lopez/);
 });
 
-test("D1 outage, 'degrade': the per-IP limit falls back to this data center's counters", async () => {
-  alignTo(600);
+// ================================================================= durability
+test("Graph send failing: the visitor is still told it was received (it is stored), and nothing is lost", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  world.sendStatus = 503;
+  const r = await post(fields(), { env });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.received, true);
+  const stored = row(db, r.json.refNumber);
+  assert.equal(stored.status, "pending");
+  assert.equal(stored.last_error, "send-503");
+  assert.ok(stored.payload, "the submission is kept until it is delivered");
+  assert.equal(notifications().length, 0);
+  // Microsoft recovers; the next sweep (any request — here the health check) delivers it.
+  world.sendStatus = 202;
+  advance(31);
+  const h = await get("/api/contact?health=1", { env });
+  assert.equal(h.json.version, "2026-12-15-v5");
+  assert.equal(notifications().length, 1);
+  assert.equal(row(db, r.json.refNumber).status, "sent");
+  assert.equal(row(db, r.json.refNumber).attempts, 2);
+  assert.equal(confirmations().length, 1, "confirmation still goes out (under 2 hours late)");
+});
+
+test("Graph login failing for hours: health turns red after 30 minutes; delivery resumes with a Delayed banner; no late confirmation", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  world.tokenStatus = 401;
+  const r = await post(fields(), { env });
+  assert.equal(r.json.received, true);
+  assert.equal(row(db, r.json.refNumber).last_error, "token-401");
+  advance(10 * 60);
+  let h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200, "10 minutes waiting: still green");
+  assert.equal(h.json.queue.pending, 1);
+  advance(25 * 60);
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 503);
+  assert.equal(h.json.reason, "delivery-delayed");
+  assert.ok(h.json.queue.oldest_pending_min >= 30);
+  // fixed 3 hours later
+  advance(3 * 3600);
+  world.tokenStatus = 200;
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(notifications().length, 1);
+  assert.match(notifications()[0].html, /Delayed delivery/);
+  assert.equal(row(db, r.json.refNumber).confirm, "skipped:late");
+  assert.equal(confirmations().length, 0);
+  nextSweep();
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.equal(h.json.queue.pending, 0);
+});
+
+test("a notification still failing after 7 days is marked failed; health stays red until someone resolves it", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  world.sendStatus = 500;
+  const r = await post(fields(), { env });
+  for (let i = 0; i < 12; i++) { advance(24 * 3600 / 1.5); await get("/api/contact?health=1", { env }); }
+  const stored = row(db, r.json.refNumber);
+  assert.equal(stored.status, "failed");
+  assert.ok(stored.payload, "never purged while undelivered");
+  const h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 503);
+  assert.equal(h.json.reason, "delivery-failed");
+  world.sendStatus = 202;
+});
+
+test("Microsoft refusing the visitor's address as reply-to (400): sent again without reply-to, not lost", async () => {
+  resetWorld();
+  world.sendStatusFor = (m) => (m.message.replyTo ? 400 : 202);
+  const r = await post(fields());
+  assert.equal(r.json.received, true);
+  assert.equal(notifications().length, 1);
+  assert.deepEqual(notifications()[0].replyTo, []);
+  assert.equal(row(DB, r.json.refNumber).status, "sent");
+});
+
+test("a delivery attempt that died mid-way (lease expired) is taken over by a later sweep", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const r = await post(fields(), { env });
+  db.db.prepare("UPDATE inquiry SET status = 'sending', lease = ?1 WHERE ref = ?2").run(nowSec() - 1, r.json.refNumber);
+  nextSweep();
+  await get("/api/contact?health=1", { env });
+  assert.equal(notifications().length, 2, "re-sent: a duplicate is better than a lost lead");
+  assert.equal(row(db, r.json.refNumber).status, "sent");
+});
+
+test("D1 down: the notification is sent directly (received, no confirmation); D1 AND Microsoft down: a clear 503", async () => {
+  resetWorld();
+  const { db, env } = fresh();
   db.fail = true;
-  const ip = newIp();
-  for (let i = 0; i < 5; i++) assert.equal((await post(fields(), { ip })).status, 200);
-  assert.equal((await post(fields(), { ip })).status, 429);
-  assert.equal(sends().length, 5);                  // notifications only
+  const r = await post(fields(), { env });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.received, true);
+  assert.equal(r.json.confirmation, false);
+  assert.equal(notifications().length, 1);
+  assert.match(notifications()[0].html, /database was unavailable/);
+  world.sendStatus = 503;
+  const r2 = await post(fields(), { env });
+  assert.equal(r2.status, 503);
+  assert.equal(r2.json.received, false);
+  assert.match(r2.json.message, /1-800-890-6133/);
+  world.sendStatus = 202;
 });
 
-test("D1 outage: failed robot checks still reach info@ as [UNVERIFIED] (per-IP caps only)", async () => {
-  db.fail = true;
-  for (const [sv, reason] of [[{ success: false, "error-codes": ["internal-error"] }, "turnstile-unavailable"],
-    [{ success: false, "error-codes": ["invalid-input-secret"] }, "turnstile-unavailable"],
-    [{ success: true, hostname: "prolinksystems.com", action: "" }, "unlabeled-widget"],
-    [{ success: false, "error-codes": ["timeout-or-duplicate"] }, "expired-or-used"]]) {
-    resetWorld();
-    world.sv = sv;
-    const f = fields();
-    assertUnverified(await post(f), reason, f, JSON.stringify(sv));
-    assert.equal(lastLog().store, "degraded");
-  }
-});
-
-test("D1 that hangs instead of failing: after the time limit it counts as an outage (no visitor left waiting)", { timeout: 5000 }, async () => {
+test("D1 hanging (slower than its time limit) counts as down: delivered directly, the visitor isn't kept waiting", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_DB_TIMEOUT_MS: "50" });
+  await post(fields(), { env });                    // creates the tables
+  resetWorld();
   db.hang = true;
-  const env = Object.assign({}, ENV, { CONTACT_DB_TIMEOUT_MS: "50" });
   const t0 = realNow();
   const r = await post(fields(), { env });
-  assert.equal(r.status, 200);
-  assert.equal(r.json.confirmation, false);
-  assert.equal(sends().length, 1);                  // notification only
-  assert.ok(realNow() - t0 < 1000, `took ${realNow() - t0} ms`);
-  const h = await onRequest({ request: new Request("https://prolinksystems.com/api/contact?health=1"), env });
-  assert.equal(h.status, 503);
-  const refuse = await post(fields(), { env: Object.assign({}, env, { CONTACT_DB_OUTAGE_MODE: "refuse" }) });
-  assert.equal(refuse.status, 503);
+  assert.equal(r.json.received, true);
+  assert.equal(notifications().length, 1);
+  assert.ok(realNow() - t0 < 3000);
 });
 
-test("D1 outage with CONTACT_DB_OUTAGE_MODE=refuse: 503 'temporarily unavailable', nothing sent", async () => {
-  db.fail = true;
-  const env = Object.assign({}, ENV, { CONTACT_DB_OUTAGE_MODE: "refuse" });
+test("no D1 binding at all: direct delivery; neither D1 nor mail configured: 500 'Server not configured.'", async () => {
+  resetWorld();
+  const env = envWith(undefined);
+  const r = await post(fields(), { env });
+  assert.equal(r.json.received, true);
+  assert.equal(notifications().length, 1);
+  const r2 = await post(fields(), { env: {} });
+  assert.equal(r2.status, 500);
+  assert.equal(r2.json.message, "Server not configured.");
+});
+
+test("mail settings missing but D1 bound: the submission is stored (received) and health says why it is red", async () => {
+  resetWorld();
+  const db = new FakeD1();
+  const env = { CONTACT_DB: db };
+  const r = await post(fields(), { env });
+  assert.equal(r.json.received, true);
+  assert.equal(row(db, r.json.refNumber).status, "pending");
+  assert.equal(row(db, r.json.refNumber).last_error, "not-configured");
+  const h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 503);
+  assert.equal(h.json.reason, "mail-not-configured");
+});
+
+// ================================================================= duplicates
+test("the same submission_id again (a retry after a network error): same reference, one notification", async () => {
+  resetWorld();
+  const f = fields();
+  const a = await post(f);
+  const b = await post(Object.assign({}, f, { message: f.message }));
+  assert.equal(b.status, 200);
+  assert.equal(b.json.refNumber, a.json.refNumber);
+  assert.equal(b.json.success, true);
+  assert.equal(notifications().length, 1);
+  assert.equal(confirmations().length, 1);
+});
+
+test("the same content within 10 minutes without an id (two tabs, a no-JavaScript resend): same reference", async () => {
+  resetWorld();
+  const f = fields();
+  delete f.submission_id;
+  const a = await post(f);
+  advance(120);
+  const b = await post(f);
+  assert.equal(b.json.refNumber, a.json.refNumber);
+  assert.equal(notifications().length, 1);
+});
+
+test("the same content after 10 minutes is a new inquiry whose notification names the earlier reference", async () => {
+  resetWorld();
+  const f = fields();
+  const a = await post(f);
+  advance(11 * 60);
+  const b = await post(Object.assign({}, f, { submission_id: "sid-again-" + uniq() }));
+  assert.notEqual(b.json.refNumber, a.json.refNumber);
+  assert.equal(notifications().length, 2);
+  assert.match(notifications()[1].html, new RegExp("sent earlier as Ref " + a.json.refNumber));
+});
+
+// ================================================================= spam: labeled, never dropped
+test("the old honeypot field (a cached page) is a spam signal: delivered as [SUSPECTED SPAM], no confirmation, not countable", async () => {
+  resetWorld();
+  const r = await post(fields({ botcheck: "on" }));
+  assert.equal(r.status, 200);
+  assert.equal(r.json.received, true);
+  assert.equal(r.json.success, false, "old cached page scripts fire conversions only on success:true");
+  assert.equal(r.json.countable, false);
+  assert.equal(r.json.confirmation, false);
+  const n = notifications()[0];
+  assert.match(n.subject, /^\[SUSPECTED SPAM\] New Contact Form Submission — Pro Link Systems Website \[PLS-/);
+  assert.match(n.html, /Possible spam/);
+  assert.match(n.html, /hidden field/);
+  assert.equal(confirmations().length, 0);
+});
+
+test("an SEO pitch with links is labeled suspected; a real inquiry with one link to their own site is a normal lead", async () => {
+  resetWorld();
+  const spam = await post(fields({ message: "We offer SEO services and backlinks to get you on the first page of Google: https://a.example/x https://b.example/y" }));
+  assert.equal(spam.json.countable, false);
+  const real = await post(fields({ message: "Our office server is failing, see our site https://riveradental.net for locations.", company: "riveradental.com" }));
+  assert.equal(real.json.countable, true);
+  assert.equal(notifications().filter((m) => /^\[SUSPECTED SPAM\]/.test(m.subject)).length, 1);
+});
+
+test("random-string bot fields are labeled; names like McDonald or DeShawn are not", async () => {
+  resetWorld();
+  const bot = await post(fields({ first_name: "pDKcTzVXfWbE", last_name: "HVkrjLUzXmQa", message: "kJhGfDsAqWeRtY" }));
+  assert.equal(bot.json.countable, false);
+  const human = await post(fields({ first_name: "DeShawn", last_name: "McDonald", company: "MacKenzie LLP" }));
+  assert.equal(human.json.countable, true);
+});
+
+test("a link in the name or phone field: no confirmation is sent (it would carry the link), still a delivered lead", async () => {
+  resetWorld();
+  const r = await post(fields({ company: "Visit www.cheap-deals.example now" }));
+  assert.equal(r.json.received, true);
+  assert.equal(r.json.confirmation, false);
+  assert.equal(notifications().length, 1);
+  assert.match(notifications()[0].html, /No confirmation email was sent/);
+  assert.equal(confirmations().length, 0);
+});
+
+// ================================================================= tests and staging
+test("an @prolinksystems.com sender is an internal [TEST]: delivered, confirmed to that address, not countable", async () => {
+  resetWorld();
+  const r = await post(fields({ email: "staff.test@prolinksystems.com" }));
+  assert.equal(r.json.countable, false);
+  assert.match(notifications()[0].subject, /^\[TEST\] /);
+  assert.equal(confirmations().length, 1);
+  const r2 = await post(fields({ test: "1" }));
+  assert.equal(r2.json.countable, false);
+  assert.match(notifications()[1].html, /pls_test=1/);
+  assert.equal(confirmations().length, 1, "a test to an outside address gets no confirmation");
+});
+
+test("a preview / staging host: [STAGING], never countable, confirmations only to @prolinksystems.com, never to reserved domains", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const a = await post(fields({ email: `synthetic.${uniq()}@example.com` }), { host: "lead-forms-v5.plsmain.pages.dev", env });
+  assert.equal(a.json.countable, false);
+  assert.equal(a.json.success, false);
+  assert.match(notifications()[0].subject, /^\[STAGING\] /);
+  assert.match(notifications()[0].html, /lead-forms-v5\.plsmain\.pages\.dev/);
+  assert.equal(confirmations().length, 0);
+  await post(fields({ email: "qa@prolinksystems.com" }), { host: "lead-forms-v5.plsmain.pages.dev", env });
+  assert.equal(confirmations().length, 1);
+  // staging rows are never processed by production sweeps (and vice versa)
+  assert.equal(row(db, a.json.refNumber).hostc, "stage");
+});
+
+test("a reserved test domain on production is accepted and delivered but never mailed a confirmation", async () => {
+  resetWorld();
+  const r = await post(fields({ email: `qa.${uniq()}@example.com` }));
+  assert.equal(r.json.received, true);
+  assert.equal(r.json.confirmation, false);
+  assert.equal(confirmations().length, 0);
+});
+
+// ================================================================= confirmations
+test("at most 2 confirmations per address per day; the third inquiry is still delivered", async () => {
+  resetWorld();
+  const email = `repeat.${uniq()}@riveradental.net`;
+  for (let i = 0; i < 3; i++) await post(fields({ email }));
+  assert.equal(notifications().length, 3);
+  assert.equal(confirmations().length, 2);
+});
+
+// ================================================================= abuse (extreme only)
+test("CONTACT_CONFIRM=off (operator switch): no visitor confirmations, inquiries still delivered", async () => {
+  resetWorld();
+  const { env } = fresh({ CONTACT_CONFIRM: "off" });
+  const r = await post(fields(), { env });
+  assert.equal(r.json.received, true);
+  assert.equal(notifications().length, 1);
+  assert.equal(confirmations().length, 0);
+});
+
+test("more than 10 an hour from one IP: the extra ones are held and sent as ONE digest; nothing is discarded", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const ip = "203.0.113.77";
+  const refs = [];
+  for (let i = 0; i < 12; i++) refs.push((await post(fields(), { ip, env })).json);
+  assert.ok(refs.every((j) => j.received === true), "every one is received");
+  assert.equal(notifications().length, 10);
+  assert.equal(db.rows().filter((r) => r.status === "held").length, 2);
+  // the next sweep (any request after 20 s; here the health check) sends ONE digest with both
+  nextSweep();
+  await get("/api/contact?health=1", { env });
+  let digests = sent.filter((m) => /\[HELD\]/.test(m.subject));
+  assert.equal(digests.length, 1);
+  assert.match(digests[0].subject, /^\[HELD\] 2 website inquiries held during heavy traffic/);
+  assert.match(digests[0].html, new RegExp(refs[11].refNumber));
+  assert.equal(db.rows().filter((r) => r.status === "held").length, 0);
+  // one more from the same network: held, and listed in the NEXT digest (at most one an hour)
+  const more = (await post(fields(), { ip, env })).json;
+  nextSweep();
+  await get("/api/contact?health=1", { env });
+  assert.equal(sent.filter((m) => /\[HELD\]/.test(m.subject)).length, 1);
+  assert.equal(row(db, more.refNumber).status, "held");
+  advance(3601);
+  await get("/api/contact?health=1", { env });
+  digests = sent.filter((m) => /\[HELD\]/.test(m.subject));
+  assert.equal(digests.length, 2);
+  assert.ok([...refs, more].every((j) => row(db, j.refNumber).status === "sent"), "nothing discarded");
+  assert.equal(confirmations().length, 10, "held submissions get no confirmation");
+});
+
+test("the daily email cap holds the rest into the digest (protects info@'s sending limits)", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_MAIL_DAY_MAX: "3" });
+  for (let i = 0; i < 5; i++) assert.equal((await post(fields(), { env })).json.received, true);
+  assert.equal(notifications().length, 3);
+  assert.equal(db.rows().filter((r) => r.status === "held").length, 2);
+  nextSweep();
+  await get("/api/contact?health=1", { env });
+  assert.equal(sent.filter((m) => /\[HELD\]/.test(m.subject)).length, 1);
+  assert.equal(db.rows().filter((r) => r.status === "sent").length, 5);
+});
+
+test("only a flood beyond the daily storage cap is refused (503 + phone), with one alert email that day", async () => {
+  resetWorld();
+  const { env } = fresh({ CONTACT_STORE_DAY_MAX: "3" });
+  for (let i = 0; i < 3; i++) assert.equal((await post(fields(), { env })).status, 200);
   const r = await post(fields(), { env });
   assert.equal(r.status, 503);
-  assert.match(r.json.message, /temporarily unavailable/);
-  noMail(r);
-  db.fail = false;                                  // D1 back: normal service, same settings
+  assert.equal(r.json.received, false);
+  assert.match(r.json.message, /1-800-890-6133/);
+  assert.equal(r.headers.get("Retry-After"), "300");
+  await post(fields(), { env });
+  assert.equal(sent.filter((m) => /\[ALERT\]/.test(m.subject)).length, 1);
+});
+
+test("payload limits: over 100 KB is refused (413); a 30,000-character message is shortened and marked, not refused", async () => {
   resetWorld();
-  assert.equal((await post(fields(), { env })).status, 200);
-  assert.equal(sends().length, 2);
+  const big = await post(JSON.stringify(fields({ message: "x".repeat(110 * 1024) })));
+  assert.equal(big.status, 413);
+  const long = await post(fields({ message: "Long story. ".repeat(2500) }));
+  assert.equal(long.status, 200);
+  assert.match(notifications()[0].html, /…\[shortened\]/);
+  assert.match(notifications()[0].html, /was shortened/);
 });
 
-test("Cache API unavailable or failing: submissions still go through (D1 does the counting)", async () => {
-  cache.fail = true;
-  assert.equal((await post(fields())).status, 200);
-  const saved = globalThis.caches;
-  delete globalThis.caches;
-  try {
-    assert.equal((await post(fields())).status, 200);
-  } finally {
-    globalThis.caches = saved;
-  }
-  assert.equal(sends().length, 4);
-});
-
-// ---------------------------------------------------------------- privacy
-test("logs never contain the client IP or the visitor's email address", async () => {
-  const ip = newIp();
+test("unreadable bodies get 400; only plain top-level values are read; __proto__ tricks are ignored", async () => {
+  resetWorld();
+  assert.equal((await post("{not json")).status, 400);
+  assert.equal((await post("[1,2]")).status, 400);
   const f = fields();
-  await post(f, { ip });
-  world.sv = { success: true, hostname: "evil.example", action: "contact" };
-  await post(fields(), { ip });
-  db.fail = true;
+  const body = JSON.stringify(f).replace(/^\{/, '{"__proto__":{"polluted":1},"nested":{"a":1},');
+  const r = await post(body);
+  assert.equal(r.status, 200);
+  assert.equal(({}).polluted, undefined);
+  assert.doesNotMatch(notifications()[0].html, /nested/);
+});
+
+test("everything the visitor typed is HTML-escaped in the notification", async () => {
   resetWorld();
-  await post(fields({ email: f.email }), { ip });
+  await post(fields({ first_name: "<script>alert(1)</script>", message: "<img src=x onerror=alert(1)>", team_size: "<b>9</b>" }));
+  const h = notifications()[0].html;
+  assert.doesNotMatch(h, /<script>|<img src=x|<b>9<\/b>/);
+  assert.match(h, /&lt;script&gt;/);
+  assert.match(h, /team_size/, "unknown fields are kept under Other fields");
+});
+
+// ================================================================= privacy
+test("Global Privacy Control / ad_measurement=off: click ids dropped, also from inside URLs", async () => {
+  resetWorld();
+  await post(fields({ gclid: "TEST-GCLID", landing_page: "/managed-it-services?gclid=TEST-GCLID&utm_source=google", ad_measurement: "off" }));
+  await post(fields({ gclid: "TEST-GCLID-2" }), { headers: { "Sec-GPC": "1" } });
+  for (const m of notifications()) {
+    assert.doesNotMatch(m.html, /TEST-GCLID/);
+    assert.match(m.html, /not kept: the visitor turned off advertising measurement/);
+  }
+});
+
+test("a delivered submission's contents are purged after 7 days; the reference, status and page stay", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const r = await post(fields(), { ip: "192.0.2.10", env });
+  assert.ok(row(db, r.json.refNumber).payload);
+  assert.ok(row(db, r.json.refNumber).iph);
+  advance(8 * 86400);
+  // a pending row makes the sweep do its work; force the occasional purge by running several sweeps
+  for (let i = 0; i < 60 && row(db, r.json.refNumber).payload; i++) { nextSweep(); await get("/api/contact?health=1", { env }); }
+  const after = row(db, r.json.refNumber);
+  assert.equal(after.payload, null);
+  assert.equal(after.iph, null);
+  assert.equal(after.status, "sent");
+  assert.equal(after.page, "contact");
+});
+
+test("logs never carry the email address, the IP or the message", async () => {
+  resetWorld();
+  const f = fields();
+  await post(f, { ip: "192.0.2.55" });
   const all = logs.join("\n");
-  assert.ok(!all.includes(ip));
-  assert.ok(!all.includes(f.email));
-  const stored = JSON.stringify([db.rows("contact_counter"), db.rows("contact_token")]);
-  assert.ok(!stored.includes(ip));
-  assert.ok(!stored.includes(f.email));
+  assert.doesNotMatch(all, new RegExp(f.email.replace(/[.]/g, "\\.")));
+  assert.doesNotMatch(all, /192\.0\.2\.55/);
+  assert.doesNotMatch(all, /Microsoft 365 \(/);
 });
 
-test("a verified lead's mail never carries [UNVERIFIED]", async () => {
-  await post(fields());
-  assert.equal(sends().length, 2);
-  for (const m of sends()) assert.doesNotMatch(m.subject + m.body.content, /UNVERIFIED/);
-});
-
-// ---------------------------------------------------------------- ad click ids and advertising opt-out (2026-12-07)
-// Synthetic attribution as the form scripts send it for a Google Ads click that landed on /it-help-desk and went on to
-// /contact (the landing page and the same-site referrer carry the click id in their query strings).
-const CAMPAIGN = "utm_source=google&utm_medium=cpc&utm_campaign=Managed_IT_Sept1&utm_content=it_support_problem_aware";
-const adFields = (over = {}) => fields(Object.assign({
-  landing_page: `/it-help-desk?${CAMPAIGN}&gclid=SYNTH-GCLID-0001#faq`,
-  first_referrer: "https://www.google.com/",
-  referrer: `https://prolinksystems.com/it-help-desk?${CAMPAIGN}&gclid=SYNTH-GCLID-0001`,
-  utm_source: "google", utm_medium: "cpc", utm_campaign: "Managed_IT_Sept1", utm_content: "it_support_problem_aware",
-  gclid: "SYNTH-GCLID-0001", gbraid: "SYNTH-GBRAID-0001", msclkid: "SYNTH-MSCLKID-0001",
-}, over));
-const notification = () => sends()[0].body.content;
-
-test("advertising allowed: the click id and the full landing page reach the lead email (the ads lead-quality loop)", async () => {
-  const r = await post(adFields());
-  assert.equal(r.status, 200);
-  const html = notification();
-  assert.match(html, /Google Ads/);
-  assert.match(html, /SYNTH-GCLID-0001/);
-  assert.match(html, /Ads lead-quality loop/);
-  assert.doesNotMatch(html, /not kept/);
-});
-
-test("Global Privacy Control (Sec-GPC: 1): no click id anywhere in the lead email; the campaign still says Google Ads", async () => {
-  const r = await post(adFields(), { extraHeaders: { "Sec-GPC": "1" } });
-  assert.equal(r.status, 200);
-  const html = notification();
-  assert.doesNotMatch(html, /SYNTH-(GCLID|GBRAID|MSCLKID)/);
-  assert.doesNotMatch(html, /gclid=|gbraid=|msclkid=/i);
-  assert.doesNotMatch(html, /Ads lead-quality loop/);
-  assert.match(html, /Ref PLS-[A-Z0-9]{6} · from Contact · Google Ads/);
-  assert.match(html, /\/it-help-desk\?utm_source=google&amp;utm_medium=cpc&amp;utm_campaign=Managed_IT_Sept1&amp;utm_content=it_support_problem_aware#faq/);
-  assert.match(html, /not kept: the visitor turned off advertising measurement/);
-  for (const m of sends()) assert.doesNotMatch(JSON.stringify(m), /SYNTH-/);   // the confirmation too
-  assert.ok(!logs.join("\n").includes("SYNTH-"));
-});
-
-test("an opt-out reported by the form script (ad_measurement=off: saved choice, EEA default) is honored the same way", async () => {
-  const r = await post(adFields({ ad_measurement: "off" }));
-  assert.equal(r.status, 200);
-  const html = notification();
-  assert.doesNotMatch(html, /SYNTH-|gclid=|gbraid=|msclkid=/i);
-  assert.match(html, /Google Ads/);
-  assert.match(html, /not kept/);
-});
-
-test("click ids are removed from URLs whatever their case or position; other parameters and the fragment stay", async () => {
-  await post(adFields({
-    landing_page: "/cloud-services?GCLID=SYNTH-A&utm_source=google&_gl=1*SYNTH-B*&utm_medium=cpc&wbraid=SYNTH-C#pricing",
-    first_referrer: "https://prolinksystems.com/?msclkid=SYNTH-D",
-    gclid: "", gbraid: "", msclkid: "",
-  }), { extraHeaders: { "Sec-GPC": "1" } });
-  const html = notification();
-  assert.doesNotMatch(html, /SYNTH-/);
-  assert.match(html, /\/cloud-services\?utm_source=google&amp;utm_medium=cpc#pricing/);
-  assert.match(html, /https:\/\/prolinksystems\.com\/</);   // "Came from" with nothing left of its query
-});
-
-test("Sec-GPC other than '1', or no opt-out at all: nothing is stripped", async () => {
-  await post(adFields(), { extraHeaders: { "Sec-GPC": "0" } });
-  assert.match(notification(), /SYNTH-GCLID-0001/);
-});
-
-test("an [UNVERIFIED] delivery honors the advertising opt-out too: no click id in that mail either", async () => {
-  const f = adFields();
-  delete f["cf-turnstile-response"];
-  const r = await post(f, { extraHeaders: { "Sec-GPC": "1" } });
-  assert.equal(r.status, 202);
-  const m = sends();
-  assert.equal(m.length, 1);
-  assert.match(m[0].subject, /^\[UNVERIFIED\] /);
-  assert.doesNotMatch(JSON.stringify(m[0]), /SYNTH-|gclid=|gbraid=|msclkid=/i);
-  assert.match(m[0].body.content, /Google Ads/);
-  assert.match(m[0].body.content, /not kept: the visitor turned off advertising measurement/);
-  assert.ok(!logs.join("\n").includes("SYNTH-"));
-  // Advertising allowed: the [UNVERIFIED] mail keeps the click id, like a verified one.
+// ================================================================= without JavaScript
+test("a plain form POST (no JavaScript): 303 to the thank-you page, which shows the reference", async () => {
   resetWorld();
-  const g = adFields();
-  delete g["cf-turnstile-response"];
-  assert.equal((await post(g)).status, 202);
-  assert.match(notification(), /SYNTH-GCLID-0001/);
+  const f = fields();
+  delete f.submission_id;
+  const request = new Request("https://prolinksystems.com/api/contact", { method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html", "CF-Connecting-IP": newIp(), Referer: "https://prolinksystems.com/managed-it-services-glendale" },
+    body: new URLSearchParams(f).toString() });
+  const res = await call(onRequestPost, request, ENV);
+  assert.equal(res.status, 303);
+  const loc = res.headers.get("Location");
+  assert.match(loc, /^\/api\/contact\?received=PLS-[A-Z0-9]{6}&back=%2Fcontact$/);
+  assert.equal(notifications().length, 1);
+  const page = await get(loc);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /your message has been received/);
+  assert.match(page.text, /PLS-[A-Z0-9]{6}/);
+  assert.match(page.headers.get("X-Robots-Tag"), /noindex/);
 });
 
-test.after(() => { console.log = realLog; Date.now = realNow; });
+test("a plain form POST missing a way to reply gets an HTML page with the problem and a pre-filled, escaped form", async () => {
+  resetWorld();
+  const request = new Request("https://prolinksystems.com/api/contact", { method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html" },
+    body: new URLSearchParams({ first_name: "Dana", email: "", phone: "", message: "Need help \"<now>\"", firm_size: "10-24", utm_source: "google" }).toString() });
+  const res = await call(onRequestPost, request, ENV);
+  assert.equal(res.status, 400);
+  const html = await res.text();
+  assert.match(html, /email address or phone number/);
+  assert.match(html, /<form method="post" action="\/api\/contact">/);
+  assert.match(html, /value="Dana"/);
+  assert.match(html, /Need help &quot;&lt;now&gt;&quot;<\/textarea>/);
+  assert.match(html, /<input type="hidden" name="firm_size" value="10-24">/);
+  assert.match(html, /<input type="hidden" name="utm_source" value="google">/);
+  assert.equal(sent.length, 0);
+});
+
+test("multipart form data is accepted too", async () => {
+  resetWorld();
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields())) fd.append(k, v);
+  const request = new Request("https://prolinksystems.com/api/contact", { method: "POST", headers: { Accept: "application/json" }, body: fd });
+  const res = await call(onRequestPost, request, ENV);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).received, true);
+});
+
+test("the thank-you page never reflects anything but a reference and a same-site path", async () => {
+  const p = await get("/api/contact?received=%3Cscript%3E&back=https%3A%2F%2Fevil.example%2F");
+  assert.doesNotMatch(p.text, /<script>|evil\.example/);
+  const p2 = await get("/api/contact?received=PLS-ABC123&back=%2F%2Fevil.example");
+  assert.match(p2.text, /href="\/"/);
+});
+
+// ================================================================= monitoring
+test("page beacons are counted per day without personal data; unknown events and junk are ignored; always 204", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const beacon = async (body, ip = "192.0.2.80") => {
+    const req = new Request("https://prolinksystems.com/api/contact?beacon=1", { method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8", "CF-Connecting-IP": ip }, body });
+    return call(onRequestPost, req, env);
+  };
+  assert.equal((await beacon(JSON.stringify({ e: "form_start", p: "managed-it-services-glendale" }))).status, 204);
+  await beacon(JSON.stringify({ e: "form_start", p: "managed-it-services-glendale" }));
+  await beacon(JSON.stringify({ e: "network_error", p: "contact", r: "timeout" }));
+  assert.equal((await beacon(JSON.stringify({ e: "evil", p: "x" }))).status, 204);
+  assert.equal((await beacon("not json")).status, 204);
+  const m = db.rows("SELECT k, n FROM contact_metric ORDER BY k");
+  assert.deepEqual(m.filter((r) => r.k.startsWith("prod:c:")), [
+    { k: "prod:c:form_start:managed-it-services-glendale", n: 2 },
+    { k: "prod:c:network_error:contact:timeout", n: 1 },
+  ]);
+});
+
+test("server-side counters: accepted, duplicate, validation, delivered, delivery failures", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const f = fields();
+  await post(f, { env });
+  await post(f, { env });
+  await post(fields({ email: "", phone: "" }), { env });
+  world.sendStatus = 503;
+  await post(fields(), { env });
+  world.sendStatus = 202;
+  const k = Object.fromEntries(db.rows("SELECT k, n FROM contact_metric").map((r) => [r.k, r.n]));
+  assert.equal(k["prod:s:accepted:contact:lead"], 2);
+  assert.equal(k["prod:s:duplicate:contact"], 1);
+  assert.equal(k["prod:s:validation:contact:no-contact"], 1);
+  assert.equal(k["prod:s:delivered:lead"], 1);
+  assert.equal(k["prod:s:delivery_failed:send-503"], 1);
+});
+
+test("health is public but minimal; metrics need the admin token (404 without it)", async () => {
+  resetWorld();
+  const { env } = fresh({ CONTACT_ADMIN_TOKEN: "t0ken-for-tests" });
+  await post(fields(), { env });
+  const h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.deepEqual(Object.keys(h.json).sort(), ["mail", "ok", "queue", "store", "version"]);
+  assert.equal((await get("/api/contact?metrics=1", { env })).status, 404);
+  assert.equal((await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer wrong" } })).status, 404);
+  const m = await get("/api/contact?metrics=1&days=3", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
+  assert.equal(m.status, 200);
+  assert.ok(m.json.metrics.some((x) => x.k === "s:accepted:contact:lead"));
+  assert.ok(m.json.inquiries.length >= 1);
+  assert.ok(!JSON.stringify(m.json).includes("@"), "no addresses in metrics");
+  assert.equal((await get("/api/contact?metrics=1", { env: ENV, headers: { Authorization: "Bearer t0ken-for-tests" } })).status, 404,
+    "no CONTACT_ADMIN_TOKEN set: the endpoint doesn't exist");
+});
+
+test("other methods: 405", async () => {
+  const r = await call(onRequest, new Request("https://prolinksystems.com/api/contact", { method: "PUT", body: "x" }), ENV);
+  assert.equal(r.status, 405);
+});
+
+test.after(() => { console.log = realLog; });

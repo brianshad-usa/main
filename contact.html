@@ -54,7 +54,6 @@
   <meta name="description" content="Contact Pro Link Systems for managed IT, cybersecurity, and cloud services in Los Angeles. Call 1-800-890-6133 or request a free discovery call online.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://prolinksystems.com/contact">
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://prolinksystems.com/contact">
@@ -422,8 +421,7 @@
         <p>Only your name and email are required. No technical details needed: we will cover those in the conversation.</p>
       </div>
 
-      <form method="post" id="contact-form" novalidate>
-        <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" aria-hidden="true">
+      <form action="/api/contact" method="post" id="contact-form" novalidate data-lead-form>
         <input type="hidden" name="source_page" value="contact">
 
         <div class="form-row">
@@ -494,7 +492,6 @@
           <span class="form-error">Please include a brief message.</span>
         </div>
 
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAAE_xODgbk9278VBj" data-action="contact" style="margin-bottom:18px"></div>
         <button type="submit" class="submit-btn" id="submit-btn">
           <span class="btn-label">Send My Request</span>
           <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -518,7 +515,7 @@
 
       <h3>Thank you for contacting us.</h3>
       <p class="success-greeting">
-        Thank you, <strong id="success-name">for reaching out</strong>. Your message has been received by the Pro Link Systems team<span id="success-confirm-note"> and a confirmation has been sent to your email</span>.
+        Thank you, <strong id="success-name">for reaching out</strong>. Your message has been received by the Pro Link Systems team<span id="success-confirm-note" data-noconfirm=". We&rsquo;ll reply to you personally"> and a confirmation has been sent to your email</span>.
       </p>
 
       <div class="success-ref">
@@ -528,7 +525,7 @@
       <div class="success-steps">
         <div class="success-step">
           <div class="step-bbl" aria-hidden="true">1</div>
-          <div class="step-txt" id="success-step-inbox"><strong>Check your inbox.</strong> A confirmation has been sent to the email address you provided.</div>
+          <div class="step-txt" id="success-step-inbox" data-noconfirm="&lt;strong&gt;Your message is with our team.&lt;/strong&gt; We&rsquo;ll reply to you personally within one business day."><strong>Check your inbox.</strong> A confirmation has been sent to the email address you provided.</div>
         </div>
         <div class="success-step">
           <div class="step-bbl" aria-hidden="true">2</div>
@@ -682,204 +679,7 @@
 </footer>
 <!-- /PL:FOOTER -->
 
-<script>
-(function () {
-  var form = document.getElementById('contact-form');
-  var formBody = document.getElementById('form-body');
-  var formOk = document.getElementById('form-success');
-  var submitBtn = document.getElementById('submit-btn');
-
-  function validate() {
-    var valid = true;
-    /* Only name + email are required (2026-11-09): every extra required field
-       costs leads, and an email is enough to follow up. */
-    var fields = [
-      { id: 'fg-first', input: 'first_name', test: function(v) { return v.trim().length > 0; } },
-      { id: 'fg-email', input: 'email',      test: function(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()); } }
-    ];
-    fields.forEach(function(f) {
-      var fg = document.getElementById(f.id);
-      var inp = document.getElementById(f.input) || form.querySelector('[name="' + f.input + '"]');
-      if (!f.test(inp.value)) {
-        fg.classList.add('has-error'); valid = false;
-      } else {
-        fg.classList.remove('has-error');
-      }
-    });
-    return valid;
-  }
-
-  /* Clear error on input */
-  ['first_name','last_name','email','phone','company','message'].forEach(function(name) {
-    var inp = document.getElementById(name) || form.querySelector('[name="' + name + '"]');
-    if (!inp) return;
-    var fgMap = { first_name:'fg-first', last_name:'fg-last', email:'fg-email', phone:'fg-phone', company:'fg-company', message:'fg-message' };
-    inp.addEventListener('input', function() {
-      document.getElementById(fgMap[name]).classList.remove('has-error');
-    });
-  });
-
-  /* First touch for this browser session (landing page, referrer, UTMs, click
-     ids) so the lead email says how the visitor found us. Same key and the same
-     rules as contact-form.js: click ids are kept only while advertising
-     measurement is allowed (consent.js: off for Global Privacy Control, a saved
-     opt-out and the EEA until accepted), and never inside the landing page or
-     referrer either (2026-12-07). */
-  var FT_KEY = 'pls_first_touch';
-  var CLICK_IDS = ['gclid','gbraid','wbraid','msclkid','_gl'];
-  function adsAllowed() {
-    try { if (window.plsConsent) return window.plsConsent.ads() === true; } catch (e) {}
-    return navigator.globalPrivacyControl !== true;
-  }
-  function stripIds(u) {
-    u = String(u || '');
-    var h = u.indexOf('#'), tail = h < 0 ? '' : u.slice(h);
-    if (h >= 0) u = u.slice(0, h);
-    var i = u.indexOf('?');
-    if (i < 0) return u + tail;
-    var keep = u.slice(i + 1).split('&').filter(function(p) { return p && CLICK_IDS.indexOf(p.split('=')[0].toLowerCase()) < 0; });
-    return u.slice(0, i) + (keep.length ? '?' + keep.join('&') : '') + tail;
-  }
-  function firstTouch() {
-    var ft = null;
-    try { ft = JSON.parse(sessionStorage.getItem(FT_KEY) || 'null'); } catch (e) {}
-    var changed = !ft;
-    if (!ft) {
-      ft = { landing_page: location.pathname + location.search, first_referrer: document.referrer || '' };
-      try {
-        var q = new URLSearchParams(location.search);
-        ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','gbraid','wbraid','msclkid'].forEach(function(k) { if (q.get(k)) ft[k] = q.get(k); });
-      } catch (e) {}
-    }
-    if (!adsAllowed()) {
-      CLICK_IDS.forEach(function(k) { if (k in ft) { delete ft[k]; changed = true; } });
-      ['landing_page','first_referrer'].forEach(function(k) {
-        if (ft[k] && stripIds(ft[k]) !== ft[k]) { ft[k] = stripIds(ft[k]); changed = true; }
-      });
-    }
-    if (changed) { try { sessionStorage.setItem(FT_KEY, JSON.stringify(ft)); } catch (e) {} }
-    return ft;
-  }
-  firstTouch();
-  window.addEventListener('pls:consent', function() { firstTouch(); });
-  function track(name, params) { try { if (typeof gtag === 'function') gtag('event', name, params || {}); } catch (e) {} }
-
-  function fail(msg, reason) {
-    submitBtn.disabled = false;
-    submitBtn.classList.remove('loading');
-    if (window.turnstile) { try { turnstile.reset(); } catch (e) {} }
-    track('form_error', { form_page: 'contact', reason: reason || 'unknown' });
-    alert(msg || 'There was a problem sending your message. Please call us at 1-800-890-6133 or email info@prolinksystems.com directly.');
-  }
-
-  /* The Turnstile widget may still be working when a fast visitor presses Send. */
-  function waitForToken(cb) {
-    var waited = 0;
-    (function poll() {
-      var el = form.querySelector('[name="cf-turnstile-response"]');
-      var tok = el && el.value;
-      if (tok || waited >= 8000) return cb(tok || '');
-      waited += 250; setTimeout(poll, 250);
-    })();
-  }
-
-  form.addEventListener('submit', function(e) {
-    e.preventDefault();
-    track('form_submit_attempt', { form_page: 'contact' });
-    if (!validate()) { track('form_error', { form_page: 'contact', reason: 'validation' }); return; }
-
-    var data = Object.fromEntries(new FormData(form));
-    submitBtn.disabled = true;
-    submitBtn.classList.add('loading');
-    var firstName = (data.first_name || '').trim();
-
-    /* The thank-you panel. confirmed = false: no confirmation email went out (an [UNVERIFIED] delivery, or a
-       verified one whose confirmation was skipped), so the panel doesn't tell the visitor to look for one. */
-    function showOk(ref, confirmed) {
-      var nameEl = document.getElementById('success-name');
-      if (nameEl && firstName) nameEl.textContent = firstName.split(' ')[0];
-      var refEl = document.getElementById('success-ref');
-      if (refEl && ref) refEl.textContent = ref;
-      if (!confirmed) {
-        var note = document.getElementById('success-confirm-note');
-        if (note) note.textContent = '. We\'ll reply personally';
-        var step = document.getElementById('success-step-inbox');
-        if (step) step.innerHTML = '<strong>Your message is with our team.</strong> We\'ll reply personally to the email address you provided.';
-      }
-      formBody.classList.add('hide');
-      formOk.classList.add('show');
-      formOk.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    waitForToken(function(token) {
-    /* 2026-12-08 fail-open: no token after the wait -> ask once while the widget is on the page (it may just need a
-       click); the next Send goes without a token and /api/contact delivers the message to info@ as [UNVERIFIED]
-       (no conversion fires). No Turnstile script at all (blocked, old browser): send right away. */
-    if (!token && window.turnstile && !form.getAttribute('data-pls-asked')) {
-      form.setAttribute('data-pls-asked', '1');
-      fail('Please complete the "I\'m not a robot" check, then press Send again. (If it won\'t load, just press Send again and your message will still reach us, or call 1-800-890-6133.)', 'turnstile_missing');
-      return;
-    }
-    if (token) data['cf-turnstile-response'] = token;
-    var ft = firstTouch();
-    Object.keys(ft).forEach(function(k) { if (!data[k]) data[k] = ft[k]; });
-    data.page_url = location.origin + location.pathname;
-    data.referrer = document.referrer || '';
-    if (!adsAllowed()) {
-      CLICK_IDS.forEach(function(k) { delete data[k]; });
-      data.referrer = stripIds(data.referrer);
-      data.ad_measurement = 'off';
-    }
-
-    /* Single server-side endpoint: verifies Turnstile, then sends the internal
-       notification + the visitor confirmation from info@ via Microsoft Graph. */
-    fetch('/api/contact', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(data)
-    })
-    .then(function(res) { return res.json().then(function(j) { return { ok: res.ok, status: res.status, json: j }; }); })
-    .then(function(r) {
-      if (r.ok && r.json && r.json.success) {
-        if (typeof gtag === 'function') {
-          /* Enhanced Conversions: supply first-party lead data so Google can
-             match the conversion even when cookies are unavailable. gtag hashes
-             these client-side (SHA-256) before sending over HTTPS. */
-          var __ph = String(data.phone || '').replace(/[^0-9]/g, '');
-          if (__ph.length === 10) __ph = '1' + __ph;
-          /* Phase 3: only with advertising consent (consent.js; off for opt-outs, GPC and the EEA until accepted) */
-          if (window.plsConsent && window.plsConsent.ads()) gtag('set', 'user_data', {
-            'email': String(data.email || '').trim().toLowerCase(),
-            'phone_number': __ph ? ('+' + __ph) : undefined,
-            'address': {
-              'first_name': String(data.first_name || '').trim(),
-              'last_name': String(data.last_name || '').trim()
-            }
-          });
-          gtag('event', 'conversion', {
-            'send_to': 'AW-1068497497/yYS5CNKQkbccENn0v_0D',
-            'value': 50.0,
-            'currency': 'USD'
-          });
-        }
-        window.uetq = window.uetq || [];
-        window.uetq.push('event', 'submit_lead_form', {});
-        if (typeof gtag === "function") { gtag("event", "generate_lead", { method: "contact_form", form_page: "contact" }); }
-        showOk(r.json.refNumber, r.json.confirmation !== false);
-      } else if (r.ok && r.json && r.json.received) {
-        /* [UNVERIFIED] delivery (2026-12-08): the message reached info@ but the robot check did not pass.
-           Thank-you panel only: NO Google Ads / UET conversion and no generate_lead. */
-        track('form_unverified', { form_page: 'contact' });
-        showOk(r.json.refNumber, false);
-      } else {
-        fail(r.json && r.json.message, 'server_' + (r.status || 'x'));
-      }
-    })
-    .catch(function() { fail(null, 'network'); });
-    });
-  });
-})();
-</script>
+<script src="/contact-form.js?v=20261215v5"></script>
 <script src="/assets/js/pl.js?v=20261122b" defer></script>
 </body>
 </html>

@@ -174,8 +174,7 @@
   }
   </script>
 
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script src="/contact-form.js?v=20261208b" defer></script>
+  <script src="/contact-form.js?v=20261215v5" defer></script>
   <link rel="preload" href="/assets/fonts/Manrope-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="_shared.css?v=20261125s">
@@ -817,7 +816,7 @@
           <p>We'll review your plant network, ERP setup, and backups, flag the weak spots, and give you a clear plan to keep production running.</p>
         </div>
         <div class="form-body" id="formBody">
-          <form method="post" id="mfgForm" novalidate>
+          <form action="/api/contact" method="post" id="mfgForm" novalidate data-lead-form>
             <div class="form-row">
               <div class="form-group" id="fg-fname">
                 <label for="lead-first-name">First Name <span class="req">*</span></label>
@@ -874,7 +873,6 @@
               <label for="lead-message">Tell us about your IT situation</label>
               <textarea id="lead-message" name="message" placeholder="e.g. We run 3 shifts, have CNC machines on the floor that need to stay connected, and our ERP server slows to a crawl every month-end&hellip;"></textarea>
             </div>
-            <div class="cf-turnstile" data-sitekey="0x4AAAAAAE_xODgbk9278VBj" data-action="contact" style="margin:0 0 16px"></div>
         <button type="submit" class="submit-btn" id="submitBtn">
               <span class="btn-label">Request a Consultation</span>
               <svg class="btn-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>

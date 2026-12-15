@@ -1,5 +1,5 @@
 /* Shared lead form for city pages (2026-11-11). Same markup + handler as the industry pages:
-   /contact-form.js finds the form by its .cf-turnstile widget and toggles .form-body / .form-success.
+   /contact-form.js handles every form with action="/api/contact" and toggles .form-body / .form-success (lead forms v5, 2026-12-15).
    2026-11-12: readable sizes (16px inputs also stop iPhones zooming the page when a field is tapped). */
 .lead-section { background: var(--off-white); padding: 80px 32px; border-bottom: 1px solid var(--border); scroll-margin-top: 84px; }
 .lead-wrap { max-width: 1150px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }

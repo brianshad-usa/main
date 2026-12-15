@@ -775,7 +775,7 @@
 </div>
 
 <!-- FAQ -->
-<!-- LEAD FORM (shared form; handled by /contact-form.js + Turnstile) -->
+<!-- LEAD FORM (shared form; /contact-form.js, posts to /api/contact, works without JavaScript; no robot check: lead-capture policy, CONVENTIONS.md) -->
 <section class="lead-section" id="talk-to-us" aria-labelledby="lead-heading">
   <div class="lead-wrap">
     <div class="lead-copy">
@@ -798,7 +798,7 @@
           <p>Tell us a little about your business. A Pro Link Systems engineer will follow up within one business day.</p>
         </div>
         <div class="form-body" id="formBody">
-          <form method="post" id="cityForm" novalidate>
+          <form action="/api/contact" method="post" id="cityForm" novalidate data-lead-form>
             <div class="form-row">
               <div class="form-group" id="fg-fname">
                 <label for="lead-first-name">First Name <span class="req">*</span></label>
@@ -852,7 +852,6 @@
                 </select>
               </div>
             </div>
-            <div class="cf-turnstile" data-sitekey="0x4AAAAAAE_xODgbk9278VBj" data-action="contact" style="margin:0 0 16px"></div>
             <button type="submit" class="submit-btn" id="submitBtn">
               <span class="btn-label">Request a Consultation</span>
               <svg class="btn-arrow" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -1042,8 +1041,7 @@
     });
   });
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="/contact-form.js?v=20261208b" defer></script>
+<script src="/contact-form.js?v=20261215v5" defer></script>
 <script src="/assets/js/pl.js?v=20261122b" defer></script>
 </body>
 </html>

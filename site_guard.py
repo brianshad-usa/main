@@ -340,22 +340,57 @@ else:
             V(18, name, f"indexable page missing from llms.txt (expected a link to {page_url(name)})")
 
 # --------------------------------------------------------------------------- #
-# 19: lead forms (2026-11-09, after genuine leads went 7 -> 0 for 7 weeks).
-#     Every form carrying a Turnstile widget marks ONLY name / first_name / email
-#     as required -- no asterisk (<span class="req"> or a trailing "*" in the
-#     label) and no `required` attribute on any other field: the Function and
-#     both form scripts accept everything else as optional, and a phone/company
-#     asterisk costs leads. Pages must load the shared handler with a ?v=
-#     cache-buster: browsers keep /contact-form.js for 24 h + 7 d stale, so an
-#     unversioned reference can keep serving yesterday's rules (bump it whenever
-#     contact-form.js changes).
+# 19: lead forms. PERMANENT BUSINESS POLICY (owner, 2026-12-15; CONVENTIONS.md
+#     "Lead capture first"): accepting more spam is far better than losing one
+#     legitimate prospect. Any submission challenge, extra mandatory field or
+#     automated rejection needs the owner's explicit approval. So every lead form
+#     (action="/api/contact" or data-lead-form; before v5: a Turnstile widget):
+#       - posts to /api/contact with method="post" (it still works when
+#         JavaScript or /contact-form.js doesn't load);
+#       - carries NO challenge or honeypot: no Turnstile / reCAPTCHA / hCaptcha
+#         widget, no hidden "botcheck"-style field, and its page loads none of
+#         their scripts;
+#       - marks ONLY name / first_name / email as required (asterisk or
+#         `required`) and has no pattern= / minlength= rules (any phone format,
+#         any email provider);
+#       - is on a page that loads /contact-form.js with a ?v= cache-buster
+#         (browsers keep it 24 h + 7 d stale; bump it whenever it changes).
+#     History: 2026-11-09 only name/email required (leads 7 -> 0 for 7 weeks);
+#     2026-11-26 Turnstile action rule; 2026-12-15 v5 removed every challenge.
+#     The checkout (checkout.js, data-action="checkout") keeps its Turnstile.
 # --------------------------------------------------------------------------- #
 FORM_REQUIRED_OK = {"first_name", "name", "email"}
 SKIP_TYPES = {"hidden", "submit", "checkbox", "button"}
+CHALLENGE_CLASSES = ["cf-turnstile", "g-recaptcha", "h-captcha"]
+CHALLENGE_SCRIPTS = re.compile(r"challenges\.cloudflare\.com/turnstile|google\.com/recaptcha|gstatic\.com/recaptcha|hcaptcha\.com", re.I)
+HONEYPOT_NAMES = re.compile(r"^(botcheck|honeypot|hp|hp_field|website_url|leave_blank|_gotcha)$", re.I)
+
+
+def is_lead_form(form, page_srcs):
+    if (form.get("action") or "").strip() == "/api/contact" or form.has_attr("data-lead-form"):
+        return True
+    # A challenge widget on a non-checkout page = a pre-v5 lead form.
+    checkout = any(re.search(r"(^|/)checkout\.js", x) for x in page_srcs)
+    return not checkout and any(form.find(class_=c) for c in CHALLENGE_CLASSES)
+
+
 for name, pg in pages.items():
-    for form in pg["soup"].find_all("form"):
-        if not form.find(class_="cf-turnstile"):
-            continue
+    srcs = [sc["src"] for sc in pg["soup"].find_all("script", src=True)]
+    lead_forms = [f for f in pg["soup"].find_all("form") if is_lead_form(f, srcs)]
+    for form in lead_forms:
+        if (form.get("action") or "").strip() != "/api/contact" or (form.get("method") or "").strip().lower() != "post":
+            V(19, name, 'lead form without action="/api/contact" method="post" (without JavaScript it would post to the page itself and the lead is lost)')
+        for c in CHALLENGE_CLASSES:
+            if form.find(class_=c):
+                V(19, name, f"lead form carries a {c} challenge -- lead-capture policy: submission challenges need the owner's explicit approval")
+        for fld in form.find_all("input"):
+            hidden_style = re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", fld.get("style") or "", re.I)
+            if HONEYPOT_NAMES.match(fld.get("name") or "") or (hidden_style and (fld.get("type") or "text").lower() != "hidden"):
+                V(19, name, f"lead form carries a honeypot-style hidden field '{fld.get('name')}' -- lead-capture policy forbids silent filters")
+        for fld in form.find_all(["input", "textarea"]):
+            for attr in ("pattern", "minlength"):
+                if fld.has_attr(attr):
+                    V(19, name, f"lead form field '{fld.get('name')}' has {attr}= -- extra validation needs the owner's approval")
         seq = form.find_all(["label", "input", "select", "textarea"])
         for i, el in enumerate(seq):
             if el.name != "label":
@@ -370,25 +405,21 @@ for name, pg in pages.items():
         for fld in form.find_all(["input", "select", "textarea"]):
             if fld.has_attr("required") and fld.get("name") not in FORM_REQUIRED_OK:
                 V(19, name, f"form field '{fld.get('name')}' has a required attribute -- only name/email may")
-    for sc in pg["soup"].find_all("script", src=True):
-        if re.search(r"(^|/)contact-form\.js$", sc["src"]):
+    for x in srcs:
+        if re.search(r"(^|/)contact-form\.js$", x):
             V(19, name, "contact-form.js referenced without a ?v= cache-buster (bump it whenever the script changes)")
-    # 2026-11-11: a Turnstile form without its handler silently POSTs to the page itself and the lead is lost.
-    # contact.html has its own inline handler; every other form page must load /contact-form.js + Turnstile.
-    if any(f.find(class_="cf-turnstile") for f in pg["soup"].find_all("form")):
-        srcs = [sc["src"] for sc in pg["soup"].find_all("script", src=True)]
-        if name != "contact.html" and not any(re.search(r"(^|/)contact-form\.js\?v=", x) for x in srcs):
-            V(19, name, "Turnstile form on a page that does not load /contact-form.js?v=... (submissions would be lost)")
-        if not any("challenges.cloudflare.com/turnstile/" in x for x in srcs):
-            V(19, name, "Turnstile form on a page that does not load the Turnstile api.js script")
-        # 2026-11-26 (Phase G security): /api/contact verifies only a token whose Turnstile action is "contact"
-        # (since 2026-12-08 any other one reaches info@ as [UNVERIFIED]: no visitor confirmation, no conversion),
-        # so every lead-form widget carries data-action="contact"; the checkout's widget carries "checkout".
-        want = "checkout" if any(re.search(r"(^|/)checkout\.js", x) for x in srcs) else "contact"
+    if lead_forms:
+        if not any(re.search(r"(^|/)contact-form\.js\?v=", x) for x in srcs):
+            V(19, name, "lead form on a page that does not load /contact-form.js?v=... (no inline messages, retries or attribution)")
+        for x in srcs:
+            if CHALLENGE_SCRIPTS.search(x):
+                V(19, name, f"lead-form page loads a challenge script ({x}) -- lead-capture policy: needs the owner's explicit approval")
+    # The checkout keeps Cloudflare Turnstile (payment forms; its own Function verifies action "checkout").
+    if any(re.search(r"(^|/)checkout\.js", x) for x in srcs):
         for f in pg["soup"].find_all("form"):
             for w in f.find_all(class_="cf-turnstile"):
-                if w.get("data-action") != want:
-                    V(19, name, f'Turnstile widget without data-action="{want}" (/api/contact verifies no other action)')
+                if w.get("data-action") != "checkout":
+                    V(19, name, 'checkout Turnstile widget without data-action="checkout"')
 
 # --------------------------------------------------------------------------- #
 # 20: verified claims only (2026-11-09). Brian: "I don't want to advertise any

@@ -149,7 +149,6 @@
     .lp-form .form-row { gap: 16px; }
     .lp-form .form-group { margin-bottom: 16px; }
     .lp-form .opt { font-weight: 400; color: var(--text-muted); }
-    .lp-form .cf-turnstile { min-height: 65px; margin: 2px 0 14px; }
     .lf-alert { border: 1px solid #a3361f; border-left-width: 4px; background: #fdf3f1; color: #7a2716; padding: 12px 14px; margin: 0 0 18px; font-size: .92rem; line-height: 1.5; }
     .lf-alert:focus { outline: 2px solid #a3361f; outline-offset: 2px; }
     .pl-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -445,7 +444,7 @@
       <p class="lp-hours">Calls are answered live by our in-house team, Monday to Friday, 9 AM to 5 PM Pacific.</p>
     </div>
 
-    <!-- CONSULTATION FORM (handled by /contact-form.js + Turnstile; inline validation by /assets/js/lead-form-ux.js). Only name and email are required (site_guard check 19). -->
+    <!-- CONSULTATION FORM (/contact-form.js, posts to /api/contact, works without JavaScript; no robot check). Only a way to reply is required: lead-capture policy, CONVENTIONS.md (site_guard check 19). -->
     <div class="pl-formcard lp-form" id="consultation" tabindex="-1">
       <div class="form-body" id="formBody">
         <div class="contact-options-head">
@@ -453,7 +452,7 @@
           <p>Tell us a little about your organization, and we will contact you within one business day. Fields marked <span class="req" aria-hidden="true">*</span><span class="pl-sr">with an asterisk</span> are required.</p>
         </div>
         <div class="lf-alert" role="alert" aria-live="assertive" hidden></div>
-        <form method="post" id="lpForm" novalidate data-ux="lead" data-clarity-mask="true" data-hj-suppress aria-labelledby="form-h">
+        <form action="/api/contact" method="post" id="lpForm" novalidate data-lead-form data-clarity-mask="true" data-hj-suppress aria-labelledby="form-h">
           <div class="form-row">
             <div class="form-group" id="fg-name">
               <label for="fi-name">Full name <span class="req" aria-hidden="true">*</span></label>
@@ -485,7 +484,6 @@
               </select>
             </div>
           </div>
-          <div class="cf-turnstile" data-sitekey="0x4AAAAAAE_xODgbk9278VBj" data-action="contact"></div>
           <button type="submit" class="submit-btn" id="lpBtn">
             <span class="btn-label">Request a Free IT Consultation</span>
             <svg class="btn-arrow" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -501,10 +499,10 @@
         </div>
         <div class="success-pill"><span class="success-pill-dot" aria-hidden="true"></span>Request received</div>
         <h3 tabindex="-1">Thank you. Your request is with our team.</h3>
-        <p class="success-greeting">Thank you, <strong id="successName">for reaching out</strong>. We have received your request and sent a confirmation to your email.</p>
+        <p class="success-greeting">Thank you, <strong id="successName">for reaching out</strong>. We have received your request<span data-noconfirm=" and will reply to you personally"> and sent a confirmation to your email</span>.</p>
         <div class="success-ref">Reference: <strong id="successRef">PLS-&mdash;&mdash;</strong></div>
         <div class="success-steps">
-          <div class="success-step"><div class="step-bbl" aria-hidden="true">1</div><div class="step-txt"><strong>Check your inbox.</strong> The confirmation includes your reference number.</div></div>
+          <div class="success-step"><div class="step-bbl" aria-hidden="true">1</div><div class="step-txt" data-noconfirm="&lt;strong&gt;Keep your reference number.&lt;/strong&gt; Quote it if you call us before we reach you."><strong>Check your inbox.</strong> The confirmation includes your reference number.</div></div>
           <div class="success-step"><div class="step-bbl" aria-hidden="true">2</div><div class="step-txt"><strong>Expect our call or email within one business day</strong> to schedule your consultation.</div></div>
           <div class="success-step"><div class="step-bbl" aria-hidden="true">3</div><div class="step-txt"><strong>Note a few details</strong> about your current environment. They help us prepare.</div></div>
         </div>
@@ -817,8 +815,6 @@
   });
 })();
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="/assets/js/lead-form-ux.js?v=20261125" defer></script>
-<script src="/contact-form.js?v=20261208b" defer></script>
+<script src="/contact-form.js?v=20261215v5" defer></script>
 </body>
 </html>
