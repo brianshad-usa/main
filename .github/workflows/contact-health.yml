@@ -2,9 +2,9 @@ name: Contact form health
 
 # Lead forms v5 (2026-12-15; CONVENTIONS.md "Lead forms — how they work"). Every 30 minutes, ask the live
 # /api/contact whether mail and storage are configured and no inquiry is waiting or failed. A failed run makes
-# GitHub email the owner. The request also runs the delivery retry sweep, so a notification that Microsoft
-# refused earlier goes out within 30 minutes even when nobody visits the site. Read-only: sends no form data.
-# Free (public repository). Runs only from the default branch.
+# GitHub email the owner. The request also runs the delivery retry sweep. BACKUP ONLY: GitHub has been starting
+# this repo's scheduled jobs 14-21 hours late (Dec 2026), so the timely alert is the external uptime monitor on
+# the same URL. Read-only: sends no form data. Free (public repository). Runs only from the default branch.
 
 on:
   schedule:

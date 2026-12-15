@@ -16,8 +16,8 @@
  *     is emailed to info@ via Microsoft Graph. If Graph fails, the row stays "pending" and is retried with
  *     backoff (30 s, 2 min, 5 min, 15 min, 30 min, then hourly) whenever /api/contact is used again (any
  *     submission, any form-start beacon, any health check), for 7 days. GET ?health=1 answers 503 while anything
- *     has waited more than 30 minutes or has failed for good, and the scheduled GitHub check
- *     (.github/workflows/contact-health.yml) emails the repository owner when that happens. A delayed
+ *     has waited more than 30 minutes or has failed for good; an external uptime monitor on that URL alerts the
+ *     owner (the scheduled GitHub check, .github/workflows/contact-health.yml, is a slow backup). A delayed
  *     notification arrives with a "Delayed" banner.
  *     No D1 (binding missing or failing): the notification is sent directly instead; only if Microsoft refuses
  *     it too is the visitor told it did not go through (503, with the phone number; the page keeps every field).

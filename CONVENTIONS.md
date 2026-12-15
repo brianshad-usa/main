@@ -338,8 +338,9 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   Functions → real-time logs) never carry the email, the IP or the message.
 - **Monitoring:** `GET /api/contact?health=1` → `{ok, version, mail, store, queue}`; 503 + `reason` when mail
   or D1 is missing, a notification has waited more than 30 min (`delivery-delayed`) or failed
-  (`delivery-failed`). `.github/workflows/contact-health.yml` checks it every 30 minutes and GitHub emails the
-  owner when it fails. `POST /api/contact?beacon=1` (from the page, no cookies, no personal data) counts
+  (`delivery-failed`). The timely alert is an external uptime monitor on that URL (owner's account, free plan,
+  every 5 minutes; each check also runs the retry sweep). `.github/workflows/contact-health.yml` is only a slow
+  backup: GitHub has been starting this repo's scheduled jobs 14–21 hours late (Dec 2026). `POST /api/contact?beacon=1` (from the page, no cookies, no personal data) counts
   `form_start`, `validation_error`, `network_error`, `server_error`, `fallback_native`, `offline_wait` and
   `retry_success` per page per day in D1 (`contact_metric`, next to the server's own accepted / duplicate /
   delivered / delivery-failed / held counters). `GET /api/contact?metrics=1` with `Authorization: Bearer
