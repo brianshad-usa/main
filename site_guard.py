@@ -350,20 +350,28 @@ else:
 #       - carries NO challenge or honeypot: no Turnstile / reCAPTCHA / hCaptcha
 #         widget, no hidden "botcheck"-style field, and its page loads none of
 #         their scripts;
-#       - marks ONLY name / first_name / email as required (asterisk or
-#         `required`) and has no pattern= / minlength= rules (any phone format,
-#         any email provider);
+#       - marks NO field as required: no asterisk, `required` or
+#         `aria-required` (owner, 2026-12-16: the one rule, an email address
+#         or a phone number, is checked by /contact-form.js and /api/contact);
+#         labels its email field "Email", not "Work Email"; keeps its static
+#         .form-error spans empty (the script writes the message); and has no
+#         pattern= / minlength= rules (any phone format, any email provider);
+#       - sits on a page that never says "name and email are required",
+#         "Fields marked * are required" or "required fields" (the forms say
+#         "Simply provide an email address or phone number so we can get in
+#         touch.");
 #       - is on a page that loads /contact-form.js with a ?v= cache-buster
 #         (browsers keep it 24 h + 7 d stale; bump it whenever it changes);
 #       - has NO wording under its Send button (owner, 2026-12-16: "remove any
 #         wording under the forms; no need to give any type of disclaimer").
 #         The footer carries the privacy policy and privacy-choices links.
 #     History: 2026-11-09 only name/email required (leads 7 -> 0 for 7 weeks);
-#     2026-11-26 Turnstile action rule; 2026-12-15 v5 removed every challenge.
+#     2026-11-26 Turnstile action rule; 2026-12-15 v5 removed every challenge;
+#     2026-12-16 no field is marked required.
 #     The checkout (checkout.js, data-action="checkout") keeps its Turnstile.
 # --------------------------------------------------------------------------- #
-FORM_REQUIRED_OK = {"first_name", "name", "email"}
-SKIP_TYPES = {"hidden", "submit", "checkbox", "button"}
+REQUIRED_WORDING = re.compile(r"name and email (?:are|is) required|fields? marked\b.{0,60}?\brequired|"
+                              r"\brequired fields?\b|\(required\)", re.I)
 CHALLENGE_CLASSES = ["cf-turnstile", "g-recaptcha", "h-captcha"]
 CHALLENGE_SCRIPTS = re.compile(r"challenges\.cloudflare\.com/turnstile|google\.com/recaptcha|gstatic\.com/recaptcha|hcaptcha\.com", re.I)
 HONEYPOT_NAMES = re.compile(r"^(botcheck|honeypot|hp|hp_field|website_url|leave_blank|_gotcha)$", re.I)
@@ -394,20 +402,22 @@ for name, pg in pages.items():
             for attr in ("pattern", "minlength"):
                 if fld.has_attr(attr):
                     V(19, name, f"lead form field '{fld.get('name')}' has {attr}= -- extra validation needs the owner's approval")
-        seq = form.find_all(["label", "input", "select", "textarea"])
-        for i, el in enumerate(seq):
-            if el.name != "label":
-                continue
-            starred = el.find("span", class_="req") is not None or el.get_text().rstrip().endswith("*")
-            if not starred:
-                continue
-            field = next((x for x in seq[i + 1:] if x.name != "label" and x.get("name")
-                          and (x.get("type") or "").lower() not in SKIP_TYPES), None)
-            if field is not None and field.get("name") not in FORM_REQUIRED_OK:
-                V(19, name, f"form field '{field.get('name')}' is marked required (asterisk) -- only name/email may be")
+        for el in form.find_all("label"):
+            text = el.get_text(" ", strip=True)
+            if el.find("span", class_="req") is not None or text.endswith("*"):
+                V(19, name, f"lead form label '{text[:40]}' carries a required asterisk -- owner 2026-12-16: no field "
+                            "is required (only an email address or a phone number)")
+            if re.search(r"\bwork\s*e-?mail\b", text, re.I):
+                V(19, name, f"lead form label '{text[:40]}' -- owner 2026-12-16: the email label is 'Email', "
+                            "not 'Work Email'")
         for fld in form.find_all(["input", "select", "textarea"]):
-            if fld.has_attr("required") and fld.get("name") not in FORM_REQUIRED_OK:
-                V(19, name, f"form field '{fld.get('name')}' has a required attribute -- only name/email may")
+            if fld.has_attr("required") or (fld.get("aria-required") or "").strip().lower() == "true":
+                V(19, name, f"lead form field '{fld.get('name')}' is marked required (required / aria-required) -- "
+                            "owner 2026-12-16: no field is required")
+        for e in form.find_all(class_="form-error"):
+            if e.get_text(strip=True):
+                V(19, name, f"lead form has error text '{e.get_text(strip=True)[:40]}' written in the page -- keep "
+                            ".form-error empty; /contact-form.js writes the right message")
         btn = (form.find("button", attrs={"type": "submit"}) or form.find("input", attrs={"type": "submit"})
                or form.find("button"))
         if btn is not None:
@@ -421,6 +431,13 @@ for name, pg in pages.items():
         if re.search(r"(^|/)contact-form\.js$", x):
             V(19, name, "contact-form.js referenced without a ?v= cache-buster (bump it whenever the script changes)")
     if lead_forms:
+        shown = " ".join(t.strip() for t in pg["soup"].find_all(string=True) if t.strip() and not isinstance(t, Comment)
+                         and not t.find_parent(["script", "style", "noscript", "template"]))
+        m = REQUIRED_WORDING.search(shown)
+        if m:
+            V(19, name, f"lead-form page says '{m.group(0)[:60]}' -- owner 2026-12-16: only an email address or a "
+                        "phone number is needed (say 'Simply provide an email address or phone number so we can get "
+                        "in touch.')")
         if not any(re.search(r"(^|/)contact-form\.js\?v=", x) for x in srcs):
             V(19, name, "lead form on a page that does not load /contact-form.js?v=... (no inline messages, retries or attribution)")
         for x in srcs:

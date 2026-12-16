@@ -418,7 +418,7 @@
     <div class="form-body" id="form-body">
       <div class="contact-options-head">
         <h2>Schedule a technology consultation</h2>
-        <p>Only your name and email are required. No technical details needed: we will cover those in the conversation.</p>
+        <p>Simply provide an email address or phone number so we can get in touch. No technical details needed: we will cover those in the conversation.</p>
       </div>
 
       <form action="/api/contact" method="post" id="contact-form" novalidate data-lead-form>
@@ -426,34 +426,34 @@
 
         <div class="form-row">
           <div class="form-group" id="fg-first">
-            <label for="first_name">First Name <span class="req">*</span></label>
+            <label for="first_name">First Name</label>
             <input type="text" id="first_name" name="first_name" placeholder="Jane" autocomplete="given-name">
-            <span class="form-error">Please enter your first name.</span>
+            <span class="form-error"></span>
           </div>
           <div class="form-group" id="fg-last">
             <label for="last_name">Last Name</label>
             <input type="text" id="last_name" name="last_name" placeholder="Smith" autocomplete="family-name">
-            <span class="form-error">Please enter your last name.</span>
+            <span class="form-error"></span>
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group" id="fg-email">
-            <label for="email">Work Email <span class="req">*</span></label>
+            <label for="email">Email</label>
             <input type="email" id="email" name="email" placeholder="jane@company.com" autocomplete="email">
-            <span class="form-error">Please enter a valid email address.</span>
+            <span class="form-error"></span>
           </div>
           <div class="form-group" id="fg-phone">
             <label for="phone">Phone <span style="font-weight:400;color:var(--text-muted)">(fastest way to reach you)</span></label>
             <input type="tel" id="phone" name="phone" placeholder="(818) 555-0100" autocomplete="tel">
-            <span class="form-error">Please enter your phone number.</span>
+            <span class="form-error"></span>
           </div>
         </div>
 
         <div class="form-group" id="fg-company">
           <label for="company">Company Name</label>
           <input type="text" id="company" name="company" placeholder="Acme Corporation" autocomplete="organization">
-          <span class="form-error">Please enter your company name.</span>
+          <span class="form-error"></span>
         </div>
 
         <div class="form-group">
@@ -489,7 +489,7 @@
         <div class="form-group" id="fg-message">
           <label for="message">Tell us about your situation <span style="font-weight:400;color:var(--text-muted)">(optional)</span></label>
           <textarea id="message" name="message" placeholder="Briefly describe your current IT environment, your biggest challenge, or what prompted you to reach out&hellip;"></textarea>
-          <span class="form-error">Please include a brief message.</span>
+          <span class="form-error"></span>
         </div>
 
         <button type="submit" class="submit-btn" id="submit-btn">

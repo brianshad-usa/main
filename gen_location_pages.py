@@ -1118,15 +1118,15 @@ def body(c):
         <div class="form-card-head">
           <div class="form-badge"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Free IT Consultation &middot; No Obligation</div>
           <h3>Request a free IT consultation</h3>
-          <p>Tell us a little about your business. A Pro Link engineer will follow up within one business day.</p>
+          <p>Tell us a little about your business. A Pro Link engineer will follow up within one business day. Simply provide an email address or phone number so we can get in touch.</p>
         </div>
         <div class="form-body" id="formBody">
           <form action="/api/contact" method="post" id="cityForm" novalidate data-lead-form>
             <div class="form-row">
               <div class="form-group" id="fg-fname">
-                <label>First Name <span class="req">*</span></label>
+                <label>First Name</label>
                 <input type="text" name="first_name" placeholder="Alex" autocomplete="given-name">
-                <span class="form-error">Required</span>
+                <span class="form-error"></span>
               </div>
               <div class="form-group" id="fg-lname">
                 <label>Last Name</label>
@@ -1134,9 +1134,9 @@ def body(c):
               </div>
             </div>
             <div class="form-group" id="fg-email">
-              <label>Work Email <span class="req">*</span></label>
+              <label>Email</label>
               <input type="email" name="email" placeholder="alex@example.com" autocomplete="email">
-              <span class="form-error">Valid email required</span>
+              <span class="form-error"></span>
             </div>
             <div class="form-row">
               <div class="form-group" id="fg-company">

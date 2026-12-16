@@ -114,13 +114,13 @@ function buildPage(doc, o = {}) {
   const group = (name, label, tag = "input", extra = {}) => E("div", { class: "form-group", id: "fg-" + name }, [
     E("label", { for: "lead-" + name, text: label }),
     E(tag, { id: "lead-" + name, name, ...extra }),
-    ...(name === "email" && !o.noEmailSpan ? [E("span", { class: "form-error", text: "Valid email required" })] : []),
+    ...(name === "email" && !o.noEmailSpan ? [E("span", { class: "form-error", text: "" })] : []),
   ]);
   const fields = [
     ...(o.sourcePage ? [E("input", { type: "hidden", name: "source_page", value: o.sourcePage })] : []),
     ...(o.botcheck ? [E("input", { type: "checkbox", name: "botcheck", style: "display:none" })] : []),
     group("first_name", "First Name *"), group("last_name", "Last Name *"),
-    ...(o.noEmail ? [] : [group("email", "Work Email *", "input", { type: "email" })]),
+    ...(o.noEmail ? [] : [group("email", "Email", "input", { type: "email" })]),
     group("firm_name", "Company"),
     ...(o.noPhone ? [] : [group("phone", "Phone", "input", { type: "tel" })]),
     group("firm_size", "Employees", "select"), group("challenge", "Main challenge", "textarea"),

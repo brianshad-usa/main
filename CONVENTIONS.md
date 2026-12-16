@@ -289,9 +289,12 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
 - **Markup (55 forms):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
   so it still works when JavaScript or the script doesn't load: `/api/contact` answers a classic POST with a
   thank-you page (303 → `/api/contact?received=PLS-…`) or, when there is no way to reply, a page that names the
-  problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels: only name / first name /
-  email may carry `<span class="req">*</span>`; no other field gets an asterisk, `required`, `pattern` or
-  `minlength` (check 19).
+  problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels (owner, 2026-12-16):
+  no field carries an asterisk, `required`, `aria-required`, `pattern` or `minlength`; the email label is "Email"
+  (never "Work Email"); static `.form-error` spans stay empty (`/contact-form.js` writes the message); and each form's
+  intro ends "Simply provide an email address or phone number so we can get in touch." (the Ads landing page's form
+  has no phone field, so it says "Simply provide an email address so we can get in touch."). Never write "name and
+  email are required" or "Fields marked * are required" (check 19).
 - **One script: `/contact-form.js?v=…` handles all 55 forms** (contact.html's inline handler and
   `assets/js/lead-form-ux.js` were retired 2026-12-15). One press sends at once (button disabled while sending);
   a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors
@@ -988,7 +991,8 @@ that I would like to host on our site similarly". Every app follows this one pat
     Consultation" (free, no obligation); a tap-to-call button shows in the header below 920px. The consultation is never
     called an assessment; the Microsoft 365 and Google Workspace Security Assessments are the separately priced products.
   - **Lead forms:** contact page and the Ads landing page have an optional "Number of users" select named `firm_size`,
-    which `functions/api/contact.js` already writes into the lead email. Only name and email are required.
+    which `functions/api/contact.js` already writes into the lead email. Only an email address or a phone number is
+    needed (2026-12-16).
   - **Service pages:** the hero sentence leads with the business benefit; titles, H1 keywords, technical sections and
     structured data are unchanged. Small-business questions sit in the home and outsourced IT FAQs (structured data equal
     to the visible text).
