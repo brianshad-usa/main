@@ -29,7 +29,7 @@ import json
 import glob
 import html as _html
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APEX = "https://prolinksystems.com"
@@ -354,7 +354,10 @@ else:
 #         `required`) and has no pattern= / minlength= rules (any phone format,
 #         any email provider);
 #       - is on a page that loads /contact-form.js with a ?v= cache-buster
-#         (browsers keep it 24 h + 7 d stale; bump it whenever it changes).
+#         (browsers keep it 24 h + 7 d stale; bump it whenever it changes);
+#       - has NO wording under its Send button (owner, 2026-12-16: "remove any
+#         wording under the forms; no need to give any type of disclaimer").
+#         The footer carries the privacy policy and privacy-choices links.
 #     History: 2026-11-09 only name/email required (leads 7 -> 0 for 7 weeks);
 #     2026-11-26 Turnstile action rule; 2026-12-15 v5 removed every challenge.
 #     The checkout (checkout.js, data-action="checkout") keeps its Turnstile.
@@ -405,6 +408,15 @@ for name, pg in pages.items():
         for fld in form.find_all(["input", "select", "textarea"]):
             if fld.has_attr("required") and fld.get("name") not in FORM_REQUIRED_OK:
                 V(19, name, f"form field '{fld.get('name')}' has a required attribute -- only name/email may")
+        btn = (form.find("button", attrs={"type": "submit"}) or form.find("input", attrs={"type": "submit"})
+               or form.find("button"))
+        if btn is not None:
+            tail = " ".join(s.strip() for s in btn.find_all_next(string=True)
+                            if s.strip() and not isinstance(s, Comment) and s.find_parent("form") is form
+                            and btn not in s.parents and not s.find_parent(["script", "style", "noscript"]))
+            if tail:
+                V(19, name, f"wording under a lead form's Send button ('{tail[:70]}') -- owner decision 2026-12-16: "
+                            "no disclaimer or other text under the forms")
     for x in srcs:
         if re.search(r"(^|/)contact-form\.js$", x):
             V(19, name, "contact-form.js referenced without a ?v= cache-buster (bump it whenever the script changes)")

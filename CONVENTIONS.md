@@ -355,6 +355,9 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   `UPDATE inquiry SET status = 'pending', next_try = 0 WHERE status = 'failed';` — the next request to `/api/contact`
   (at the latest the 30-minute health check) delivers them with a "Delayed" banner (tested). To read them directly:
   `SELECT ref, created, payload FROM inquiry WHERE status IN ('pending', 'failed');`.
+- **No wording under the forms (owner, 2026-12-16):** "remove any wording under the forms; no need to give any type
+  of disclaimer". Nothing follows a lead form's Send button: no privacy notice, no response-time line, no links. The
+  site footer keeps the Privacy policy and Your privacy choices links on every page. site_guard check 19 enforces it.
 - **Tests: `node --test tests/contact.test.mjs tests/contact-form-client.test.mjs`** (D1 = real SQLite via
   `node:sqlite`, Node 22.5+; Graph mocked, any other outbound call fails the test; the client file runs
   `contact-form.js` in a vm sandbox with a small fake DOM). Then `site_guard.py`, a staging end-to-end test on the
