@@ -102,7 +102,6 @@ const FETCH_TIMEOUT_MS = 10000;
 const INLINE_BUDGET_MS = 9000;  // the visitor's reply waits at most this long for the first delivery attempt
 
 const MSG = {
-  config: "Server not configured.",
   contact: "Please enter an email address or phone number so we can reply.",
   email: "Please check your email address (for example, jane@company.com), or add a phone number.",
   tooLarge: "Your message is too long to send in one go. Please shorten it, or email it to info@prolinksystems.com.",
@@ -785,7 +784,9 @@ function fixPage(status, f, message, back) {
     !/turnstile|captcha/.test(k) && typeof f[k] !== "object")
     .map((k) => `<input type="hidden" name="${esc(k)}" value="${esc(f[k])}">`).join("");
   const name = String((f.first_name || "") + " " + (f.last_name || "")).trim();
-  const form = status === 400 ? `<form method="post" action="/api/contact">${hidden}
+  // Whenever we have what they typed (a detail to fix, or an outage), give it back in a form they can send again.
+  const keep = !!f && Object.keys(f).some((k) => !k.startsWith("__") && String(f[k] == null ? "" : f[k]).trim() !== "");
+  const form = keep ? `<form method="post" action="/api/contact">${hidden}
 <label for="n">Your name</label><input id="n" name="name" value="${esc(name)}" autocomplete="name">
 <label for="e">Email</label><input id="e" name="email" type="email" value="${esc(f.email)}" autocomplete="email">
 <label for="p">Phone</label><input id="p" name="phone" type="tel" value="${esc(f.phone)}" autocomplete="tel">
@@ -833,7 +834,14 @@ export async function onRequestPost(context) {
   }
 
   const mailOk = mailConfigured(env);
-  if (!d && !mailOk) return html ? fixPage(500, f, MSG.config, back) : json(500, { success: false, received: false, message: MSG.config });
+  if (!d && !mailOk) {
+    // Neither storage nor mail settings (a misconfigured deployment, or a preview without settings). The visitor
+    // gets the same plain "call or email us" message as any outage, with their details kept; the cause is in
+    // `reason` and in GET ?health=1, never shown to visitors.
+    log({ outcome: "refused", reason: "not-configured", page });
+    return html ? fixPage(503, f, MSG.unavailable, back)
+      : json(503, { success: false, received: false, message: MSG.unavailable, reason: "not-configured" });
+  }
 
   const now = nowSec();
   const ipId = clientId(request);

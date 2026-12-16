@@ -393,15 +393,30 @@ test("D1 hanging (slower than its time limit) counts as down: delivered directly
   assert.ok(realNow() - t0 < 3000);
 });
 
-test("no D1 binding at all: direct delivery; neither D1 nor mail configured: 500 'Server not configured.'", async () => {
+test("no D1 binding at all: direct delivery; neither D1 nor mail configured: 503 with the plain call-or-email message", async () => {
   resetWorld();
   const env = envWith(undefined);
   const r = await post(fields(), { env });
   assert.equal(r.json.received, true);
   assert.equal(notifications().length, 1);
   const r2 = await post(fields(), { env: {} });
-  assert.equal(r2.status, 500);
-  assert.equal(r2.json.message, "Server not configured.");
+  assert.equal(r2.status, 503);
+  assert.equal(r2.json.received, false);
+  assert.equal(r2.json.reason, "not-configured");
+  assert.match(r2.json.message, /1-800-890-6133/);
+  assert.match(r2.json.message, /info@prolinksystems\.com/);
+  assert.doesNotMatch(r2.json.message, /configur/i, "visitors never see the technical cause");
+  // Without JavaScript: the same message on a page that keeps what they typed.
+  const f3 = fields({ first_name: "Dana" });
+  delete f3.submission_id;
+  const r3 = await call(onRequestPost, new Request("https://prolinksystems.com/api/contact", { method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html", "CF-Connecting-IP": newIp() },
+    body: new URLSearchParams(f3).toString() }), {});
+  assert.equal(r3.status, 503);
+  const page3 = await r3.text();
+  assert.match(page3, /1-800-890-6133/);
+  assert.match(page3, /value="Dana Rivera"/);   // what they typed comes back in a form they can send again
+  assert.doesNotMatch(page3, /configur/i);
 });
 
 test("mail settings missing but D1 bound: the submission is stored (received) and health says why it is red", async () => {
