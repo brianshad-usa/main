@@ -1,0 +1,174 @@
+{
+  "post": "Picture an email to your best client, from your billing address, asking them to send payment to new bank details. It looks exactly like you. You never sent it.\n\nWhether it reaches their inbox depends partly on three settings on your domain: SPF, DKIM and DMARC. Set to enforce, they tell your client's email provider to junk or refuse mail that only pretends to come from you.\n\nThese settings slip quietly. A new tool starts sending email for you, or DMARC is left on watch-only after setup. Nothing breaks, so nobody checks.\n\nThe Microsoft 365 Security Assessment looks at all three, plus anti-phishing and the rest of your Microsoft 365 setup. Access is read-only, you never share a password, and nothing gets changed. You get findings sorted by severity, checked by our team, and a complimentary call to go through them.\n\nOrder it online, or ask us about it first.",
+  "headline": "Can someone send email that looks like yours?",
+  "cta_label": "See how it works",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/m365-security-assessment",
+  "image_file": "2026-12-16-s352-card.png",
+  "image_file_jpg": "2026-12-16-s352-card.jpg",
+  "theme": "assessments",
+  "idea_id": "S352",
+  "core_idea": "Anyone can type your address into an email's From line. Whether receiving servers believe it depends on SPF, DKIM and DMARC. In Microsoft 365, two gaps can sit unnoticed: DMARC left on monitor-only, and DKIM never enabled for your own domain. The Microsoft 365 Security Assessment shows plainly where yours stand.",
+  "channels": {
+    "linkedin": "Anyone can put your company's address in the From line of an email. Whether that message reaches your client is decided by three DNS records few executives have ever looked at.\n\nSPF lists the services allowed to send mail for your domain. DKIM adds a signature the receiving server can verify. DMARC tells receivers what to do when a message fails those checks, and sends you reports on who is sending as you.\n\nMicrosoft 365 adds a detail worth knowing. Unless DKIM is turned on for your own domain, Microsoft signs your mail with its default onmicrosoft.com domain, which does not align with your address under DMARC. Mail flows, nothing looks broken, and the protection is weaker than it appears.\n\nDrift does the rest. A billing platform or marketing tool starts sending on your behalf and is added to SPF without signing as you. DMARC goes in on monitor-only during setup and stays there. Monitor-only produces reports. It stops nothing.\n\nThese records protect your exact domain. Lookalike domains one letter off are a separate problem.\n\nWorth asking your IT lead: is our DMARC policy enforcing, and is DKIM signing with our own domain?\n\nOur Microsoft 365 Security Assessment checks this alongside anti-phishing and the rest of your tenant, about 80 controls in all. Your Global Administrator approves read-only access, no password changes hands, and nothing is changed. Every finding is checked by our team, sorted by severity and walked through on a complimentary review call.\n\nSee how it works, or talk it through with us before ordering.",
+    "facebook": "Picture an email to your best client, from your billing address, asking them to send payment to new bank details. It looks exactly like you. You never sent it.\n\nWhether it reaches their inbox depends partly on three settings on your domain: SPF, DKIM and DMARC. Set to enforce, they tell your client's email provider to junk or refuse mail that only pretends to come from you.\n\nThese settings slip quietly. A new tool starts sending email for you, or DMARC is left on watch-only after setup. Nothing breaks, so nobody checks.\n\nThe Microsoft 365 Security Assessment looks at all three, plus anti-phishing and the rest of your Microsoft 365 setup. Access is read-only, you never share a password, and nothing gets changed. You get findings sorted by severity, checked by our team, and a complimentary call to go through them.\n\nOrder it online, or ask us about it first.",
+    "gbp": "For Los Angeles offices on Microsoft 365: anyone can type your address into the From line of an email. Three records on your domain, SPF, DKIM and DMARC, decide whether receiving servers believe it. Two settings drift quietly: DMARC left on monitor-only, which stops nothing, and DKIM never switched on for your own domain. Ask your IT whether both are in place. Our Microsoft 365 Security Assessment checks them alongside anti-phishing and the rest of your tenant, read-only, with nothing changed and every finding checked by our team. Learn how it works, or talk it through with us first.",
+    "x": [
+      "Anyone can type your domain into an email's From line. In Microsoft 365, two quiet gaps make that forgery easier to deliver: DMARC left on monitor-only, and DKIM never enabled for your own domain, so mail is signed as onmicrosoft.com. Worth asking IT."
+    ],
+    "instagram_caption": "Anyone can type your address into the From line of an email. Three DNS records decide whether receiving servers believe it: SPF, DKIM and DMARC. In Microsoft 365, two gaps can sit unnoticed: DMARC left on monitor-only, and DKIM never enabled for your own domain. Swipe for the question worth asking your IT. Our Microsoft 365 Security Assessment checks all three alongside anti-phishing, read-only and with nothing changed. See how it works at prolinksystems.com.\n\n#EmailSecurity #Microsoft365 #DMARC"
+  },
+  "carousel": {
+    "png": [
+      "2026-12-16-s352-01.png",
+      "2026-12-16-s352-02.png",
+      "2026-12-16-s352-03.png",
+      "2026-12-16-s352-04.png",
+      "2026-12-16-s352-05.png",
+      "2026-12-16-s352-06.png",
+      "2026-12-16-s352-07.png",
+      "2026-12-16-s352-08.png"
+    ],
+    "jpg": [
+      "2026-12-16-s352-01.jpg",
+      "2026-12-16-s352-02.jpg",
+      "2026-12-16-s352-03.jpg",
+      "2026-12-16-s352-04.jpg",
+      "2026-12-16-s352-05.jpg",
+      "2026-12-16-s352-06.jpg",
+      "2026-12-16-s352-07.jpg",
+      "2026-12-16-s352-08.jpg"
+    ]
+  },
+  "variety": {
+    "style": "photo_light",
+    "format": "carousel",
+    "ground": "photo",
+    "layout": "photo",
+    "register": "client_value",
+    "channels": {
+      "linkedin": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "facebook": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "gbp": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "instagram": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "x": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 90,
+      "originality": 94,
+      "hook_strength": 95,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 94,
+      "writing_quality": 95,
+      "visual_sophistication": 93,
+      "platform_fit": 95,
+      "shareability": 93,
+      "saveability": 95,
+      "brand_authority": 96,
+      "trust": 97,
+      "strategic_value": 96
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: the email From address is not authenticated by default; anyone can type any address into it (standard SMTP behavior)",
+    "ANALYSIS: SPF lists the services authorized to send mail for a domain (standard protocol behavior)",
+    "ANALYSIS: DKIM signs messages so receivers can verify them (standard protocol behavior)",
+    "ANALYSIS: DMARC tells receiving servers how to handle mail that fails checks and provides reports; receivers decide whether to act on it (standard protocol behavior)",
+    "ANALYSIS: in Microsoft 365, unless DKIM is enabled for a custom domain, outbound mail is signed with the default onmicrosoft.com domain, which does not align with the From domain for DMARC (documented Microsoft 365 behavior)",
+    "ANALYSIS: enforcing DMARC asks receivers to junk or refuse failing mail; monitor-only produces reports and stops nothing",
+    "ANALYSIS: these records protect the exact domain, not lookalike domains",
+    "ANALYSIS: records drift as new sending services are added, and DMARC can remain on monitor-only after setup",
+    "OPINION: a useful question for IT is whether DMARC is enforcing and whether DKIM signs with the organization's own domain",
+    "FACT(F022): the Microsoft 365 Security Assessment covers about 80 security controls, including email security with anti-phishing, SPF, DKIM and DMARC",
+    "FACT(F022): read-only access is approved by the Global Administrator; no account or password is shared",
+    "FACT(F022): nothing is changed by the assessment",
+    "FACT(F022): ordered online",
+    "FACT(F022): our team checks every finding before the report is released",
+    "FACT(F022): findings are sorted by severity, with what was found and why it matters",
+    "FACT(F022): a complimentary review call walks through every finding, with no charge and no obligation",
+    "FACT(brief): option to talk through scope with the team before ordering"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft hook ('Your clients already trust email that carries your company's name') is reassurance, not a reason to stop scrolling. The concept title, 'Can someone send email that looks like yours?', is the stronger hook and was left unused. The revision opens on the uncomfortable fact that anyone can type your address into the From line."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "Every channel told the same story in the same order: three records, drift, monitor-only, assessment. Nothing in it was specific to Microsoft 365, so it read as generic DMARC education. The revision adds the Microsoft 365 DKIM default as the central insight, which ties the lesson to the product being sold."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Instagram slide 1 ('Your clients can trust email with your name on it') was a statement with no tension, so it did not earn the swipe. The takeaway slide was also crammed with three ideas, including the lookalike caveat. The revision uses the concept question as the hook, gives the Microsoft 365 detail its own slide, and keeps each slide to one idea."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "Several lines overclaimed. 'A forged invoice from you never reaches your client' and 'that message never lands in their inbox' are not guaranteed: a quarantine policy routes mail to junk, which still reaches the client, and acting on DMARC is up to the receiving server. The LinkedIn draft also ran about 1,750 characters, over the 1,600 limit. The revision softens these claims and trims LinkedIn into range."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft left out the most common Microsoft 365-specific gap. Unless DKIM is enabled for the custom domain, Microsoft 365 signs mail with the default onmicrosoft.com domain, which does not align with the From address under DMARC. That is what a CIO would actually go and check. The revision adds it, and the question to IT now covers both DMARC enforcement and DKIM signing."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The Facebook and LinkedIn scenarios (changed bank details, a forged invoice) are classic business email compromise. That fraud often arrives from lookalike domains or compromised mailboxes, where SPF, DKIM and DMARC do not help. The draft mentioned this limit only on one Instagram slide. The revision states the exact-domain limit on LinkedIn and Instagram and says 'depends partly' on Facebook."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "No AI angle is needed here, and forcing one would breach the rule against manufacturing AI urgency. One weakness: the draft could have mentioned AI-written phishing as a reason spoofing matters more now. That was deliberately left out, because no dated source in the brief supports it."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "'Three DNS records decide whether anyone can send email as your domain' is both technically wrong (anyone can send; the records decide whether the mail is believed) and slightly condescending. The revision frames it as an executive would experience it: forgery is easy, and acceptance is the question. It ends on a two-part question a non-practitioner can forward to IT unchanged."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post was a compressed version of the LinkedIn post rather than one sharp observation. The revision builds X around the onmicrosoft.com signing detail, the kind of specific, surprising fact people repost. The card headline becomes the concept question, which works better in a feed."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The draft already handled the brand rules: no price, no 'free assessment', no 'audit', and no compliance or insurance mention. The company was not named, which is within the once-per-post limit. The weakness was the ultimate test: apart from the closing paragraph, any MSP could have published it. The Microsoft 365-specific insight, plus the assessment's read-only, team-checked specifics, makes it ours."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "'Bolted onto SPF' is loose. 'Accounts address' on Facebook is ambiguous. LinkedIn ran over length. The draft GBP closing 'call us' read as a second action rather than one line. The revision fixes each, checks that no two consecutive sentences open with the same word (it reworded 'A lookalike… / A question…'), and keeps every channel to one closing line pointing to the assessment."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
