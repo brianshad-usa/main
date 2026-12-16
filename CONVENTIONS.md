@@ -339,9 +339,12 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
 - **Privacy:** the IP is stored only as a salted hash (flood counting); a delivered submission's contents are
   purged after 7 days (reference, status and page stay 400 days). Logs (`evt: "contact"`, Cloudflare Pages →
   Functions → real-time logs) never carry the email, the IP or the message.
-- **Monitoring:** `GET /api/contact?health=1` → `{ok, version, mail, store, queue}`; 503 + `reason` when mail
-  or D1 is missing, a notification has waited more than 30 min (`delivery-delayed`) or failed
-  (`delivery-failed`). The timely alert is an external uptime monitor on that URL (owner's account, free plan,
+- **Monitoring:** `GET /api/contact?health=1` → `{ok, version, mail, store, login, queue}`; 503 + `reason` when mail
+  or D1 is missing (`mail-not-configured`, `store-missing`, `store-unavailable`), Microsoft refuses the mail sign-in
+  (`mail-login-rejected`, e.g. an expired client secret; checked at most every 30 minutes, even with no inquiry
+  waiting; an outage or throttling shows as `login: "unreachable"` and is not red on its own), a notification has
+  waited more than 30 min (`delivery-delayed`) or failed (`delivery-failed`), or a held inquiry's digest has not
+  gone out for 2 hours (`held-undelivered`). The timely alert is an external uptime monitor on that URL (owner's account, free plan,
   every 5 minutes; each check also runs the retry sweep). `.github/workflows/contact-health.yml` is only a slow
   backup: GitHub has been starting this repo's scheduled jobs 6–21 hours late (Dec 2026). `POST /api/contact?beacon=1` (from the page, no cookies, no personal data) counts
   `form_start`, `validation_error`, `network_error`, `server_error`, `fallback_native`, `offline_wait` and

@@ -35,7 +35,7 @@ jobs:
             [ "$i" -lt 3 ] && sleep 60
           done
           case "$body" in
-            \{*) echo "::error::The contact form reports a problem: $body (delivery-delayed / delivery-failed = an inquiry is not reaching info@; check Cloudflare Pages > plsmain > Functions logs and the info@ mailbox)";;
+            \{*) echo "::error::The contact form reports a problem: $body (delivery-delayed / delivery-failed / held-undelivered = an inquiry is not reaching info@; mail-login-rejected = Microsoft refuses the mail sign-in, e.g. an expired client secret; check Cloudflare Pages > plsmain > Functions logs and the info@ mailbox)";;
             *)   echo "::error::No answer from /api/contact (HTTP $code). If this is a Cloudflare challenge page, a security rule is in front of the form endpoint.";;
           esac
           exit 1

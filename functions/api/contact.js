@@ -16,9 +16,11 @@
  *     is emailed to info@ via Microsoft Graph. If Graph fails, the row stays "pending" and is retried with
  *     backoff (30 s, 2 min, 5 min, 15 min, 30 min, then hourly) whenever /api/contact is used again (any
  *     submission, any form-start beacon, any health check), for 7 days. GET ?health=1 answers 503 while anything
- *     has waited more than 30 minutes or has failed for good; an external uptime monitor on that URL alerts the
- *     owner (the scheduled GitHub check, .github/workflows/contact-health.yml, is a slow backup). A delayed
- *     notification arrives with a "Delayed" banner.
+ *     has waited more than 30 minutes or has failed for good, while a held inquiry is more than 2 hours old, and
+ *     while Microsoft refuses the sign-in (e.g. an expired client secret; checked at most every 30 minutes, even
+ *     with no inquiry waiting); an external uptime monitor on that URL alerts the owner (the scheduled GitHub
+ *     check, .github/workflows/contact-health.yml, is a slow backup). A delayed notification arrives with a
+ *     "Delayed" banner.
  *     No D1 (binding missing or failing): the notification is sent directly instead; only if Microsoft refuses
  *     it too is the visitor told it did not go through (503, with the phone number; the page keeps every field).
  *   - Spam is labeled AFTER receipt, never dropped: a content score (links, spam phrases, random-text fields,
@@ -81,7 +83,7 @@
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-16-v5";   // reported by GET /api/contact?health=1 (release checks)
+const VERSION = "2026-12-16-v5.1"; // reported by GET /api/contact?health=1 (release checks)
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -92,6 +94,9 @@ const GOV = { ipHour: 10, mailDay: 200, storeDay: 5000, digestEvery: 3600, diges
 const RETRY = [30, 120, 300, 900, 1800, 3600];   // seconds before the next attempt; then hourly
 const GIVE_UP = 7 * 86400;      // a notification still failing after this is marked "failed" (health stays red)
 const STALE = 30 * 60;          // health turns red when a delivery has waited longer than this
+const HELD_STALE = 2 * 3600;    // held inquiries go out in an hourly digest: one older than this = the digest is failing
+const LOGIN_OK_TTL = 30 * 60;   // health asks Microsoft for a sign-in token at most this often while it works...
+const LOGIN_BAD_TTL = 5 * 60;   // ...and this often while it is refused or unreachable, so a fix shows quickly
 const PURGE_AFTER = 7 * 86400;  // the submission itself is removed this long after delivery
 const KEEP_ROWS = 400 * 86400;  // metadata rows and counters are deleted after this
 const LEASE = 90;               // seconds a delivery attempt owns its row
@@ -1046,15 +1051,36 @@ async function beacon(ctx) {
 async function queueStatus(env, d, hostc) {
   const q = await inTime(d.prepare("SELECT SUM(CASE WHEN status IN ('pending','sending') THEN 1 ELSE 0 END) AS pending, " +
     "SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN status = 'held' THEN 1 ELSE 0 END) AS held, " +
-    "MIN(CASE WHEN status IN ('pending','sending') THEN created END) AS oldest FROM inquiry WHERE hostc = ?1").bind(hostc).first(), env);
-  const oldest = q && q.oldest != null ? Number(q.oldest) : null;
+    "MIN(CASE WHEN status IN ('pending','sending') THEN created END) AS oldest, " +
+    "MIN(CASE WHEN status = 'held' THEN created END) AS oldest_held FROM inquiry WHERE hostc = ?1").bind(hostc).first(), env);
+  const age = (t) => (t == null ? 0 : Math.floor((nowSec() - Number(t)) / 60));
   return { pending: Number(q && q.pending) || 0, failed: Number(q && q.failed) || 0, held: Number(q && q.held) || 0,
-    oldest_pending_min: oldest == null ? 0 : Math.floor((nowSec() - oldest) / 60) };
+    oldest_pending_min: age(q && q.oldest), oldest_held_min: age(q && q.oldest_held) };
 }
 
-// GET /api/contact?health=1 — release checks and the scheduled monitor. Sends nothing itself (it does start a
-// retry sweep). 200 only when mail is configured, D1 answers, nothing has waited more than 30 minutes and
-// nothing has failed for good.
+// Microsoft sign-in check for the health monitor, so a broken mail login shows even when no inquiry is waiting:
+// "ok", "rejected" (Microsoft refused the tenant / app / secret, e.g. an expired client secret: health turns red)
+// or "unreachable" (network trouble, a Microsoft outage or throttling: not red on its own; an inquiry that cannot be
+// delivered still turns health red after 30 minutes). Sends no email. Cached in contact_state, so however often
+// monitors call, Microsoft is asked at most every 30 minutes while it works and every 5 minutes while it doesn't.
+async function loginStatus(env, d) {
+  const now = nowSec();
+  const known = await inTime(d.prepare("SELECT v FROM contact_state WHERE k = 'health:login' AND exp > ?1").bind(now).first(), env);
+  if (known && known.v) return String(known.v);
+  let v = "ok";
+  try { await graphToken(env); } catch (e) {
+    const s = Number(e && e.status) || 0;
+    v = s >= 400 && s < 500 && s !== 408 && s !== 429 ? "rejected" : "unreachable";
+  }
+  await inTime(d.prepare("INSERT INTO contact_state (k, v, exp) VALUES ('health:login', ?1, ?2) " +
+    "ON CONFLICT(k) DO UPDATE SET v = excluded.v, exp = excluded.exp").bind(v, now + (v === "ok" ? LOGIN_OK_TTL : LOGIN_BAD_TTL)).run(), env);
+  return v;
+}
+
+// GET /api/contact?health=1 — release checks and the uptime monitor. Sends no email itself (it does start a retry
+// sweep, and asks Microsoft for a sign-in token at most every 30 minutes). 200 only when mail is configured and
+// Microsoft accepts the sign-in, D1 answers, nothing has waited more than 30 minutes, no held inquiry is more than
+// 2 hours old and nothing has failed for good.
 async function health(ctx) {
   const { request, env } = ctx;
   const d = d1(env);
@@ -1064,12 +1090,16 @@ async function health(ctx) {
     try {
       await inTime(ready(d), env);
       out.queue = await queueStatus(env, d, hostc);
+      if (out.mail) out.login = await loginStatus(env, d);
       later(ctx, sweep(env, d, hostc));
     } catch (e) { out.store = "unavailable"; }
   }
-  out.ok = out.mail && out.store === "d1" && !!out.queue && out.queue.failed === 0 && out.queue.oldest_pending_min * 60 < STALE;
+  const q = out.queue;
+  out.ok = out.mail && out.store === "d1" && !!q && q.failed === 0 && out.login !== "rejected"
+    && q.oldest_pending_min * 60 < STALE && q.oldest_held_min * 60 < HELD_STALE;
   if (!out.ok) out.reason = !out.mail ? "mail-not-configured" : out.store !== "d1" ? "store-" + out.store
-    : out.queue.failed ? "delivery-failed" : "delivery-delayed";
+    : q.failed ? "delivery-failed" : out.login === "rejected" ? "mail-login-rejected"
+    : q.oldest_pending_min * 60 >= STALE ? "delivery-delayed" : "held-undelivered";
   return json(out.ok ? 200 : 503, out);
 }
 

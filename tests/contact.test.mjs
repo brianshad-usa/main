@@ -281,14 +281,14 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-16-v5");
+  assert.equal(h.json.version, "2026-12-16-v5.1");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
   assert.equal(confirmations().length, 1, "confirmation still goes out (under 2 hours late)");
 });
 
-test("Graph login failing for hours: health turns red after 30 minutes; delivery resumes with a Delayed banner; no late confirmation", async () => {
+test("Graph login failing for hours: health red at once (mail-login-rejected); delivery resumes with a Delayed banner; no late confirmation", async () => {
   resetWorld();
   const { db, env } = fresh();
   world.tokenStatus = 401;
@@ -297,12 +297,13 @@ test("Graph login failing for hours: health turns red after 30 minutes; delivery
   assert.equal(row(db, r.json.refNumber).last_error, "token-401");
   advance(10 * 60);
   let h = await get("/api/contact?health=1", { env });
-  assert.equal(h.status, 200, "10 minutes waiting: still green");
+  assert.equal(h.status, 503, "the refused sign-in shows at once, not after 30 minutes");
+  assert.equal(h.json.reason, "mail-login-rejected");
   assert.equal(h.json.queue.pending, 1);
   advance(25 * 60);
   h = await get("/api/contact?health=1", { env });
   assert.equal(h.status, 503);
-  assert.equal(h.json.reason, "delivery-delayed");
+  assert.equal(h.json.reason, "mail-login-rejected", "the cause is named ahead of the delay it causes");
   assert.ok(h.json.queue.oldest_pending_min >= 30);
   // fixed 3 hours later
   advance(3 * 3600);
@@ -339,6 +340,73 @@ test("a notification still failing after 7 days is marked failed; health stays r
   assert.ok(notifications().some((m) => m.subject.includes(r.json.refNumber)));
   assert.match(notifications().find((m) => m.subject.includes(r.json.refNumber)).html, /Delayed/);
   assert.equal((await get("/api/contact?health=1", { env })).status, 200, "health green again on the next check");
+});
+
+test("health checks the Microsoft sign-in with no inquiry waiting: an expired secret turns it red; asked at most every 30 min", async () => {
+  resetWorld();
+  const { env } = fresh();
+  const logins = () => calls.filter((u) => u.startsWith("https://login.microsoftonline.com/")).length;
+  let h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.equal(h.json.login, "ok");
+  assert.equal(logins(), 1);
+  for (let i = 0; i < 5; i++) { advance(5 * 60); await get("/api/contact?health=1", { env }); }
+  assert.equal(logins(), 1, "25 minutes of 5-minute checks: Microsoft asked once");
+  // the client secret expires; nobody has written in
+  world.tokenStatus = 401;
+  advance(6 * 60);
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 503);
+  assert.equal(h.json.reason, "mail-login-rejected");
+  assert.equal(h.json.queue.pending, 0, "no inquiry was needed to notice");
+  // fixed: green within 5 minutes
+  world.tokenStatus = 200;
+  advance(5 * 60 + 1);
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  // Microsoft unreachable or throttling (not a settings problem): reported, not red on its own
+  for (const status of [500, 429]) {
+    world.tokenStatus = status;
+    advance(31 * 60);
+    h = await get("/api/contact?health=1", { env });
+    assert.equal(h.status, 200, "token " + status);
+    assert.equal(h.json.login, "unreachable");
+  }
+  // D1 down: still store-unavailable (no sign-in attempted)
+  const before = logins();
+  const down = fresh();
+  down.db.fail = true;
+  h = await get("/api/contact?health=1", { env: down.env });
+  assert.equal(h.json.reason, "store-unavailable");
+  assert.equal(logins(), before);
+});
+
+test("held inquiries whose hourly digest keeps failing turn health red after 2 hours; green once the digest goes out", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const ip = newIp();
+  for (let i = 0; i < 10; i++) await post(fields(), { env, ip });
+  world.sendStatusFor = (m) => (/^\[HELD\]/.test(m.message.subject) ? 503 : 202);   // e.g. a mailbox rule or size limit
+  await post(fields(), { env, ip });
+  await post(fields(), { env, ip });
+  assert.equal(db.rows().filter((r) => r.status === "held").length, 2);
+  let h;
+  for (let i = 0; i < 7; i++) { advance(15 * 60); h = await get("/api/contact?health=1", { env }); }
+  assert.equal(h.status, 200, "1 h 45 min: within the digest's own retry window");
+  advance(20 * 60);
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 503);
+  assert.equal(h.json.reason, "held-undelivered");
+  assert.equal(h.json.queue.held, 2);
+  assert.ok(h.json.queue.oldest_held_min >= 120);
+  // the digest goes through on the next hourly attempt -> green
+  world.sendStatusFor = null;
+  advance(3600);
+  await get("/api/contact?health=1", { env });
+  nextSweep();
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(db.rows().filter((r) => r.status === "held").length, 0);
+  assert.equal(h.status, 200);
 });
 
 test("Microsoft refusing the visitor's address as reply-to (400): sent again without reply-to, not lost", async () => {
@@ -788,7 +856,7 @@ test("health is public but minimal; metrics need the admin token (404 without it
   await post(fields(), { env });
   const h = await get("/api/contact?health=1", { env });
   assert.equal(h.status, 200);
-  assert.deepEqual(Object.keys(h.json).sort(), ["mail", "ok", "queue", "store", "version"]);
+  assert.deepEqual(Object.keys(h.json).sort(), ["login", "mail", "ok", "queue", "store", "version"]);
   assert.equal((await get("/api/contact?metrics=1", { env })).status, 404);
   assert.equal((await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer wrong" } })).status, 404);
   const m = await get("/api/contact?metrics=1&days=3", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
