@@ -291,10 +291,10 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   thank-you page (303 → `/api/contact?received=PLS-…`) or, when there is no way to reply, a page that names the
   problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels (owner, 2026-12-16):
   no field carries an asterisk, `required`, `aria-required`, `pattern` or `minlength`; the email label is "Email"
-  (never "Work Email"); static `.form-error` spans stay empty (`/contact-form.js` writes the message); and each form's
-  intro ends "Simply provide an email address or phone number so we can get in touch." (the Ads landing page's form
-  has no phone field, so it says "Simply provide an email address so we can get in touch."). Never write "name and
-  email are required" or "Fields marked * are required" (check 19).
+  (never "Work Email"); static `.form-error` spans stay empty (`/contact-form.js` writes the message); every form has
+  BOTH an `email` field and a `phone` field, so a visitor can send with either (the Ads landing page got its phone
+  field 2026-12-16); and each form's intro ends "Simply provide an email address or phone number so we can get in
+  touch." Never write "name and email are required" or "Fields marked * are required" (check 19).
 - **One script: `/contact-form.js?v=…` handles all 55 forms** (contact.html's inline handler and
   `assets/js/lead-form-ux.js` were retired 2026-12-15). One press sends at once (button disabled while sending);
   a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors

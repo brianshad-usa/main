@@ -356,6 +356,9 @@ else:
 #         labels its email field "Email", not "Work Email"; keeps its static
 #         .form-error spans empty (the script writes the message); and has no
 #         pattern= / minlength= rules (any phone format, any email provider);
+#       - offers BOTH ways to reply: a field named "email" and a field named
+#         "phone" (owner, 2026-12-16: every visitor, including the paid Ads
+#         landing page's, can send with an email address OR a phone number);
 #       - sits on a page that never says "name and email are required",
 #         "Fields marked * are required" or "required fields" (the forms say
 #         "Simply provide an email address or phone number so we can get in
@@ -367,7 +370,7 @@ else:
 #         The footer carries the privacy policy and privacy-choices links.
 #     History: 2026-11-09 only name/email required (leads 7 -> 0 for 7 weeks);
 #     2026-11-26 Turnstile action rule; 2026-12-15 v5 removed every challenge;
-#     2026-12-16 no field is marked required.
+#     2026-12-16 no field is marked required, and every form has email + phone.
 #     The checkout (checkout.js, data-action="checkout") keeps its Turnstile.
 # --------------------------------------------------------------------------- #
 REQUIRED_WORDING = re.compile(r"name and email (?:are|is) required|fields? marked\b.{0,60}?\brequired|"
@@ -402,6 +405,10 @@ for name, pg in pages.items():
             for attr in ("pattern", "minlength"):
                 if fld.has_attr(attr):
                     V(19, name, f"lead form field '{fld.get('name')}' has {attr}= -- extra validation needs the owner's approval")
+        for want in ("email", "phone"):
+            if form.find(["input", "textarea"], attrs={"name": want}) is None:
+                V(19, name, f"lead form has no '{want}' field -- owner 2026-12-16: every lead form lets the visitor "
+                            "reply with an email address OR a phone number, so it needs both fields")
         for el in form.find_all("label"):
             text = el.get_text(" ", strip=True)
             if el.find("span", class_="req") is not None or text.endswith("*"):
