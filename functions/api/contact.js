@@ -81,7 +81,7 @@
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-15-v5";   // reported by GET /api/contact?health=1 (release checks)
+const VERSION = "2026-12-16-v5";   // reported by GET /api/contact?health=1 (release checks)
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
