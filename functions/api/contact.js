@@ -1061,19 +1061,26 @@ async function queueStatus(env, d, hostc) {
 // Microsoft sign-in check for the health monitor, so a broken mail login shows even when no inquiry is waiting:
 // "ok", "rejected" (Microsoft refused the tenant / app / secret, e.g. an expired client secret: health turns red)
 // or "unreachable" (network trouble, a Microsoft outage or throttling: not red on its own; an inquiry that cannot be
-// delivered still turns health red after 30 minutes). Sends no email. Cached in contact_state, so however often
-// monitors call, Microsoft is asked at most every 30 minutes while it works and every 5 minutes while it doesn't.
+// delivered still turns health red after 30 minutes). Sends no email. The answer is cached in contact_state under a
+// short fingerprint of the credentials (never the secret itself), so a new secret is checked on the very next health
+// check, and however often monitors call, Microsoft is asked at most every 30 minutes while it works and every 5
+// minutes while it doesn't. One caller asks at a time (a 60-second claim): a check arriving meanwhile reports the
+// last answer, or "checking" before the first one, so a burst of checks can't become a burst of sign-ins.
 async function loginStatus(env, d) {
   const now = nowSec();
-  const known = await inTime(d.prepare("SELECT v FROM contact_state WHERE k = 'health:login' AND exp > ?1").bind(now).first(), env);
-  if (known && known.v) return String(known.v);
-  let v = "ok";
+  const key = "health:login:" + (await sha([env.MS_TENANT_ID, env.MS_CLIENT_ID, env.MS_CLIENT_SECRET].join("\n"))).slice(0, 8);
+  const known = await inTime(d.prepare("SELECT v, exp FROM contact_state WHERE k = ?1").bind(key).first(), env);
+  if (known && known.v && Number(known.exp) > now) return String(known.v);
+  if (!(await claimState(env, d, key + ":ask", 60))) return known && known.v ? String(known.v) : "checking";
+  let v = "ok", code = "";
   try { await graphToken(env); } catch (e) {
     const s = Number(e && e.status) || 0;
     v = s >= 400 && s < 500 && s !== 408 && s !== 429 ? "rejected" : "unreachable";
+    code = (e && e.code) || "error";
   }
-  await inTime(d.prepare("INSERT INTO contact_state (k, v, exp) VALUES ('health:login', ?1, ?2) " +
-    "ON CONFLICT(k) DO UPDATE SET v = excluded.v, exp = excluded.exp").bind(v, now + (v === "ok" ? LOGIN_OK_TTL : LOGIN_BAD_TTL)).run(), env);
+  log({ outcome: "health-login", login: v, code });
+  await inTime(d.prepare("INSERT INTO contact_state (k, v, exp) VALUES (?1, ?2, ?3) " +
+    "ON CONFLICT(k) DO UPDATE SET v = excluded.v, exp = excluded.exp").bind(key, v, now + (v === "ok" ? LOGIN_OK_TTL : LOGIN_BAD_TTL)).run(), env);
   return v;
 }
 

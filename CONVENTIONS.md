@@ -311,7 +311,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
   conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
   Everything else that was received fires GA4 `form_received_not_counted` only.
-- **Server: `functions/api/contact.js` (`VERSION` 2026-12-16-v5). Durable first:** every submission is written
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-16-v5.1). Durable first:** every submission is written
   to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
   Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
   30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
@@ -341,10 +341,14 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   Functions → real-time logs) never carry the email, the IP or the message.
 - **Monitoring:** `GET /api/contact?health=1` → `{ok, version, mail, store, login, queue}`; 503 + `reason` when mail
   or D1 is missing (`mail-not-configured`, `store-missing`, `store-unavailable`), Microsoft refuses the mail sign-in
-  (`mail-login-rejected`, e.g. an expired client secret; checked at most every 30 minutes, even with no inquiry
-  waiting; an outage or throttling shows as `login: "unreachable"` and is not red on its own), a notification has
-  waited more than 30 min (`delivery-delayed`) or failed (`delivery-failed`), or a held inquiry's digest has not
-  gone out for 2 hours (`held-undelivered`). The timely alert is an external uptime monitor on that URL (owner's account, free plan,
+  (`mail-login-rejected`, e.g. an expired client secret; checked even with no inquiry waiting, at most every 30
+  minutes per set of credentials while it works and every 5 while it doesn't, one caller at a time: a new secret is
+  checked on the next health check, a flood of checks can't flood Microsoft, and each real check logs
+  `health-login`; an outage or throttling shows as `login: "unreachable"` and is not red on its own; it proves the
+  sign-in only, so a removed Mail.Send permission or a wrong `SEND_FROM` still shows as `delivery-delayed` once an
+  inquiry has waited 30 minutes), a notification has waited more than 30 min (`delivery-delayed`) or failed
+  (`delivery-failed`), or a held inquiry has waited more than 2 hours (`held-undelivered`: its hourly digest keeps
+  failing, or more than 100 are queued). The timely alert is an external uptime monitor on that URL (owner's account, free plan,
   every 5 minutes; each check also runs the retry sweep). `.github/workflows/contact-health.yml` is only a slow
   backup: GitHub has been starting this repo's scheduled jobs 6–21 hours late (Dec 2026). `POST /api/contact?beacon=1` (from the page, no cookies, no personal data) counts
   `form_start`, `validation_error`, `network_error`, `server_error`, `fallback_native`, `offline_wait` and

@@ -381,6 +381,38 @@ test("health checks the Microsoft sign-in with no inquiry waiting: an expired se
   assert.equal(logins(), before);
 });
 
+test("sign-in check: a burst of simultaneous checks asks Microsoft once; a new secret is checked at once; nothing secret leaks", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const logins = () => calls.filter((u) => u.startsWith("https://login.microsoftonline.com/")).length;
+  const burst = () => Promise.all(Array.from({ length: 25 }, () => get("/api/contact?health=1", { env })));
+  for (const h of await burst()) {
+    assert.equal(h.status, 200);
+    assert.ok(["ok", "checking"].includes(h.json.login), h.json.login);
+    assert.ok(!/tenant|client|secret|graph-token/.test(h.text), "no credentials or token in the reply");
+  }
+  assert.equal(logins(), 1, "25 checks at once: Microsoft asked once");
+  advance(31 * 60);                                    // the cached answer expires in the middle of a burst
+  for (const h of await burst()) assert.equal(h.json.login, "ok");
+  assert.equal(logins(), 2, "still one sign-in per expiry");
+  // a new (mistyped) secret is checked on the next check, not after the old secret's cached "ok" runs out
+  world.tokenStatus = 401;
+  let h = await get("/api/contact?health=1", { env: Object.assign({}, env, { MS_CLIENT_SECRET: "secret-2" }) });
+  assert.equal(h.status, 503);
+  assert.equal(h.json.reason, "mail-login-rejected");
+  world.tokenStatus = 200;                             // corrected secret: green on the next check
+  h = await get("/api/contact?health=1", { env: Object.assign({}, env, { MS_CLIENT_SECRET: "secret-3" }) });
+  assert.equal(h.status, 200);
+  assert.equal(h.json.login, "ok");
+  assert.equal(logins(), 4);
+  // each real sign-in check is logged by outcome and error code only; the database keeps a fingerprint, never the secret
+  const lines = logs.filter((l) => l.includes('"outcome":"health-login"'));
+  assert.equal(lines.length, 4);
+  assert.ok(lines.some((l) => l.includes('"code":"token-401"')));
+  assert.ok(!lines.some((l) => /secret|graph-token/.test(l)));
+  assert.ok(!db.rows("SELECT k, v FROM contact_state").some((r) => /secret|tenant|client/.test(r.k + " " + r.v)));
+});
+
 test("held inquiries whose hourly digest keeps failing turn health red after 2 hours; green once the digest goes out", async () => {
   resetWorld();
   const { db, env } = fresh();
