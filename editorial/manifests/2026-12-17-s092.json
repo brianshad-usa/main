@@ -1,0 +1,165 @@
+{
+  "post": "Picture a Monday morning. Files across the office won't open, and there is a ransom note on the screen. Your IT person reaches for the backups and finds them gone. They were deleted over the weekend with an admin login the attackers had quietly taken.\n\nImmutable backups exist to prevent this. An immutable backup is locked: nobody can change or delete it until its retention period runs out, not even someone with full admin rights. One catch: some systems offer a lighter lock an admin can switch off, which does not help once an attacker has that admin's login.\n\nFour quick checks for your own setup:\n- The backup system has its own login and MFA\n- Retention is locked so no one, not even your IT provider, can shorten it\n- One copy lives away from your main network\n- Someone has restored real files from it recently\n\nIf any answer is \"not sure,\" ask which lock you have. It is a short conversation, and a far better one than the Monday version.",
+  "headline": "Who can lift the lock on your backups?",
+  "cta_label": "Schedule a consultation",
+  "cta_type": "BOOK",
+  "cta_url": "https://prolinksystems.com/contact",
+  "image_file": "2026-12-17-s092-card.png",
+  "image_file_jpg": "2026-12-17-s092-card.jpg",
+  "theme": "ransomware",
+  "idea_id": "S092",
+  "core_idea": "'Immutable' is a word that hides a decision. Some backup locks can be lifted by an administrator, or by the IT provider. Even a truly locked copy can hold a compromise if retention is too short. Executives should ask who can lift the lock, not whether they have backups.",
+  "channels": {
+    "linkedin": "Ask whoever runs your IT one question: could a single stolen administrator login delete our backups? The answer says more than any backup report.\n\nRansomware operators often spend time inside a network before encrypting anything, and the backup console is high on their list. If the credentials that run your environment can also purge your backups, one stolen login undoes both.\n\nSo when someone says \"immutable\", ask which kind. A true lock means a backup cannot be changed or deleted until retention ends, by anyone, administrators included. A softer mode lets a privileged account lift it. That stops accidents. Against an attacker holding that account, it does nothing.\n\nSecond trap: the lock guards the copy, not its contents. If retention is shorter than an intruder's time inside, every locked copy can carry the compromise.\n\nFour questions:\n\n1. Is backup admin a separate account with its own MFA?\n2. Which lock do we use, and can anyone shorten retention, including our IT provider?\n3. Is one copy isolated from the production network?\n4. When did we last restore something real, and how long did it take?\n\nThe right answer to the second is \"no, not even us.\" A provider who can quietly shorten retention holds a key an attacker would want.\n\nThe fourth usually produces silence. A \"success\" report confirms data was copied; only a restore shows you can get it back, and how long the business waits.\n\nFor a CFO, the backup budget is buying a recovery time. Until someone restores real data, nobody knows what that time is.",
+    "facebook": "Picture a Monday morning. Files across the office won't open, and there is a ransom note on the screen. Your IT person reaches for the backups and finds them gone. They were deleted over the weekend with an admin login the attackers had quietly taken.\n\nImmutable backups exist to prevent this. An immutable backup is locked: nobody can change or delete it until its retention period runs out, not even someone with full admin rights. One catch: some systems offer a lighter lock an admin can switch off, which does not help once an attacker has that admin's login.\n\nFour quick checks for your own setup:\n- The backup system has its own login and MFA\n- Retention is locked so no one, not even your IT provider, can shorten it\n- One copy lives away from your main network\n- Someone has restored real files from it recently\n\nIf any answer is \"not sure,\" ask which lock you have. It is a short conversation, and a far better one than the Monday version.",
+    "gbp": "Having backups and being able to recover from them are different questions. Ransomware crews often look for backups before they encrypt anything, so the test is whether one stolen admin password could erase yours. Four checks: give the backup system its own login with MFA, lock retention so no one, including your IT provider, can shorten it, keep one copy isolated from your main network, and restore real files on a schedule. Pro Link Systems has served Los Angeles businesses from Woodland Hills since 1999 and verifies backups by restore testing, not job reports. Schedule a Technology Consultation to talk through your setup.",
+    "x": [
+      "\"Immutable\" does a lot of work in backup conversations. Ask which lock you have: one no one can lift until retention ends, or one an admin can switch off. Only the first survives a stolen admin login. Then ask when you last restored something real."
+    ],
+    "instagram_caption": "\"We have backups\" is a comforting sentence. The better question is who can lift the lock on them.\n\nA truly immutable backup cannot be changed or deleted until its retention period ends, by anyone. Some products offer a softer lock that a privileged account can lift. That stops mistakes, but it does not stop someone holding a stolen admin login. Even a locked copy can carry a compromise if retention is shorter than an intruder's time inside.\n\nSwipe for the checks, and save this for your next conversation with IT.\n\n#ransomware #cyberresilience #backup"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "checklist",
+    "format": "single_image",
+    "ground": "cream",
+    "layout": "checklist",
+    "register": "checklist",
+    "channels": {
+      "linkedin": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "facebook": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "gbp": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "instagram": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "x": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 93,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 86,
+      "originality": 93,
+      "hook_strength": 93,
+      "educational_value": 96,
+      "technical_accuracy": 95,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 91,
+      "platform_fit": 94,
+      "shareability": 91,
+      "saveability": 96,
+      "brand_authority": 95,
+      "trust": 97,
+      "strategic_value": 93
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: ransomware operators often spend time inside a network before encrypting and target backup consoles (frequency language, no statistic)",
+    "FACT (definition, common knowledge): an immutable backup cannot be altered or deleted until its retention period ends, including by administrators",
+    "FACT (common knowledge): some backup products offer a softer lock mode that a privileged account can lift; no vendor or mode named",
+    "ANALYSIS: a lock an admin can lift protects against mistakes but not against an attacker holding that account",
+    "ANALYSIS: an IT provider able to shorten retention holds a credential path an attacker would value; the right answer is that no one, provider included, can shorten it",
+    "ANALYSIS: immutability protects the copy, not its contents; if retention is shorter than an intruder's time inside, locked copies may contain the compromise (no dwell-time figure given)",
+    "ANALYSIS: a successful job report confirms data was copied; only a restore confirms recoverability and restore time",
+    "OPINION: the backup budget is buying a recovery time that is unknown until a restore is tested",
+    "ANALYSIS (GBP): having backups and being able to recover are different questions",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "FACT(F013): Pro Link Systems verifies backups by restore testing rather than job reports",
+    "FACT (website CTA wording): the Technology Consultation is free and no-obligation",
+    "ANALYSIS (Facebook): the Monday-morning ransomware scenario is explicitly hypothetical ('Picture'), not a real incident",
+    "CHECK: no client named or implied, no vendor named, no compliance claim, company named at most once per channel, one CTA per channel, no hashtags on LinkedIn or GBP, LinkedIn about 1,550 characters, GBP about 660 characters"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The package teaches a four-item checklist that any backup vendor or MSP could publish. The concept promises 'why the word matters', but the draft treats 'immutable' as a definition rather than the point of the piece. The revision makes the two kinds of lock, and the retention trap, the spine of every channel."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The Instagram carousel goes from the hook straight into four checks, with no problem, insight or reality slides. The swipe has no turn, only a list. The revision adds a 'two locks' problem slide and a 'locked copies can still be infected' insight slide before the guidance, and merges the checks into three slides so the deck stays at eight."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Four structurally identical 'Check one…four' slides read as a template, and the slide-four body is so short it leaves an unbalanced panel. The revised kickers vary with the story ('The word', 'The second trap', 'Separate the keys') and the body lengths are evened out for consistent hierarchy on the ink and mist panels. The hook slide stays text-only, as the renderer expects."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'Ransomware operators rarely encrypt on arrival' is a frequency claim with no source. The revision softens it to analysis ('often spend time inside a network before they encrypt'). The draft also misses the most important technical caveat: immutability protects the copy, not its contents. If retention is shorter than an intruder's time inside, every locked copy can hold the compromise. The revision adds this."
+    },
+    {
+      "role": "CIO",
+      "finding": "Question 2 ('is retention locked') does not ask which lock is in use. That is the question that separates the strict mode from the soft mode that an admin can override. The revision rewords it to 'Which lock are we using, and can anyone, including us, shorten retention?', a question an IT director can answer precisely."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft frames backup deletion only as a stolen-password problem. It is really an identity problem: backup administration must be a separate identity with its own MFA, not merely 'a separate login'. The revision frames check one as separating the keys, which ties the post to the identity-as-perimeter agenda. It also avoids naming a vendor's lock modes, so no capability claim is made."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "No AI weakness, for a specific reason: this is correctly not an AI post. The draft does not bolt on an AI angle such as 'AI-powered ransomware', which would be manufactured urgency the standards forbid. No change."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The CFO line comes last and reads as an afterthought. The 'how long did it take' question is the real executive hook but is never explained. The revision keeps the restore-time question, tightens the closing budget line, and keeps LinkedIn within 900–1,600 characters by cutting repetition."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post restates the LinkedIn hook and has no distinct observation to share. The revision gives X its own angle, that 'immutable' is a word doing too much work in backup conversations, which is more quotable and more likely to be reposted."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The GBP opener 'Many Los Angeles businesses have backups that a single stolen admin password could erase' is an unsupported claim about local businesses. The CTA is also lowercased ('schedule a Technology Consultation') instead of the website's exact wording. The revision replaces the opener with a reasoned distinction, uses 'Schedule a Technology Consultation' verbatim, adds F012 for local credibility, and names the company once."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The LinkedIn question list opens three consecutive sentences with 'Is', which breaks the no-repeated-openers rule. The Facebook close 'worth a conversation this week, before a Monday like that one' edges toward manufactured urgency. Both are rewritten. The Facebook copy is also kept under 900 characters."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The draft leans on the 'not X, it is Y' construction throughout, which is close to the banned pattern and reads formulaic. Examples: 'is not a recovery plan. It is a second copy', 'stops accidents, not an attacker', 'protects the copy, not what is inside it', 'buys recovery, not storage', 'a precise question, not a nod'. Revised so each contrast is phrased differently and the LinkedIn opener becomes a concrete question an executive can ask."
+    },
+    {
+      "role": "CIO",
+      "finding": "The strongest differentiator was buried in a parenthetical ('including us'). Asking whether the client's own IT provider can shorten retention is what separates this from a generic MSP backup post. It is a peer telling the reader to scrutinize firms like ours. It is now explicit on LinkedIn, Facebook, GBP and Instagram, and LinkedIn adds the answer to listen for: 'no, not even us.'"
+    },
+    {
+      "role": "Art Director",
+      "finding": "Instagram slide 5 packed three ideas into one headline ('Strict lock, long enough retention, one isolated copy'), which is the cluttered-slide failure the visual standard forbids. Retention length is already carried by the insight slide. Slide 5 now holds two short, parallel ideas, and the takeaway no longer repeats the 'recovery, not storage' formula."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
