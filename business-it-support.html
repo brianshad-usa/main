@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- PL:CONSENT --><script src="/assets/js/consent.js?v=20261125"></script><!-- /PL:CONSENT -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-1068497497"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'AW-1068497497');
+    gtag('config', 'G-SYTKYHZHWJ'); // GA4 — property 507517385
+  </script>
+
+  <!-- Microsoft UET tag (Bing Ads) — tag 97275167 -->
+  <script>
+      (function(w, d, t, u, o) {
+          w[u] = w[u] || [], o.ts = (new Date).getTime();
+          var n = d.createElement(t);
+          n.src = "https://bat.bing.net/bat.js?ti=" + o.ti + ("uetq" != u ? "&q=" + u : "");
+          n.async = 1, n.onload = n.onreadystatechange = function() {
+              var s = this.readyState;
+              s && "loaded" !== s && "complete" !== s ||
+              (o.q = w[u], w[u] = new UET(o), w[u].push("pageLoad"),
+              n.onload = n.onreadystatechange = null)
+      };
+          var i = d.getElementsByTagName(t)[0];
+          i.parentNode.insertBefore(n, i);
+      })(window, document, "script", "uetq", {
+          ti:"97275167",
+          enableAutoSpaTracking: true
+      });
+  </script>
+  <!-- Google Ads call-conversion tracking (click-to-call) -->
+  <script>
+    document.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+      if (!link) return;
+      if (typeof gtag === 'function') {
+        gtag('event', 'conversion', { 'send_to': 'AW-1068497497/LKCuCL275MkcENn0v_0D' });
+        window.uetq = window.uetq || [];
+        window.uetq.push('event', 'phone_call_click', {});
+      }
+    });
+  </script>
+  <!-- Tags: the same set the ad group's current final URL (/it-help-desk) loads; no session recording, no other vendor.
+       Form conversions fire from /contact-form.js (countable leads on prolinksystems.com only). -->
+
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <title>IT Support &amp; Help Desk in Los Angeles | Pro Link Systems</title>
+  <meta name="description" content="Fast business IT support and help desk for LA companies with 10 to 200 employees. In-house, US-based team; 15-minute average ticket first-response time.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://prolinksystems.com/business-it-support">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://prolinksystems.com/business-it-support">
+  <meta property="og:title" content="IT Support &amp; Help Desk in Los Angeles | Pro Link Systems">
+  <meta property="og:description" content="Fast business IT support and help desk for Los Angeles businesses with 10 to 200 employees. In-house, US-based team. Serving LA since 1999.">
+  <meta property="og:image" content="https://prolinksystems.com/logo.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@ProLink_Systems">
+  <meta name="twitter:title" content="IT Support &amp; Help Desk in Los Angeles | Pro Link Systems">
+  <meta name="twitter:description" content="Fast business IT support and help desk for Los Angeles businesses with 10 to 200 employees. In-house, US-based team. Free IT consultation.">
+  <meta name="twitter:image" content="https://prolinksystems.com/logo.png">
+
+  <link rel="preload" href="/assets/fonts/Manrope-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="_shared.css?v=20261125s">
+  <style>
+    /* IT Support Ads landing page (2026-12-17, staging): Google Ads "IT Support - Problem Aware" ad group. Same pattern as the
+       Managed IT Ads landing page: focused header (logo, phone, one button), the form and the phone in the hero, no site menu,
+       minimal footer. Components from _shared.css; page-level layout only. */
+    .lp-header { position: sticky; top: 0; z-index: 200; background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); }
+    .lp-header .pl-wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; }
+    .lp-logo { display: block; flex: 0 1 auto; min-width: 0; }
+    .lp-logo img { display: block; width: 157px; max-width: 100%; height: auto; }
+    .lp-header-cta { display: flex; align-items: center; gap: 22px; flex: none; }
+    .lp-phone { display: inline-flex; align-items: center; gap: 8px; font: 600 1.02rem/1 var(--font-sans); color: var(--ink); white-space: nowrap; }
+    .lp-phone svg, .lp-ico { width: 18px; height: 18px; flex: none; }
+    .lp-phone svg { color: var(--navy); }
+    .lp-phone:hover span { text-decoration: underline; text-underline-offset: 3px; }
+    .lp-header .btn { margin: 0; padding: 13px 20px; white-space: nowrap; }
+    .lp-header .lp-header-call { display: none; }
+    .lp-hero .pl-hero2-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 56px; align-items: start; min-height: 0; padding-block: 44px 64px; }
+    .lp-hero .pl-h1 { font-size: clamp(2rem, 3.2vw, 2.75rem); max-width: 16em; text-wrap: balance; }
+    .lp-sub { margin-top: 18px; max-width: 36rem; font-size: clamp(1.05rem, 1.3vw, 1.16rem); line-height: 1.58; color: rgba(255,255,255,.88); }
+    .lp-hero .pl-actions { margin-top: 26px; flex-wrap: wrap; gap: 12px; }
+    .lp-hero .pl-actions .btn { margin: 0; }
+    .lp-call { gap: 10px; font-size: 1.02rem; padding: 16px 24px; }
+    .lp-hero .lp-only-stacked { display: none; }
+    .lp-hours { margin-top: 12px; font-size: .86rem; line-height: 1.5; color: rgba(255,255,255,.68); }
+    /* Proof strip: the three owner-approved help desk metrics (verified facts F003, F004, F001) */
+    .lp-stats { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-dark); border-bottom: 1px solid var(--line-dark); max-width: 40rem; }
+    .lp-stats li { display: flex; flex-direction: column; gap: 5px; padding: 15px 16px 15px 0; }
+    .lp-stats li + li { padding-left: 16px; border-left: 1px solid var(--line-dark); }
+    .lp-stats strong { font: 650 clamp(1.3rem, 1.9vw, 1.62rem)/1.1 var(--font-display); letter-spacing: -.02em; color: var(--gold-hero); }
+    .lp-stats span { font-size: .9rem; line-height: 1.4; color: rgba(255,255,255,.86); }
+    .lp-badge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 20px 0 0; font-size: .9rem; line-height: 1.4; color: rgba(255,255,255,.86); }
+    .lp-badge > span { display: inline-block; padding: 7px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 2px; background: rgba(255,255,255,.04); }
+    .lp-badge strong { color: #fff; }
+    .lp-badge a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+    .lp-star { display: inline-block; width: 1.05em; height: 1.05em; margin-right: 6px; vertical-align: -.17em; fill: var(--gold-hero); }
+    html { scroll-padding-top: 84px; } /* the sticky header never covers a focused field or the form */
+    .lp-form { scroll-margin-top: 8px; }
+    .lp-form:focus { outline: none; }
+    .lp-hero .lp-form { padding: 26px 28px 22px; box-shadow: 0 24px 60px rgba(0,0,0,.28); }
+    .lp-form .contact-options-head .lp-form-title { font-family: var(--font-display); font-weight: 650; font-size: 1.38rem; line-height: 1.25; letter-spacing: -.015em; color: var(--ink); margin: 0 0 6px; }
+    .lp-form .contact-options-head p { margin-bottom: 16px; font-size: .9rem; line-height: 1.55; }
+    .lp-form .form-row { gap: 14px; }
+    .lp-form .form-group { margin-bottom: 13px; }
+    .lp-form textarea { min-height: 0; height: auto; resize: vertical; }
+    .lp-form .opt { font-weight: 400; color: var(--text-muted); }
+    .lf-alert { border: 1px solid #a3361f; border-left-width: 4px; background: #fdf3f1; color: #7a2716; padding: 12px 14px; margin: 0 0 18px; font-size: .92rem; line-height: 1.5; }
+    .lf-alert:focus { outline: 2px solid #a3361f; outline-offset: 2px; }
+    /* Frustration -> how we handle it */
+    .lp-fix { margin-top: 0; }
+    .lp-fix td { width: 62%; font-size: .98rem; line-height: 1.55; padding-top: 18px; padding-bottom: 18px; }
+    .lp-fix td:first-child { width: 38%; white-space: normal; padding-right: 32px; font-weight: 600; color: var(--ink); }
+    .lp-fix td strong { color: var(--ink); font-weight: 650; }
+    .lp-cell { display: flex; gap: 12px; align-items: flex-start; }
+    .lp-cell svg { flex: none; width: 18px; height: 18px; margin-top: 3px; }
+    .lp-x { color: #9a4a3a; }
+    .lp-ok { color: var(--navy); }
+    .lp-inline-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; margin-top: 40px; padding: 26px 28px; border: 1px solid var(--line); border-top: 3px solid var(--navy); background: #fff; }
+    .lp-inline-cta p { margin: 0; max-width: 36rem; font-size: 1.02rem; line-height: 1.55; color: var(--text-muted); }
+    .lp-inline-cta p strong { display: block; margin-bottom: 4px; font: 650 1.2rem/1.3 var(--font-display); color: var(--ink); }
+    .lp-inline-cta .pl-actions { margin: 0; gap: 12px; }
+    .lp-inline-cta .btn { margin: 0; }
+    /* Why clients stay + what the help desk covers */
+    .lp-trust { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: start; }
+    .lp-trust .pl-facts { margin-top: 28px; }
+    .lp-cover { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--line); }
+    .lp-cover li { position: relative; padding: 12px 0 12px 30px; border-bottom: 1px solid var(--line); line-height: 1.55; color: var(--text); }
+    .lp-cover li::before { content: ""; position: absolute; left: 3px; top: 18px; width: 12px; height: 6px; border-left: 2px solid var(--navy); border-bottom: 2px solid var(--navy); transform: rotate(-45deg); }
+    .lp-cover b { color: var(--ink); font-weight: 600; }
+    .lp-quote { margin: 32px 0 0; padding: 24px 26px; border-left: 3px solid var(--navy); background: var(--mist); }
+    .lp-quote blockquote { margin: 0; font: 500 1.08rem/1.6 var(--font-display); color: var(--ink); }
+    .lp-quote figcaption { margin-top: 12px; font-size: .88rem; line-height: 1.5; color: var(--text-muted); }
+    .lp-quote figcaption strong { color: var(--ink); }
+    .lp-faq { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 72px; align-items: start; }
+    .lp-cta .pl-wrap { align-items: start; }
+    .lp-next { list-style: none; counter-reset: lpn; margin: 26px 0 0; padding: 0; border-top: 1px solid var(--line-dark); }
+    .lp-next li { counter-increment: lpn; position: relative; padding: 14px 0 14px 44px; border-bottom: 1px solid var(--line-dark); line-height: 1.6; color: var(--text-inv); }
+    .lp-next li::before { content: counter(lpn, decimal-leading-zero); position: absolute; left: 0; top: 14px; font: 600 .85rem/1.6 var(--font-sans); color: var(--gold-hero); }
+    .lp-next b { color: #fff; font-weight: 600; }
+    .pl-cta p.lp-hours { margin-top: 14px; font-size: .9rem; color: rgba(255,255,255,.66); }
+    .lp-footer-top { max-width: var(--wrap); margin: 0 auto; padding: 40px var(--gutter) 22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 40px; font-size: .9rem; line-height: 1.6; color: rgba(255,255,255,.72); }
+    .lp-footer-top p { margin: 0; }
+    .lp-footer-top strong { color: #fff; font-weight: 600; }
+    @media (max-width: 1180px) {
+      .lp-hero .pl-hero2-grid { gap: 40px; padding-block: 40px 60px; }
+      .lp-hero .lp-form { padding: 24px 22px 20px; }
+    }
+    @media (min-width: 901px) and (max-height: 700px) {
+      /* short laptop screens (1366x768, 1280x720): the proof, the rating and the Send button stay above the fold */
+      .lp-hero .pl-hero2-grid { padding-block: 28px 56px; }
+      .lp-sub { margin-top: 14px; }
+      .lp-hero .pl-actions { margin-top: 20px; }
+      .lp-stats { margin-top: 18px; }
+      .lp-stats li { padding-block: 12px; }
+      .lp-badge { margin-top: 14px; }
+      .lp-hero .lp-form { padding-top: 20px; }
+      .lp-form .contact-options-head p { margin-bottom: 12px; }
+      .lp-form .form-group { margin-bottom: 10px; }
+      .lp-form textarea { height: 60px; }
+    }
+    @media (max-width: 1024px) {
+      .lp-trust, .lp-faq { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    }
+    @media (max-width: 900px) {
+      .lp-hero .pl-hero2-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 36px 56px; }
+      .lp-hero .lp-only-stacked { display: inline-flex; }
+      .lp-hero .lp-form { max-width: 640px; }
+    }
+    @media (max-width: 700px) {
+      .lp-header .pl-wrap { height: 62px; gap: 10px; }
+      .lp-logo img { width: 124px; }
+      .lp-header-cta { gap: 8px; }
+      .lp-header .lp-phone, .lp-header .lp-header-form { display: none; }
+      .lp-header .lp-header-call { display: inline-flex; gap: 8px; padding: 12px 14px; font-size: .9rem; }
+      .lp-hero .pl-hero2-grid { padding-block: 24px 48px; }
+      .lp-hero .pl-h1 { margin-bottom: 0; } /* flex column below: margins add up instead of collapsing */
+      .lp-sub { margin-top: 16px; font-size: 1rem; line-height: 1.55; }
+      .lp-hero .pl-actions { margin-top: 20px; gap: 10px; }
+      .lp-hero .pl-actions .btn { flex: 1 1 100%; }
+      .lp-copy { display: flex; flex-direction: column; }
+      .lp-copy .lp-hours { order: 1; margin-top: 16px; } /* phones: the hours line follows the proof strip and the rating */
+      .lp-stats { grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
+      .lp-stats li, .lp-stats li + li { flex-direction: row; align-items: baseline; gap: 10px; padding: 11px 0; border-left: 0; }
+      .lp-stats li + li { border-top: 1px solid var(--line-dark); }
+      .lp-stats strong { flex: none; min-width: 5.4em; font-size: 1.3rem; }
+      .lp-hero .lp-form { padding: 22px 20px 20px; }
+      .lp-form .form-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .lp-fix td, .lp-fix td:first-child { width: 100%; padding-right: 0; }
+      .lp-fix td:first-child { padding-top: 6px; padding-bottom: 8px; }
+      .lp-inline-cta { padding: 22px 20px; }
+      .lp-inline-cta .pl-actions, .lp-inline-cta .btn { width: 100%; }
+    }
+    @media (max-width: 480px) {
+      .lp-hero .lp-form { margin-inline: calc(-1 * var(--gutter)); border-left: 0; border-right: 0; padding: 22px 16px 20px; }
+    }
+    .pl-hero2 :focus-visible, .pl-cta :focus-visible, .pl-dark :focus-visible { outline-color: #fff; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "https://prolinksystems.com/#organization",
+    "name": "Pro Link Systems",
+    "alternateName": "ProLink",
+    "url": "https://prolinksystems.com",
+    "logo": "https://prolinksystems.com/logo.png",
+    "description": "Managed IT and cybersecurity for Los Angeles businesses since 1999.",
+    "foundingDate": "1999",
+    "telephone": "+1-800-890-6133",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "21241 Ventura Blvd #193",
+      "addressLocality": "Woodland Hills",
+      "addressRegion": "CA",
+      "postalCode": "91364",
+      "addressCountry": "US"
+    },
+    "areaServed": {
+      "@type": "AdministrativeArea",
+      "name": "Los Angeles metropolitan area"
+    },
+    "sameAs": [
+      "https://www.linkedin.com/company/pro-link-systems",
+      "https://www.facebook.com/prolinksys",
+      "https://www.instagram.com/prolinksystems",
+      "https://www.youtube.com/channel/UCm0_oUdW9jLC_HX7pxpIAWA",
+      "https://x.com/ProLink_Systems",
+      "https://share.google/hAuEcyoS7rZY1tMtA",
+      "https://www.bbb.org/us/ca/woodland-hills/profile/managed-service-provider/pro-link-systems-1216-1000069937",
+      "https://www.cloudtango.net/providers/8076/pro-link-systems"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": "https://prolinksystems.com/business-it-support#webpage",
+    "url": "https://prolinksystems.com/business-it-support",
+    "name": "IT Support & Help Desk in Los Angeles | Pro Link Systems",
+    "description": "Fast business IT support and help desk for LA companies with 10 to 200 employees. In-house, US-based team; 15-minute average ticket first-response time.",
+    "publisher": { "@id": "https://prolinksystems.com/#organization" }
+  }
+  </script>
+</head>
+<body>
+<!-- IT SUPPORT ADS LP HEADER (2026-12-17): focused conversion header for ad visitors: logo, phone, one button, no site menu.
+     chrome/apply_chrome.py leaves this page's header and footer alone (OWN_CHROME); edit them here. -->
+<a class="pl-skip" href="#pl-main">Skip to content</a>
+<header class="lp-header" id="pl-header">
+  <div class="pl-wrap">
+    <span class="lp-logo"><img src="/logo.png" alt="Pro Link Systems" width="157" height="40"></span>
+    <div class="lp-header-cta">
+      <a class="lp-phone" href="tel:18008906133" aria-label="Call 1-800-890-6133"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>1-800-890-6133</span></a>
+      <a class="btn btn-primary lp-header-form" href="#request-support">Speak With an IT Expert</a>
+      <a class="btn btn-primary lp-header-call" href="tel:18008906133" aria-label="Call Now: 1-800-890-6133"><svg class="lp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call Now</a>
+    </div>
+  </div>
+</header>
+<main id="pl-main" tabindex="-1">
+
+<!-- 1. HERO: message match for the IT Support ad group (owner-approved H1 and subheadline, 2026-12-17), the phone, the three
+     verified help desk metrics, the synced Google rating, and the form (beside the headline on desktop, after it on phones) -->
+<section class="pl-hero2 lp-hero" aria-labelledby="page-h1">
+  <div class="pl-wrap pl-hero2-grid">
+    <div class="lp-copy">
+      <h1 class="pl-h1" id="page-h1">Fast Business IT Support &amp; Help Desk in Los Angeles</h1>
+      <p class="lp-sub">Tired of waiting hours for ticket callbacks or offshore escalations? Get fast US-based engineering support&mdash;built for LA businesses with 10 to 200 employees.</p>
+      <div class="pl-actions">
+        <a href="tel:18008906133" class="btn btn-light lp-call"><svg class="lp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call Now: 1-800-890-6133</a>
+        <a href="#request-support" class="btn btn-outline-white lp-only-stacked">Speak With an IT Expert</a>
+      </div>
+      <p class="lp-hours">Calls are answered live by our in-house team, Monday to Friday, 9 AM to 5 PM Pacific.</p>
+      <ul class="lp-stats" aria-label="Help desk performance">
+        <li><strong>15-minute</strong> <span>average ticket first-response time</span></li>
+        <li><strong>90%</strong> <span>first-contact resolution</span></li>
+        <li><strong>24/7</strong> <span>response for managed-service clients</span></li>
+      </ul>
+      <p class="lp-badge"><span><svg class="lp-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><strong>4.9</strong> average Google rating from <a href="https://share.google/ab8YpK16DxCYbt1Hd" target="_blank" rel="noopener">45 Google reviews</a></span><span>Serving LA since 1999</span></p>
+    </div>
+
+    <!-- REQUEST FORM (/contact-form.js, posts to /api/contact, works without JavaScript; no robot check). Only a way to reply is required: lead-capture policy, CONVENTIONS.md (site_guard check 19). -->
+    <div class="pl-formcard lp-form" id="request-support" tabindex="-1">
+      <div class="form-body" id="formBody">
+        <div class="contact-options-head">
+          <h2 class="lp-form-title" id="form-h">Speak with an IT expert</h2>
+          <p>A free, no-obligation conversation about your IT. We will contact you within one business day. Please provide either your email address or phone number so we can reach you.</p>
+        </div>
+        <div class="lf-alert" role="alert" aria-live="assertive" hidden></div>
+        <form action="/api/contact" method="post" id="lpForm" novalidate data-lead-form data-clarity-mask="true" data-hj-suppress aria-labelledby="form-h">
+          <div class="form-row">
+            <div class="form-group" id="fg-name">
+              <label for="fi-name">Full name <span class="opt">(optional)</span></label>
+              <input type="text" id="fi-name" name="name" autocomplete="name" aria-describedby="err-name">
+              <span class="form-error" id="err-name"></span>
+            </div>
+            <div class="form-group" id="fg-company">
+              <label for="fi-company">Company name <span class="opt">(optional)</span></label>
+              <input type="text" id="fi-company" name="company" autocomplete="organization">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" id="fg-email">
+              <label for="fi-email">Email</label>
+              <input type="email" id="fi-email" name="email" autocomplete="email" inputmode="email" aria-describedby="err-email">
+              <span class="form-error" id="err-email"></span>
+            </div>
+            <div class="form-group" id="fg-phone">
+              <label for="fi-phone">Phone</label>
+              <input type="tel" id="fi-phone" name="phone" autocomplete="tel" inputmode="tel" aria-describedby="err-phone">
+              <span class="form-error" id="err-phone"></span>
+            </div>
+          </div>
+          <div class="form-group" id="fg-message">
+            <label for="fi-message">Message <span class="opt">(optional)</span></label>
+            <textarea id="fi-message" name="message" rows="2" placeholder="For example: slow responses from our current provider"></textarea>
+          </div>
+          <button type="submit" class="submit-btn" id="lpBtn">
+            <span class="btn-label">Speak With an IT Expert</span>
+            <svg class="btn-arrow" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+      </div>
+
+      <div class="form-success" id="formSuccess">
+        <div class="success-orbit" aria-hidden="true">
+          <svg width="26" height="26" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><polyline class="success-checkmark" points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="success-pill"><span class="success-pill-dot" aria-hidden="true"></span>Request received</div>
+        <h3 tabindex="-1">Thank you. Your request is with our team.</h3>
+        <p class="success-greeting">Thank you, <strong id="successName">for reaching out</strong>. We have received your request<span data-noconfirm=" and will reply to you personally"> and sent a confirmation to your email</span>.</p>
+        <div class="success-ref">Reference: <strong id="successRef">PLS-&mdash;&mdash;</strong></div>
+        <div class="success-steps">
+          <div class="success-step"><div class="step-bbl" aria-hidden="true">1</div><div class="step-txt" data-noconfirm="&lt;strong&gt;Keep your reference number.&lt;/strong&gt; Quote it if you call us before we reach you."><strong>Check your inbox.</strong> The confirmation includes your reference number.</div></div>
+          <div class="success-step"><div class="step-bbl" aria-hidden="true">2</div><div class="step-txt"><strong>Expect our call or email within one business day</strong> to talk about your IT support.</div></div>
+          <div class="success-step"><div class="step-bbl" aria-hidden="true">3</div><div class="step-txt"><strong>Note the problems you are seeing</strong> and when they happen. It helps us prepare.</div></div>
+        </div>
+        <div class="success-div" aria-hidden="true"></div>
+        <p class="success-urgent">Need to reach us sooner? <a href="tel:18008906133">1-800-890-6133</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. FRUSTRATION -> HOW WE HANDLE IT (each answer uses verified facts F001-F005, F007, F008, F016, F017 or this site's
+     approved Ads landing-page wording; no links off the page) -->
+<section class="pl-section pl-mist" aria-labelledby="fix-h">
+  <div class="pl-wrap">
+    <div class="pl-head">
+      <div>
+        <p class="pl-eyebrow">Frustrated with your current IT support?</p>
+        <h2 class="pl-h2" id="fix-h">What changes when Pro Link Systems runs your help desk.</h2>
+      </div>
+      <p class="pl-lead">The problems we hear most from Los Angeles businesses ready to switch IT providers, and how our in-house, US-based team handles each one.</p>
+    </div>
+    <table class="pl-table lp-fix">
+      <thead><tr><th scope="col">The frustration</th><th scope="col">How we handle it</th></tr></thead>
+      <tbody>
+        <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Waiting hours for a ticket callback</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>A 15-minute average ticket first-response time.</strong> During business hours, calls are answered live by our in-house team; after hours, managed-service clients press 1 to reach the on-call help desk.</span></span></td></tr>
+        <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Offshore escalations and a help desk you can&rsquo;t reach</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>An in-house, US-based help desk.</strong> Your requests are handled by our own team, never an overseas call center.</span></span></td></tr>
+        <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Tickets that stay open, or problems that keep coming back</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>90% first-contact resolution</strong> and an average resolution time under an hour, with root-cause fixes for recurring problems.</span></span></td></tr>
+        <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Repeated downtime and no proactive maintenance</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>Proactive monitoring around the clock</strong> and patching, so many issues are resolved before they interrupt work, plus same-day on-site support when needed.</span></span></td></tr>
+        <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Vendors blaming one another, and nobody accountable</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>One accountable team.</strong> Vendor management is included in our managed IT plans, a dedicated account manager is your named contact, and we hold quarterly business reviews with your leadership.</span></span></td></tr>
+        <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Unpredictable IT bills</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>Flat-rate pricing with unlimited support:</strong> one predictable monthly fee, with no per-ticket billing.</span></span></td></tr>
+      </tbody>
+    </table>
+    <div class="lp-inline-cta">
+      <p><strong>Ready for IT support that responds?</strong>Tell us what is going on with your IT. The consultation is free, with no obligation.</p>
+      <div class="pl-actions">
+        <a href="#request-support" class="btn btn-primary">Speak With an IT Expert</a>
+        <a href="tel:18008906133" class="btn btn-outline-navy">Call Now: 1-800-890-6133</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. WHY CLIENTS STAY + WHAT THE HELP DESK COVERS (the ad promises network, Microsoft 365, servers, cloud and email help, and
+     on-site and remote support). Client years as published on the Managed IT Ads page; the quote is the client's own Google review. -->
+<section class="pl-section" aria-labelledby="trust-h">
+  <div class="pl-wrap lp-trust">
+    <div>
+      <p class="pl-eyebrow">Why Pro Link Systems</p>
+      <h2 class="pl-h2" id="trust-h">An established Los Angeles IT partner since 1999.</h2>
+      <dl class="pl-facts">
+        <dt>Long relationships</dt><dd>The Waverly School since 2003, the Law Offices of Alan B. Snitzer since 2006, Cunico since 2012.</dd>
+        <dt>An in-house, US-based team</dt><dd>Calls are answered live during business hours (Monday to Friday, 9 AM to 5 PM Pacific), never by an overseas call center.</dd>
+        <dt>A dedicated account manager</dt><dd>Every client has one, so your organization always has a named contact.</dd>
+        <dt>Headquartered in Woodland Hills</dt><dd>Serving businesses across Greater Los Angeles, with on-site support when the work requires it.</dd>
+      </dl>
+      <figure class="lp-quote">
+        <blockquote>&ldquo;ProLink has been our only IT company for almost 2 decades now, and they continue to excel in providing us with the highest level of safety, security, and service!&rdquo;</blockquote>
+        <figcaption><strong>Alan B. Snitzer</strong> &middot; Law Offices of Alan B. Snitzer &middot; Client since 2006 &middot; Google review</figcaption>
+      </figure>
+    </div>
+    <div>
+      <h3 class="pl-h3">What our help desk covers</h3>
+      <ul class="lp-cover">
+        <li><b>Everyday issues:</b> password resets and account lockouts, printer and hardware problems, software installation and new employee setup</li>
+        <li><b>Email and Microsoft 365</b> issues</li>
+        <li><b>Network and connectivity</b> issues, including Wi-Fi</li>
+        <li><b>Servers and cloud:</b> servers, Microsoft 365 and Azure, maintained as one environment</li>
+        <li><b>Security alerts</b>, with endpoint protection, email security, MFA and backups verified by restore tests</li>
+        <li><b>Remote and on-site support</b> across Greater Los Angeles, with same-day on-site support when needed</li>
+        <li><b>Unlimited support</b> on managed IT plans, with no per-ticket billing</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4. CONCISE FAQ (answers from the Managed IT Ads landing page's approved FAQ; no links off the page) -->
+<section class="pl-section pl-mist" aria-labelledby="faq-heading">
+  <div class="pl-wrap lp-faq">
+    <div>
+      <p class="pl-eyebrow">Common questions</p>
+      <h2 class="pl-h2" id="faq-heading">IT support in Los Angeles: your questions answered.</h2>
+    </div>
+    <div class="pl-faq">
+      <details><summary>How fast do you respond to IT support requests?</summary><p>Our help desk is in-house and US-based and available 24/7 to managed-service clients under contract. Calls are answered live during business hours; after hours, clients press 1 to reach the on-call help desk. Client support tickets have an average first-response time of 15 minutes; that is a measured average, not a guaranteed service level. For hardware or infrastructure work, our technicians come on-site across Greater Los Angeles from our Woodland Hills headquarters, with same-day on-site support when needed.</p></details>
+      <details><summary>What does IT support from Pro Link Systems cost?</summary><p>Pro Link Systems uses flat-rate, per-user pricing: unlimited support, monitoring around the clock and cybersecurity for one predictable monthly fee. Most Los Angeles businesses land between $75 and $200 per user per month, depending on their security needs and the scope of support.</p></details>
+      <details><summary>Can you work alongside our in-house IT staff?</summary><p>Yes. Our co-managed IT option adds our in-house, US-based help desk (with after-hours on-call coverage for clients under contract), monitoring, security and project capacity to your existing team. Your IT lead keeps control of priorities; we cover the gaps, the after-hours calls and the overflow.</p></details>
+      <details><summary>Which parts of Los Angeles do you serve?</summary><p>All of Greater Los Angeles: the San Fernando Valley, the Westside, the South Bay, the San Gabriel Valley, Downtown, Hollywood, and into Ventura and Orange counties. Our headquarters is at 21241 Ventura Blvd in Woodland Hills.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- 5. FINAL CTA: what happens next, the form and the phone -->
+<section class="pl-cta lp-cta" aria-labelledby="cta-h">
+  <div class="pl-wrap">
+    <div>
+      <p class="pl-eyebrow">Next step</p>
+      <h2 class="pl-h2" id="cta-h">Talk with an IT expert about faster support.</h2>
+      <ol class="lp-next" aria-label="What happens next">
+        <li><b>We review your request.</b> It goes straight to our team, not to a call center.</li>
+        <li><b>We contact you within one business day</b> to schedule a conversation at a time that suits you.</li>
+        <li><b>We learn about your environment</b>, explain how we work and, if it is a fit, give you a clear proposal.</li>
+      </ol>
+    </div>
+    <div>
+      <p>Start with a free IT consultation. We learn about your organization, explain how we work and give you a clear proposal, with no obligation.</p>
+      <div class="pl-actions">
+        <a href="#request-support" class="btn btn-light">Speak With an IT Expert</a>
+        <a href="tel:18008906133" class="btn btn-outline-white">Call Now: 1-800-890-6133</a>
+      </div>
+      <p class="lp-hours">Calls are answered live by our in-house team, Monday to Friday, 9 AM to 5 PM Pacific.</p>
+    </div>
+  </div>
+</section>
+
+<!-- IT SUPPORT ADS LP FOOTER (2026-12-17): minimal, no link farm. Legal and privacy links stay (transparency for visitors and ad review). -->
+</main>
+<footer class="pl-footer lp-footer" role="contentinfo">
+  <div class="lp-footer-top">
+    <p><strong>Pro Link Systems</strong> &middot; 21241 Ventura Blvd #193, Woodland Hills, CA 91364 &middot; <a href="tel:18008906133">1-800-890-6133</a></p>
+    <p>Business hours: Monday through Friday, 9 AM&ndash;5 PM Pacific. 24/7 help desk for managed-service clients under contract.</p>
+  </div>
+  <div class="pl-footer-bottom">
+    <span>&copy; 2026 Pro Link Systems, Inc. All rights reserved.</span>
+    <nav aria-label="Legal"><a href="/legal">Legal &amp; Terms</a><a href="/privacy">Privacy</a><a href="/privacy#your-choices" data-privacy-choices>Your Privacy Choices</a></nav>
+  </div>
+</footer>
+<script src="/contact-form.js?v=20261215v5" defer></script>
+</body>
+</html>

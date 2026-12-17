@@ -244,7 +244,7 @@ bypass the guard; fix the content instead.
 - **Conversion events mirror the Google events and live where the gtag event
   actually fires now**, NOT where `UET_DEPLOYMENT_SPEC.md` (2026-10-12) assumed:
   - Form success `uetq.push('event','submit_lead_form')` → in **`contact-form.js`**
-    (the one handler for all 55 lead forms since 2026-12-15) beside the gtag form-conversion,
+    (the one handler for all lead forms since 2026-12-15; 56 as of 2026-12-17) beside the gtag form-conversion,
     for a countable lead on prolinksystems.com only. The per-page inline
     `gtag_report_conversion()` snippets are **dead** (the capture-phase
     `contact-form.js` overrides submit and fires the conversion itself), so a UET
@@ -286,7 +286,7 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
 
 Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noticing
 (diagnosis: `C:\Googleads\LEAD_DROP_FINDINGS_2026-11-09.md`). Keep the forms simple, durable and measured:
-- **Markup (55 forms):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
+- **Markup (56 forms; 55 until the IT Support Ads landing page, 2026-12-17):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
   so it still works when JavaScript or the script doesn't load: `/api/contact` answers a classic POST with a
   thank-you page (303 → `/api/contact?received=PLS-…`) or, when there is no way to reply, a page that names the
   problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels (owner, 2026-12-16):
@@ -294,8 +294,10 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   (never "Work Email"); static `.form-error` spans stay empty (`/contact-form.js` writes the message); every form has
   BOTH an `email` field and a `phone` field, so a visitor can send with either (the Ads landing page got its phone
   field 2026-12-16); and each form's intro ends "Simply provide an email address or phone number so we can get in
-  touch." Never write "name and email are required" or "Fields marked * are required" (check 19).
-- **One script: `/contact-form.js?v=…` handles all 55 forms** (contact.html's inline handler and
+  touch." (The IT Support Ads landing page, `/business-it-support`, uses the owner's 2026-12-17 wording instead:
+  "Please provide either your email address or phone number so we can reach you.") Never write "name and email are
+  required" or "Fields marked * are required" (check 19).
+- **One script: `/contact-form.js?v=…` handles all 56 forms** (contact.html's inline handler and
   `assets/js/lead-form-ux.js` were retired 2026-12-15). One press sends at once (button disabled while sending);
   a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors
   are retried automatically (1.5 s, 4 s, 9 s; 20 s per request); offline, the message waits for the connection;
@@ -303,7 +305,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   (never browser alerts) and **the fields are never cleared on an error**. When no confirmation email is sent,
   `data-noconfirm` text replaces the "check your inbox" lines.
 - **Cache-buster:** pages load `/contact-form.js?v=…`. Browsers keep the script for 24 h + 7 d stale
-  (`_headers`), so **bump `?v=` on every page that loads it (60 as of 2026-12-15: the 55 forms + 5 form-less
+  (`_headers`), so **bump `?v=` on every page that loads it (61 as of 2026-12-17: the 56 forms + 5 form-less
   pages) whenever `contact-form.js` changes**; `tests/contact-form-client.test.mjs` fails unless every lead page
   loads the script's own `VERSION`, and an unversioned reference fails check 19.
 - **Conversions:** the Google Ads conversion (`transaction_id` = the reference, one per inquiry), UET
@@ -558,7 +560,8 @@ generator (blog, GBP posts, social, SEO engine).
   reviews", the count linked to the Google reviews page (`https://share.google/ab8YpK16DxCYbt1Hd`), on the home page
   (hero fact + reviews block), `/managed-it-services` (hero fact), `/why-pro-link-systems` (testimonials lead),
   and as a `hero-note` line under the hero buttons on `/managed-it-services-pricing-los-angeles`, Woodland Hills,
-  Downtown LA and (Brian, 2026-12-14) `/managed-it-services-los-angeles`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
+  Downtown LA and (Brian, 2026-12-14) `/managed-it-services-los-angeles`, plus (Brian, 2026-12-17) the hero badge on
+  the IT Support Ads landing page `/business-it-support`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
   count or rating to blog posts, legal/privacy pages or the security-assessment / self-service pages. The star is
   an inline `aria-hidden` SVG directly after the number (a typed ★ there would break the "X average Google
   rating" phrasing). Downtown LA is a `gen_location_pages.py` page, but its body is hand-edited (the generator
@@ -1102,3 +1105,24 @@ that I would like to host on our site similarly". Every app follows this one pat
   count"); the block listing Downtown LA, Hollywood, Koreatown and West LA is headed "Neighborhoods & Business Districts
   We Serve Across Los Angeles" (they are inside the city, so never "beyond" or "just outside" it).
 - Supersedes the 2026-10-14 "Cannibalization split".
+
+## IT Support Ads landing page (2026-12-17, Brian's brief; staged, not live until he approves)
+
+- **`/business-it-support` is the Google Ads landing page for the "IT Support - Problem Aware" ad group**, built the
+  same way as `/managed-it-services` (rules above apply word for word): `noindex, follow` with its self canonical, not
+  in `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused header and footer (`OWN_CHROME` in
+  `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads session is told before its URL, form
+  or tags change. The ad keeps pointing at `/it-help-desk` until Brian approves the destination change.
+- **`/it-help-desk` stays the organic help desk page** (`index, follow`, in the shared menu and footer, the Phase H
+  keyword-map owner for "IT help desk"). The Ads page was split off rather than rewriting it so its rankings, internal
+  links, redirects and backlink are untouched (organic baseline: war-room `ads/it-support-lp-2026-12-17/`).
+- **Owner-approved hero copy (2026-12-17):** H1 "Fast Business IT Support & Help Desk in Los Angeles"; subheadline
+  "Tired of waiting hours for ticket callbacks or offshore escalations? Get fast US-based engineering
+  support—built for LA businesses with 10 to 200 employees."; proof strip "15-minute average ticket first-response
+  time", "90% first-contact resolution", "24/7 response for managed-service clients" (F003, F004, F001; Brian approved
+  showing all three in full); the synced Google rating badge with "Serving LA since 1999"; "Call Now: 1-800-890-6133".
+- **Form:** the standard v5 lead form (one per page, `/contact-form.js`, `/api/contact`): Full name (optional),
+  Company name (optional), Email, Phone, Message (optional); email OR phone is the only requirement; button "Speak
+  With an IT Expert". No employee-count, business-email or qualification questions on this page.
+- **Tags:** the same set as `/it-help-desk` (consent, Google tag for Ads + GA4, UET, the click-to-call conversion); no
+  session recording.

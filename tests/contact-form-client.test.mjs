@@ -1,4 +1,4 @@
-// Node tests for the page side of lead forms v5 (2026-12-15): /contact-form.js, the one handler for all 55 lead forms
+// Node tests for the page side of lead forms v5 (2026-12-15): /contact-form.js, the one handler for all 56 lead forms
 // (contact.html included), run in a vm sandbox with a small fake DOM. Run from the repo root:
 //   node --test tests/contact-form-client.test.mjs
 // Proves the lead-capture policy (CONVENTIONS.md "Lead capture first") on the page side:
@@ -521,7 +521,7 @@ test("every lead page posts to /api/contact without JavaScript, loads this scrip
     assert.ok(html.includes(`/contact-form.js?v=${VERSION}`), f + " loads /contact-form.js?v=" + VERSION);
     assert.ok(!/cf-turnstile|challenges\.cloudflare\.com|name="botcheck"|lead-form-ux/.test(html), f + " has no challenge/honeypot");
   }
-  assert.equal(forms, 55);
+  assert.equal(forms, 56); // 55 until 2026-12-17, + the IT Support Ads landing page (business-it-support.html)
   const contact = readFileSync(new URL("contact.html", ROOT), "utf8");
   assert.ok(!contact.includes("getElementById('contact-form')"), "contact.html's old inline handler is gone");
   assert.equal((contact.match(/data-noconfirm=/g) || []).length, 2);
