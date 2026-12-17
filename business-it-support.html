@@ -132,6 +132,7 @@
     /* Why clients stay + what the help desk covers */
     .lp-trust { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: start; }
     .lp-trust .pl-facts { margin-top: 28px; }
+    .lp-cover-lead { margin-top: 12px; font-size: 1rem; line-height: 1.65; color: var(--text-muted); }
     .lp-cover { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--line); }
     .lp-cover li { position: relative; padding: 12px 0 12px 30px; border-bottom: 1px solid var(--line); line-height: 1.55; color: var(--text); }
     .lp-cover li::before { content: ""; position: absolute; left: 3px; top: 18px; width: 12px; height: 6px; border-left: 2px solid var(--navy); border-bottom: 2px solid var(--navy); transform: rotate(-45deg); }
@@ -150,6 +151,8 @@
     .lp-footer-top { max-width: var(--wrap); margin: 0 auto; padding: 40px var(--gutter) 22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 40px; font-size: .9rem; line-height: 1.6; color: rgba(255,255,255,.72); }
     .lp-footer-top p { margin: 0; }
     .lp-footer-top strong { color: #fff; font-weight: 600; }
+    .lp-header .lp-phone { padding-block: 8px; } /* larger tap targets (WCAG 2.5.8) */
+    .lp-footer-top a, .lp-footer .pl-footer-bottom nav a { display: inline-block; padding-block: 4px; }
     @media (max-width: 1180px) {
       .lp-hero .pl-hero2-grid { gap: 40px; padding-block: 40px 60px; }
       .lp-hero .lp-form { padding: 24px 22px 20px; }
@@ -370,7 +373,7 @@
         <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Offshore escalations and a help desk you can&rsquo;t reach</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>An in-house, US-based help desk.</strong> Your requests are handled by our own team, never an overseas call center.</span></span></td></tr>
         <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Tickets that stay open, or problems that keep coming back</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>90% first-contact resolution</strong> and an average resolution time under an hour, with root-cause fixes for recurring problems.</span></span></td></tr>
         <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Repeated downtime and no proactive maintenance</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>Proactive monitoring around the clock</strong> and patching, so many issues are resolved before they interrupt work, plus same-day on-site support when needed.</span></span></td></tr>
-        <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Vendors blaming one another, and nobody accountable</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>One accountable team.</strong> Vendor management is included in our managed IT plans, a dedicated account manager is your named contact, and we hold quarterly business reviews with your leadership.</span></span></td></tr>
+        <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Poor communication, vendors blaming one another, and nobody accountable</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>One accountable team.</strong> Vendor management is included in our managed IT plans, a dedicated account manager is your named contact, and we hold quarterly business reviews with your leadership.</span></span></td></tr>
         <tr><td><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Unpredictable IT bills</span></span></td><td><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>Flat-rate pricing with unlimited support:</strong> one predictable monthly fee, with no per-ticket billing.</span></span></td></tr>
       </tbody>
     </table>
@@ -404,6 +407,7 @@
     </div>
     <div>
       <h3 class="pl-h3">What our help desk covers</h3>
+      <p class="lp-cover-lead">Small business IT support for every employee. Without internal IT staff, we work as your outsourced IT department; with an IT team, we add help desk capacity alongside them.</p>
       <ul class="lp-cover">
         <li><b>Everyday issues:</b> password resets and account lockouts, printer and hardware problems, software installation and new employee setup</li>
         <li><b>Email and Microsoft 365</b> issues</li>
