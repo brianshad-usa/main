@@ -1129,6 +1129,10 @@ checkout pages excluded, privacy page unchanged.
   client's tenant ID ride in those addresses. The product pages (`/self-service`, the two assessment pages) record.
 - **Data:** SiteFootprint refuses `*.pages.dev` previews (its owner, 2026-12-17), so previews do not reach its data.
   Bump `CONSENT_VERSION` in `chrome/apply_chrome.py` and run it whenever `consent.js` changes.
+- **Releasing a new `?v=`:** never request the new versioned script address on prolinksystems.com until a page's HTML
+  shows the new version. Pages ignores the query, so an early request returns the OLD file, and Cloudflare then caches
+  it under the new address for a day (`max-age=86400`). This happened at the 2026-12-17 release and was fixed with
+  `20261217b`.
 - **Privacy page:** left unchanged by Brian's decision (2026-12-17), although it names only Clarity and Hotjar as page
   recorders "on some pages". Do not edit the privacy wording without his request.
 - Tests: `node --test tests/consent.test.mjs` (consent defaults unchanged + every loader rule).
