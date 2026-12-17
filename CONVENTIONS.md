@@ -1103,7 +1103,7 @@ that I would like to host on our site similarly". Every app follows this one pat
   We Serve Across Los Angeles" (they are inside the city, so never "beyond" or "just outside" it).
 - Supersedes the 2026-10-14 "Cannibalization split".
 
-## SiteFootprint session replay (2026-12-17, Brian; staged, not live until he approves)
+## SiteFootprint session replay (2026-12-17, Brian; live since 2026-12-17, REL-20261217-A)
 
 SiteFootprint is Brian's own session-replay analytics (`https://sitefootprint.brian-shad.workers.dev/t.js`, public
 site key `bbc7d26683b74373e4a89882`; the key is not a secret). Brian chose (2026-12-17): every page, staged first,
@@ -1112,9 +1112,15 @@ checkout pages excluded, privacy page unchanged.
   on every page that carries consent defaults (all of them, generators included) and keeps it under the visitor's
   analytics choice, the same rule as Hotjar and Clarity: on by default in the US, off in the EEA/UK/CH until the
   visitor allows analytics, off after an opt-out in Your Privacy Choices, and never with Global Privacy Control.
-- **Ad click ids follow advertising consent here too:** SiteFootprint records page addresses (and the first referrer
-  of a session), so with advertising measurement off the loader skips any page whose address or referrer carries
-  `gclid`, `gbraid`, `wbraid`, `dclid`, `msclkid`, `fbclid` or `_gl` (campaign `utm_*` tags alone are fine).
+- **Ad click ids never reach SiteFootprint:**
+  - SiteFootprint's own script (live 2026-12-17, sha256 `1bfea255…`) keeps only the path and `utm_*` tags of page
+    addresses and referrers. In place of `gclid`, `gbraid`, `wbraid`, `dclid`, `msclkid` or `fbclid` it sends the ad
+    network's name (`meta.click`), and it records hidden form fields only as empty placeholders.
+  - The loader therefore no longer skips ad-click pages when advertising measurement is off: Brian lifted that rule on
+    2026-12-17.
+  - If SiteFootprint's script ever stops stripping click ids, put the rule back (ads consent off + a click id in the
+    address or referrer = skip the page). The forms keep their own rule (see "Ad click ids follow advertising
+    consent").
 - **Late:** it loads on the first scroll / tap / key press, or 6 s after the page has loaded, so it never competes with
   the page (Core Web Vitals, Ads landing-page experience). It is injected with `data-require-consent="true"` and told
   to start (`siteFootprint.consent()`) only after a fresh consent check; a choice that no longer allows it calls

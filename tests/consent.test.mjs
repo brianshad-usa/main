@@ -7,7 +7,8 @@
 //   - SiteFootprint (Brian's own session replay) loads only with analytics allowed, never with Global Privacy Control,
 //     never on a page with <meta name="pls-recording" content="off">, and only after the first scroll / tap / key press
 //     or 6 s after load; it is told to start only after a fresh consent check; the thank-you panels are masked first;
-//   - with advertising measurement off it skips a page whose address or referrer carries an ad click id;
+//   - an ad click id in the address or referrer does not matter, and neither does the advertising choice (Brian,
+//     2026-12-17): SiteFootprint's own script strips click ids in the browser;
 //   - a choice that no longer allows it stops it at once and leaves no SiteFootprint opt-out flag behind; allowing
 //     it again restarts it; a withdrawal while the script is still downloading means it never starts.
 import { test } from "node:test";
@@ -229,28 +230,35 @@ test("SiteFootprint: turning analytics off stops it at once, with no flag left b
   assert.equal(p.sfScripts().length, 1, "restarted, not loaded again");
 });
 
-test("SiteFootprint: advertising off + an ad click id in the address or referrer: that page is skipped", () => {
+test("SiteFootprint: advertising off + an ad click id in the address or referrer: it still loads (rule lifted 2026-12-17)", () => {
   for (const o of [{ search: "?gclid=TEST123" }, { search: "?utm_source=x&msclkid=abc" }, { search: "?_gl=1*abc" },
     { referrer: "https://prolinksystems.com/managed-it-services?gbraid=0AAA" }]) {
     const p = load({ saved: { analytics: true, ads: false }, ...o });
-    p.pageLoaded(); p.scroll(); p.runTimers();
-    assert.equal(p.sfScripts().length, 0, JSON.stringify(o));
+    p.scroll();
+    assert.equal(p.sfScripts().length, 1, JSON.stringify(o));
   }
   const clean = load({ saved: { analytics: true, ads: false }, search: "?utm_source=google&utm_medium=cpc" });
   clean.scroll();
   assert.equal(clean.sfScripts().length, 1, "campaign tags alone are fine");
   const adsOn = load({ search: "?gclid=TEST123" });
   adsOn.scroll();
-  assert.equal(adsOn.sfScripts().length, 1, "advertising allowed: the click id may be recorded");
+  assert.equal(adsOn.sfScripts().length, 1, "advertising allowed");
+  const gpcClick = load({ gpc: true, search: "?gclid=TEST123" });
+  gpcClick.pageLoaded(); gpcClick.scroll(); gpcClick.runTimers();
+  assert.equal(gpcClick.sfScripts().length, 0, "Global Privacy Control still keeps it off");
+  const noAnalytics = load({ saved: { analytics: false, ads: true }, search: "?gclid=TEST123" });
+  noAnalytics.pageLoaded(); noAnalytics.scroll(); noAnalytics.runTimers();
+  assert.equal(noAnalytics.sfScripts().length, 0, "analytics off still keeps it off");
 });
 
-test("SiteFootprint: advertising turned off mid-visit on a click-id page stops it (analytics still on)", () => {
+test("SiteFootprint: advertising turned off mid-visit on a click-id page keeps recording (analytics still on)", () => {
   const p = load({ search: "?gclid=TEST123" });
   p.scroll();
   const calls = p.fakeTracker();
   p.sfScripts()[0].onload();
   p.window.plsConsent.set({ analytics: true, ads: false }, "settings");
-  assert.deepEqual(calls, ["consent", "optOut"]);
+  assert.equal(calls.includes("optOut"), false, JSON.stringify(calls));
+  assert.equal(calls[0], "consent");
   assert.equal(p.ls.has("sf_optout"), false);
 });
 

@@ -141,19 +141,18 @@
   // that opts out with <meta name="pls-recording" content="off"> (the checkout pages), and only after the visitor's
   // first scroll, tap or key press, or 6 s after the page has loaded, so it never competes with the page itself.
   // It masks every form field; the lead-form thank-you panels get class "sf-mask" before it starts, because they show
-  // the visitor's first name. It records page addresses, so with advertising measurement off it skips a page whose
-  // address or referrer carries an ad click id (ad click ids follow advertising consent: privacy policy section 7).
+  // the visitor's first name. It records page addresses, but its own script keeps only the path and campaign (utm)
+  // tags and replaces an ad click id with the ad network's name, so no click id reaches it and ad-click visits follow
+  // the analytics choice like any other (Brian lifted the earlier click-id skip on 2026-12-17).
   // It starts only when told to (data-require-consent), after a fresh consent check, and a choice that no longer
   // allows it stops it at once. Nothing here may ever throw into the page or delay a form.
   var SF_SRC = "https://sitefootprint.brian-shad.workers.dev/t.js";
   var SF_SITE = "bbc7d26683b74373e4a89882";
   var SF_EVENTS = ["scroll", "pointerdown", "keydown", "touchstart"];
-  var SF_CLICK_ID = /[?&](gclid|gbraid|wbraid|dclid|msclkid|fbclid|_gl)=/i;
   var sfRequested = false;
 
   function sfAllowed() {
-    return state.analytics && !gpc && !d.querySelector('meta[name="pls-recording"][content="off"]') &&
-      (state.ads || !SF_CLICK_ID.test(((w.location && w.location.search) || "") + " " + (d.referrer || "")));
+    return state.analytics && !gpc && !d.querySelector('meta[name="pls-recording"][content="off"]');
   }
   function sfStart() {
     try {
