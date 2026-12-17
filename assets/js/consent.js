@@ -15,6 +15,8 @@
  *
  * window.plsConsent: state(), analytics(), ads(), set({analytics, ads}, source), open().
  * The choice banner and dialog live in consent-ui.js, loaded only when needed.
+ * It also loads SiteFootprint, Pro Link's own session-replay analytics (2026-12-17), under the analytics choice: see
+ * "SiteFootprint" below and CONVENTIONS.md "SiteFootprint session replay".
  * Test hooks (never on prolinksystems.com): ?pls_region=eea|us and ?pls_gpc=1, kept for the browser session.
  */
 (function (w, d) {
@@ -123,6 +125,7 @@
       gtag("set", "restricted_data_processing", !state.ads);
       w.uetq.push("consent", "update", { ad_storage: state.ads ? "granted" : "denied" });
       emit();
+      sfConsentChanged();
       // Session recorders cannot be unloaded mid-page: stop Clarity and reload so Hotjar stops too.
       if (before && !state.analytics && w.__plsRecorders) {
         try { if (typeof w.clarity === "function") { w.clarity("consent", false); } } catch (e) { /* ignore */ }
@@ -132,6 +135,64 @@
     open: function (opener) { loadUI(function () { w.plsConsentUI.open(opener); }); }
   };
   w.plsConsent = api;
+
+  // SiteFootprint: Pro Link's own session-replay analytics (Brian, 2026-12-17). It loads only while analytics is
+  // allowed (the rule Hotjar and Clarity follow), never when the browser sends Global Privacy Control, never on a page
+  // that opts out with <meta name="pls-recording" content="off"> (the checkout pages), and only after the visitor's
+  // first scroll, tap or key press, or 6 s after the page has loaded, so it never competes with the page itself.
+  // It masks every form field; the lead-form thank-you panels get class "sf-mask" before it starts, because they show
+  // the visitor's first name. It records page addresses, so with advertising measurement off it skips a page whose
+  // address or referrer carries an ad click id (ad click ids follow advertising consent: privacy policy section 7).
+  // It starts only when told to (data-require-consent), after a fresh consent check, and a choice that no longer
+  // allows it stops it at once. Nothing here may ever throw into the page or delay a form.
+  var SF_SRC = "https://sitefootprint.brian-shad.workers.dev/t.js";
+  var SF_SITE = "bbc7d26683b74373e4a89882";
+  var SF_EVENTS = ["scroll", "pointerdown", "keydown", "touchstart"];
+  var SF_CLICK_ID = /[?&](gclid|gbraid|wbraid|dclid|msclkid|fbclid|_gl)=/i;
+  var sfRequested = false;
+
+  function sfAllowed() {
+    return state.analytics && !gpc && !d.querySelector('meta[name="pls-recording"][content="off"]') &&
+      (state.ads || !SF_CLICK_ID.test(((w.location && w.location.search) || "") + " " + (d.referrer || "")));
+  }
+  function sfStart() {
+    try {
+      if (sfAllowed() && w.siteFootprint && typeof w.siteFootprint.consent === "function") { w.siteFootprint.consent(); }
+    } catch (e) { /* ignore */ }
+  }
+  function sfLoad() {
+    try {
+      if (sfRequested) { return; }
+      // an early scroll while the page is still arriving: wait for the whole page, so every panel below gets masked
+      if (d.readyState === "loading") { d.addEventListener("DOMContentLoaded", sfLoad); return; }
+      // the first interaction decides; a later "allow" in Your Privacy Choices calls sfLoad() itself (sfConsentChanged)
+      SF_EVENTS.forEach(function (ev) { w.removeEventListener(ev, sfLoad, true); });
+      if (!sfAllowed()) { return; }
+      sfRequested = true;
+      var shown = d.querySelectorAll(".form-success, [data-success-name], #success-name, #successName");
+      for (var i = 0; i < shown.length; i++) { shown[i].classList.add("sf-mask"); }
+      var s = d.createElement("script");
+      s.async = true;
+      s.src = SF_SRC;
+      s.setAttribute("data-site", SF_SITE);
+      s.setAttribute("data-require-consent", "true");
+      s.onload = sfStart;
+      (d.head || d.documentElement).appendChild(s);
+    } catch (e) { /* the recorder must never affect the page */ }
+  }
+  function sfConsentChanged() {
+    try {
+      if (sfAllowed()) {
+        if (w.siteFootprint) { sfStart(); } else { sfLoad(); }
+      } else if (w.siteFootprint && typeof w.siteFootprint.optOut === "function") {
+        w.siteFootprint.optOut();   // stops recording on this page now
+        // optOut() also leaves a permanent flag; the visitor's choice saved above decides from now on instead
+        try { if (ls) { ls.removeItem("sf_optout"); } } catch (e) { /* ignore */ }
+      }
+    } catch (e) { /* ignore */ }
+  }
+  SF_EVENTS.forEach(function (ev) { w.addEventListener(ev, sfLoad, { capture: true, passive: true }); });
+  w.addEventListener("load", function () { setTimeout(sfLoad, 6000); });
 
   // "Your Privacy Choices" links: open the dialog (without JavaScript they go to the policy's choices section).
   d.addEventListener("click", function (e) {
