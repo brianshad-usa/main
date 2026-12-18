@@ -623,10 +623,12 @@ const SHADOW_V = 1;
 const SHADOW_LOOKUP_MS = 300;      // the one lookup; runs alongside the existing D1 checks
 const SHADOW_WINDOW = 86400;       // it reads at most the 100 most recent submissions of the last 24 hours
 const SHADOW_CAPS = { content: 4, identity: 3, origin: 1, behaviour: 4 };
-// Campaigns verified in the D1 records of 2026-12-16..18 (C:\Googleads\ads\BOT_MITIGATION_2026-12-18.md).
+// Campaigns verified in the D1 records of 2026-12-16..18 (C:\Googleads\ads\BOT_MITIGATION_2026-12-18.md). Both put
+// their marker in the NAME fields, so only the name, company and phone fields are read: a prospect quoting scammers
+// in a message ("calls from a scam service 24/7") never matches (false-positive validation of 2026-12-18, case E3).
 const SIGNATURES = [
   ["tefgm", (f) => /[a-z]TefGM$/.test(f.first_name) || /[a-z]TefGM$/.test(f.last_name)],
-  ["scam-service", (f) => /myxa\.cc|SCAM SERVICE 24\/7/i.test([f.first_name, f.last_name, f.company, f.message].join(" "))],
+  ["scam-service", (f) => /myxa\.cc|SCAM SERVICE 24\/7/i.test([f.first_name, f.last_name, f.company, f.phone].join(" "))],
 ];
 // Vendor-pitch wording only (prospects also write "I'm reaching out" or "would you be open to a call", so those
 // are deliberately not here).

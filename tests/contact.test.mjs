@@ -1442,6 +1442,192 @@ test("CONTACT_ROUTE=on: also a likely-automated verdict with evidence in its own
   assert.equal(notifications().length, 1 + real.length, "each real-looking one emailed individually");
 });
 
+// ================================================================= FALSE-POSITIVE VALIDATION (owner's v5.3 approval §3, 2026-12-18)
+// Before campaign routing is switched on: (1) the SHAPES of the 8 genuine website-form inquiries of Jul 1 - Sep 21 2026
+// (read in the info@ mailbox; nobody was contacted) and (2) the realistic cases the approval lists, replayed through the
+// REAL Function. EVERY VALUE IS INVENTED and every message is generic: only what the checks can see is kept (which
+// fields were filled, business or personal email, message length and layout, capitals, a web address typed into the
+// company field, overseas wording, a foreign phone format, the page). The 8 came through the old form service, so there
+// is no server-side record of their network or script: each is tried as a normal browser sends it today (the page
+// script's markers) AND in the worst case (no JavaScript, an old cached page). CONTACT_ROUTE=signature (the approved
+// mode) must deliver every one individually and at once; the broader "on" mode is only recorded (FP_REPORT=<file>
+// writes the table).
+const FP_URL = (page) => "https://prolinksystems.com/" + (page === "home" ? "" : page);
+const FP_RFP = ["Managed IT provider: requirements",
+  "We are a Los Angeles nonprofit in behavioral health looking for a new managed IT services provider: a responsive, security-focused partner with nonprofit and HIPAA experience, mixed Mac and Windows devices, and Google Workspace.",
+  "Our environment", "● About 30 staff and a few interns", "● About 35 organization-owned computers, roughly half macOS and half Windows",
+  "● Two offices; onsite, hybrid and remote staff", "● Normal hours Monday–Friday, 9:00 a.m.–5:00 p.m. Pacific",
+  "Core systems include Google Workspace, Google Voice, Microsoft 365, an electronic health record, HR software, video meetings, design tools, a CRM, domains, Wi-Fi and printers.",
+  "Required services", "● Responsive help desk for macOS and Windows users", "● Remote support for onsite, hybrid and remote staff",
+  "● Emergency after-hours support with a 30-minute response target for critical outages", "● Occasional onsite support at both offices, billed separately",
+  "● Google Workspace, Google Voice and Microsoft 365 administration", "● Account, group, permission and license administration",
+  "● Onboarding, role changes and offboarding for staff and interns", "● Endpoint security, encryption, patching, MFA, backups, Wi-Fi and printers",
+  "● Software-license review and recommendations", "● Coordination with our application vendors",
+  "● Technology planning, documentation, asset inventory and regular reporting", "Security and compliance",
+  "● Experience supporting healthcare or behavioral-health nonprofits", "● Sign a HIPAA Business Associate Agreement before receiving access",
+  "● Support risk assessments, policies, incident response and audit preparation", "● Named, auditable administrator accounts with MFA and least privilege",
+  "● US-based staff for privileged support", "● Appropriate cybersecurity insurance", "● Written incident and breach-response procedures",
+  "Transition", "The selected provider must lead a controlled transition from our current provider: documentation and credential handover, an inventory of systems and accounts, new management and security tools, rotating privileged credentials, keeping necessary records and logs, and confirming the former provider's access is removed.",
+  "Please provide: relevant healthcare and nonprofit experience; your approach to after-hours and onsite support; a transition plan; service levels; pricing structure and contract term; two comparable client references."].join("\n");
+// The 8 genuine inquiries of Jul 1 - Sep 21 2026 (ids as in the anonymized pipeline ledger), as SHAPES.
+const FP_HISTORICAL = [
+  { id: "I5", note: "home-page form; business email; technical message about email bounces and IP reputation", page: "home",
+    f: { first_name: "Tomas", last_name: "Duval", phone: "5625550143", email: "tomas@ridgeline-geosciences.net", company: "Ridgeline Earth Sciences",
+      interest: "Not sure — I need an assessment",
+      message: "Our email is bouncing with 550 errors since we changed hosting, and we think our old IP range had a poor reputation. Could an email expert check our records and setup so it stops happening?" } },
+  { id: "I7", note: "contact form; PERSONAL email (an IT go-between for the client); 4 paragraphs with figures; no message links", page: "contact",
+    f: { first_name: "Marco", last_name: "Ibarra", email: "marco.ibarra.it@yahoo.com", phone: "(310)555-0177", company: "Ibarra-IT", interest: "Managed IT / Help Desk",
+      message: "Storage: about 20TB of local storage now, growing 20TB–25TB a year.\n\nCloud: archive older projects to the cloud with an off-site copy.\n\nHardware & licensing: a backup appliance (NAS or BCDR unit), purchased and licensed for us.\n\nScope: a small studio run from a home office." } },
+  { id: "I8", note: "contact form; business email; out-of-state phone; opens with 'Greetings,'; asks for an estimate", page: "contact",
+    f: { first_name: "Alan", last_name: "Pierce", email: "apierce@brightpath-homecare.net", phone: "9715550123", company: "Brightpath Home Care", interest: "Not sure yet",
+      message: "Greetings,\nWe are moving offices across town and need our network rack moved (firewall, switch, one access point) plus one new cable run. Is this a service you provide? If so, can you give us an estimate of the cost?" } },
+  { id: "I9", note: "healthcare form; no name; a ~3,000-character RFP with bullet characters, many product names, 'credentials', 'pricing', 'references'", page: "healthcare-it-services",
+    f: { email: "operations@harborview-wellness.org", phone: "9165550188", company: "Harborview Wellness", challenge: "Remote / Hybrid Staff Access", message: FP_RFP } },
+  { id: "I10", note: "nonprofit form; NO message (only the dropdowns)", page: "nonprofit-it-services",
+    f: { first_name: "Adrian", last_name: "Kessler", firm_name: "United Care Coalition", email: "akessler@unitedcarecoalition.org", phone: "18185550111",
+      firm_type: "501(c)(3) Nonprofit", challenge: "Not Sure — Need Assessment", firm_size: "6–15" } },
+  { id: "I11", note: "Managed IT ads page; one-sentence message; two first names", page: "managed-it-services",
+    f: { first_name: "Martin Steven", last_name: "Navarro", email: "mnavarro@valleyprecisioncnc.com", phone: "18185550109", company: "Valley Precision Machine Works Inc",
+      interest: "Managed IT Services", message: "We are looking to hire a new IT provider." } },
+  { id: "I12", note: "healthcare form; name and email in CAPITALS; a WEB ADDRESS typed into the company field; staff overseas", page: "healthcare-it-services",
+    f: { first_name: "CELINE", last_name: "SANTOS", email: "CELINE.SANTOS@MERIDIANCAREQA.NET", phone: "818-555-0154", company: "WWW.MERIDIANCAREQA.NET",
+      challenge: "Remote / Hybrid Staff Access",
+      message: "Hello, we are a small healthcare business looking for an IT provider with HIPAA experience to manage a remote Windows computer: Microsoft 365 security, device management, encryption, MFA, patching and monitoring. Do you sign BAAs? Part of our team works overseas. Can you support computers outside the US?" } },
+  { id: "I13", note: "Managed IT ads page; company in CAPITALS; asks for bids", page: "managed-it-services",
+    f: { first_name: "Philip", last_name: "Warner", email: "pwarner@skyharbor-aviation.com", phone: "18185550130", company: "SKY HARBOR JETS", interest: "Managed IT Services",
+      message: "Hi there, we are a company of about 40 people with staff in several states, looking to move from our current IT provider. We are seeking bids." } },
+];
+// The single-submission cases the approval lists, plus edge cases found while reviewing the signatures.
+const FP_SINGLE = [
+  { id: "S1 short pricing request", page: "contact", f: { first_name: "Kim", email: "kim@harborlinelogistics.com", message: "How much for 10 users?" } },
+  { id: "S2 phone, no message", page: "contact", f: { first_name: "Luis", phone: "(818) 555-0161" } },
+  { id: "S3 email, no message", page: "managed-it-services", f: { email: "ops@greenleafpediatrics.net" } },
+  { id: "S4 small business, urgent", page: "business-it-support", f: { first_name: "Dana", last_name: "Cho", phone: "818-555-0102", email: "dana@chocpa.net",
+    company: "Cho & Partners CPA", message: "Our server is down and nobody can work. Please call ASAP!" } },
+  { id: "S5 professional, personal email", page: "contact", f: { first_name: "Amy", last_name: "Lin", email: "dr.amylin.dds@gmail.com", phone: "8185550190",
+    company: "Lin Family Dentistry", message: "We are a 6-person dental office and need someone to manage our computers and backups." } },
+  { id: "S6 managed IT prospect", page: "managed-it-services", f: { first_name: "Dana", last_name: "Rivera", email: "dana.rivera@riveradental.net", phone: "818-555-0100",
+    company: "Rivera Dental Group", interest: "Managed IT Services", message: "We have 25 staff in two offices and want a managed IT provider. What do your plans include?" } },
+  { id: "S8 international employee of an LA business", page: "contact", ip: "203.0.113.77", f: { first_name: "Maria", last_name: "Reyes", email: "maria.reyes@pacificaaccounting.com",
+    phone: "+63 917 555 0100", company: "Pacifica Accounting (Los Angeles)",
+    message: "I work remotely from Manila for our Los Angeles office. Our office of 20 people needs a new IT provider; please contact me or our office manager." } },
+  { id: "E1 mentions SEO (a marketing agency prospect)", page: "contact", f: { first_name: "Priya", email: "priya@brightsignalmarketing.com", company: "Bright Signal Marketing",
+    message: "We are a 12-person SEO and digital marketing agency. Our laptops and Microsoft 365 need managing; can you help?" } },
+  { id: "E2 their own website in the message", page: "contact", f: { first_name: "Greg", email: "greg@summitdentalgroup.net",
+    message: "We have 3 offices, listed at https://summitdentalgroup.net/locations — we need IT support for all of them." } },
+  { id: "E3 a scam victim quoting the scammers", page: "contact", f: { first_name: "Rita", email: "rita@oakvalleyrealty.com", phone: "8185550135",
+    message: "We keep getting calls from a scam service 24/7 claiming to be Microsoft support. Can you help secure our office?" } },
+  { id: "E4 Spanish-language inquiry", page: "contact", f: { first_name: "Jorge", email: "jorge@talleresmartinez.com", phone: "818-555-0175",
+    message: "Hola, somos un taller con 12 empleados en Van Nuys y necesitamos soporte de TI. ¿Pueden llamarnos?" } },
+  { id: "E5 placeholder-looking company name", page: "contact", f: { first_name: "Ann", email: "ann.wu@gmail.com", company: "Google", message: "Freelancer here, need help setting up a small office network." } },
+];
+const fpReport = [];
+// on = sent by today's page script (its markers); off = no JavaScript / an old cached page / a direct post (no markers).
+function fpScript(f, on) {
+  const { submission_id, form_version, ...rest } = f;
+  return on ? { ...rest, submission_id: "sid-" + uniq(), form_version: "20261218v53" } : rest;
+}
+function fpRecord(db, j, extra) {
+  const r = row(db, j.refNumber), p = payloadOf(db, j.refNumber);
+  const out = { ...extra, received: j.received === true, kind: r.kind, cat: p.cat, route: p.route, status: r.status,
+    verdict: p.shadow ? p.shadow.verdict : null, score: p.shadow ? p.shadow.score : null, reasons: p.shadow ? p.shadow.reasons : [] };
+  fpReport.push(out);
+  return out;
+}
+function fpAssertIndividual(o, msg) {
+  assert.equal(o.received, true, msg);
+  assert.notEqual(o.cat, "C", msg + ": never the suspected-automated digest");
+  assert.equal(o.status, "sent", msg + ": delivered individually during the visitor's own request");
+}
+
+test("FALSE-POSITIVE VALIDATION §3: with CONTACT_ROUTE=signature the shapes of the 8 genuine inquiries of Jul-Sep 2026 and every single-submission case are delivered individually at once, with or without the page script ('on' mode recorded only)", async () => {
+  for (const mode of ["signature", "on"]) {
+    for (const script of [true, false]) {
+      for (const c of [...FP_HISTORICAL, ...FP_SINGLE]) {
+        resetWorld();
+        const { db, env } = fresh({ CONTACT_ROUTE: mode });
+        const j = (await post(fpScript({ ...c.f, source_page: c.page, page_url: FP_URL(c.page) }, script), { env, ip: c.ip })).json;
+        const o = fpRecord(db, j, { id: c.id, mode, script });
+        if (mode === "signature") {
+          fpAssertIndividual(o, `${c.id} (script ${script})`);
+          assert.equal(notifications().length, 1, `${c.id}: one individual notification`);
+        }
+      }
+    }
+  }
+});
+
+test("FALSE-POSITIVE VALIDATION §3: shared networks and repeats (corporate VPN, colleagues, a frustrated prospect) and genuine inquiries during a campaign flood are all delivered individually with CONTACT_ROUTE=signature", async () => {
+  for (const mode of ["signature", "on"]) {
+    for (const script of [true, false]) {
+      const label = (id) => ({ id, mode, script });
+      // S7 corporate VPN: four people from different companies leave through one exit address within 40 minutes.
+      resetWorld();
+      let { db, env } = fresh({ CONTACT_ROUTE: mode });
+      const vpn = [["Owen", "owen@northgateins.com", "Renewal quote for managed IT, 15 seats."], ["Lena", "lena.k@brightwaterlaw.com", "Our firm needs help desk support."],
+        ["Raj", "raj@cedarcrestmfg.com", "Looking for network and firewall support."], ["Tess", "tess@silverlakedesign.co", "Do you support Macs?"]];
+      for (const [n, e, m] of vpn) {
+        const j = (await post(fpScript({ first_name: n, email: e, message: m, source_page: "contact", page_url: FP_URL("contact") }, script), { env, ip: "192.0.2.10" })).json;
+        const o = fpRecord(db, j, label("S7 corporate VPN: " + n));
+        if (mode === "signature") fpAssertIndividual(o, "S7 " + n);
+        advance(600);
+      }
+      // S10 three colleagues of one organization, one office network, within 45 minutes.
+      resetWorld();
+      ({ db, env } = fresh({ CONTACT_ROUTE: mode }));
+      for (const [n, m] of [["Carla", "Our office needs a new IT provider."], ["Ben", "Following up for our office: we have 30 users."], ["Ivy", "I'm the office manager; please call me about IT support."]]) {
+        const j = (await post(fpScript({ first_name: n, last_name: "Ng", email: `${n.toLowerCase()}@westsidepediatrics.org`, company: "Westside Pediatrics",
+          message: m, source_page: "healthcare-it-services", page_url: FP_URL("healthcare-it-services") }, script), { env, ip: "192.0.2.20" })).json;
+        const o = fpRecord(db, j, label("S10 colleague: " + n));
+        if (mode === "signature") fpAssertIndividual(o, "S10 " + n);
+        advance(900);
+      }
+      // S9 a frustrated prospect: four tries in 12 minutes, one address, the name typed differently, from one network;
+      // and the same with I12's shape (capitals, a web address as the company), the strongest look-alike.
+      for (const shape of ["plain", "I12"]) {
+        resetWorld();
+        ({ db, env } = fresh({ CONTACT_ROUTE: mode }));
+        const tries = [["Sam", "Ortiz", "Hello, we need IT help for our office."], ["Samuel", "Ortiz", "Hello? Still waiting to hear back."],
+          ["Sam", "O.", "Please call me, this is urgent!!"], ["sam", "ortiz", "Third time trying. Call 818-555-0166 please."]];
+        for (const [fn, ln, m] of tries) {
+          const base = shape === "I12" ? { first_name: fn.toUpperCase(), last_name: ln.toUpperCase(), email: "SAM.ORTIZ@ORTIZHOMEHEALTHQA.NET", company: "WWW.ORTIZHOMEHEALTHQA.NET" }
+            : { first_name: fn, last_name: ln, email: "sam@ortizplumbing.com", company: "Ortiz Plumbing" };
+          const j = (await post(fpScript({ ...base, phone: "818-555-0166", message: m, source_page: "contact", page_url: FP_URL("contact") }, script), { env, ip: "192.0.2.30" })).json;
+          const o = fpRecord(db, j, label(`S9 frustrated prospect (${shape}): ${fn} ${ln}`));
+          if (mode === "signature") fpAssertIndividual(o, `S9 ${shape} ${fn} ${ln}`);
+          advance(240);
+        }
+        if (mode === "signature") assert.equal(notifications().length, 4, "S9: each try reaches info@ on its own");
+      }
+      // S11 genuine inquiries in the middle of a campaign flood (24 campaign posts from 3 networks, 1 a minute).
+      resetWorld();
+      ({ db, env } = fresh({ CONTACT_ROUTE: mode }));
+      nextSweep();
+      const genuine = [];
+      for (let i = 0; i < 24; i++) {
+        const bot = (await post(tefgm(i), { env, ip: `203.0.113.${100 + (i % 3)}` })).json;
+        const ob = fpRecord(db, bot, label("S11 campaign post " + i));
+        if (mode === "signature") assert.equal(ob.cat, "C", "the campaign itself is routed");
+        if (i === 7 || i === 15) {
+          const before = notifications().length;
+          const j = (await post(fpScript(fields({ source_page: "managed-it-services", page_url: FP_URL("managed-it-services") }), script), { env })).json;
+          const o = fpRecord(db, j, label("S11 genuine during the flood #" + (genuine.length + 1)));
+          genuine.push(o);
+          if (mode === "signature") {
+            fpAssertIndividual(o, "S11 genuine");
+            assert.equal(notifications().length, before + 1, "S11: its own notification went out during its request");
+          }
+        }
+        advance(60);
+      }
+    }
+  }
+  if (process.env.FP_REPORT) {
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(process.env.FP_REPORT, JSON.stringify({ generated: new Date(realNow()).toISOString(), note: "every value invented; shapes only", cases: fpReport }, null, 1));
+  }
+});
+
 test("a Turnstile-verified visitor is not held because their network flooded (shared office, VPN); unverified extras still are", async () => {
   resetWorld();
   world.ts = TS_PASS;
