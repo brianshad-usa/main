@@ -26,7 +26,8 @@
  *     or a staging submission, never when the pattern check is off or failed, never for a missing or failed token
  *     alone. C rows are stored (status "spamq") and listed IN FULL in a "[SPAM DIGEST]" email: the first at the
  *     next sweep, then at most one every 4 hours, 100 per email; nothing is discarded. The sender gets the same
- *     reply as anyone. Without D1 there is no digest: C becomes B.
+ *     reply as anyone. Without D1 there is no digest: C becomes B. Switching CONTACT_ROUTE off (an emergency stop)
+ *     makes new submissions individual again and sends anything still queued at the next sweep.
  *   - A submission needs ONE thing: a way to reply. A plausible email address (x@y.z), or a phone number with at
  *     least 7 digits in any format (+44 20 …, (818) 555-0100 x204, 818.555.0100). Name, company, message and
  *     every dropdown are optional. A typo'd email with a phone number is accepted (we can call).
@@ -1140,7 +1141,11 @@ async function spamDigest(env, d, hostc, now) {
   const q = await inTime(d.prepare("SELECT COUNT(*) AS n FROM inquiry WHERE hostc = ?1 AND status = 'spamq'").bind(hostc).first(), env);
   const total = Number(q && q.n) || 0;
   if (!total) return;
-  if (!(await claimState(env, d, "spamdigest:" + hostc, envNum(env, "CONTACT_SPAM_DIGEST_EVERY", GOV.spamDigestEvery)))) return;
+  // Routing switched off (e.g. an emergency stop): whatever is still queued goes out at the next sweep (at most one
+  // flush a minute) instead of waiting for the 4-hour digest.
+  const flush = routeMode(env) === "off";
+  if (!(await claimState(env, d, (flush ? "spamflush:" : "spamdigest:") + hostc,
+    flush ? 60 : envNum(env, "CONTACT_SPAM_DIGEST_EVERY", GOV.spamDigestEvery)))) return;
   const res = await inTime(d.prepare("SELECT ref, kind, created, spam, reasons, payload FROM inquiry WHERE hostc = ?1 AND status = 'spamq' " +
     "ORDER BY created LIMIT ?2").bind(hostc, GOV.digestMax).all(), env);
   const rows = (res && res.results) || [];

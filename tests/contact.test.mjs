@@ -1349,6 +1349,30 @@ test("CONTACT_ROUTE=signature (with or without Turnstile): a known campaign goes
   assert.equal(h.json.queue.spam_digest, 0);
 });
 
+test("EMERGENCY STOP: switching CONTACT_ROUTE off sends whatever is queued at the next sweep (not 4 hours later); new ones are individual again", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_ROUTE: "signature" });
+  const bots = [];
+  nextSweep();
+  for (let i = 0; i < 4; i++) { bots.push((await post(tefgm(i), { env })).json); advance(60); }
+  assert.equal(spamDigests().length, 1, "the first digest went out at once");
+  assert.deepEqual(bots.map((j) => row(db, j.refNumber).status), ["sent", "spamq", "spamq", "spamq"]);
+  delete env.CONTACT_ROUTE;                                        // switched off (+ redeploy), 3 minutes later
+  nextSweep();
+  await get("/api/contact?health=1", { env });
+  const digests = spamDigests();
+  assert.equal(digests.length, 2, "the queue is flushed right away");
+  assert.match(digests[1].subject, /^\[SPAM DIGEST\] 3 website submissions that look automated/);
+  assert.ok(bots.every((j) => row(db, j.refNumber).status === "sent"), "nothing left waiting");
+  const after = (await post(tefgm(7), { env })).json;
+  assert.equal(row(db, after.refNumber).status, "sent");
+  assert.equal(payloadOf(db, after.refNumber).cat, "B", "with routing off, a campaign submission is delivered individually");
+  assert.equal(notifications().length, 1);
+  const h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.equal(h.json.queue.spam_digest, undefined, "routing off and nothing queued: the health check looks like v5.2 again");
+});
+
 test("the suspected-automated digest failing keeps every submission and turns health red after 6 hours; it goes out once Microsoft recovers", async () => {
   resetWorld();
   const { db, env } = fresh({ CONTACT_ROUTE: "signature" });
