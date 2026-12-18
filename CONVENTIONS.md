@@ -270,8 +270,9 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
   reCAPTCHA or hCaptcha (visible or invisible), no honeypot, no minimum fill time, no behavioral check, nothing
   that depends on cookies, consent, analytics, ad blockers, VPNs, Private Relay, IP reputation or country.
   **Enforced by `site_guard.py` check 19.** The checkout keeps its Turnstile (payment forms, a separate decision).
-- **The one exception, v5.3 (staged 2026-12-18 under the owner's revised brief; live only once the owner approves
-  switching it on):** an optional, **fail-open** Cloudflare Turnstile *signal* (`CONTACT_TURNSTILE=on` with a
+- **The one exception, v5.3 (live since REL-20261218-D with Turnstile OFF; the owner's 2026-12-18 approval keeps
+  it off and allows no production widget until he approves it separately):** an optional, **fail-open** Cloudflare
+  Turnstile *signal* (`CONTACT_TURNSTILE=on` with a
   dedicated Invisible or Non-interactive widget, never Managed). It is not a challenge: `/contact-form.js` never
   waits for it and never shows a checkbox (it hides the widget if Cloudflare ever asks for one); the server stores
   and delivers every inquiry whatever the token says (missing, failed, expired, timeout, outage, wrong keys). It may
@@ -326,7 +327,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
   conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
   Everything else that was received fires GA4 `form_received_not_counted` only.
-- **Server: `functions/api/contact.js` (`VERSION` 2026-12-18-v5.2). Durable first:** every submission is written
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-18-v5.3). Durable first:** every submission is written
   to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
   Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
   30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
@@ -360,6 +361,20 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   D1 lookup has a 300 ms limit; an error or delay records `unavailable` and the inquiry goes on as before.
   `CONTACT_SHADOW=off` switches it off. Using its verdict for anything (e.g. routing to the digest) needs the
   owner's approval after the observation period.
+- **Campaign routing (v5.3; ON since REL-20261218-E, owner's approval of 2026-12-18, sections 2–3):** only a
+  submission carrying a **verified campaign signature** (`SIGNATURES` in `functions/api/contact.js`: names ending
+  "TefGM"; "SCAM SERVICE 24/7" / myxa.cc in the name, company or phone fields) goes to the separate
+  `[SPAM DIGEST]` (stored in full, the first at once, then at most every 4 hours, 100 per email, never discarded,
+  never confirmed). Everything else, every uncertain case, tests and staging stay individual and immediate. Never
+  by location, IP, missing JavaScript, missing verification, personal email, short or blank messages, missing
+  optional fields or speed. Routed rows don't count towards their network's flood rule, so a person sharing a
+  network with a campaign is not held because of it. **Adding or widening a signature needs the owner's approval
+  and the false-positive validation (tests/contact.test.mjs, "FALSE-POSITIVE VALIDATION") passing first**; the
+  broader "on" mode was retired 2026-12-18 ("on" = "signature"). Rollback: revert the commit that set
+  `ROUTE_DEFAULT = "signature"` (anything queued goes out at the next sweep), or the owner's emergency stop
+  `CONTACT_ROUTE=off` (also 0/false/no/none/disabled) + redeploy. Health stays green while the digest is
+  waiting; it turns red only when a routed row has waited more than 6 hours (`spam-digest-undelivered`); the
+  30-minute threshold for ordinary inquiries is unchanged.
 - **Abuse safeguards (nothing is dropped):** more than 10 an hour from one network (IPv6 per /64) or more than
   200 notification emails a day (protects info@'s sending limits) → **held** and delivered in one `[HELD]` digest
   an hour (up to 100 each); more than 5,000 stored a day → 503 + one `[ALERT]`. Env overrides

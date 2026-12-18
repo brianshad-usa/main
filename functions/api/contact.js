@@ -4,9 +4,10 @@
  * LEAD FORMS v5 (2026-12-15). Standing business policy (owner; CONVENTIONS.md "Lead capture first"):
  * accepting more spam is a far smaller risk than losing one legitimate prospect. Every rule below is tested in
  * tests/contact.test.mjs; the page side (contact-form.js) in tests/contact-form-client.test.mjs.
- * v5.3 (2026-12-18, STAGING; each new part is off until the owner approves switching it on): a FAIL-OPEN Turnstile
- * confidence signal, routing of clear automated campaigns to a separate digest, and confirmation emails for verified
- * visitors only. With all of it off (the default) this file behaves exactly like v5.2.
+ * v5.3 (2026-12-18; owner's approval "OPTION C" of 2026-12-18): a FAIL-OPEN Turnstile confidence signal (OFF, not
+ * approved), routing of verified automated campaigns to a separate digest (ON since REL-20261218-E, see
+ * ROUTE_DEFAULT), and selective confirmation modes (off). With CONTACT_ROUTE=off and nothing else set this file
+ * behaves exactly like v5.2.
  *
  *   - NO robot check can refuse, delay or drop an inquiry: no CAPTCHA gate, no honeypot that drops anything, no
  *     minimum time, no per-visitor rate limit, no IP / location / VPN / browser / cookie / email-provider rule.
@@ -128,7 +129,8 @@
  *   CONTACT_CONFIRM_DAY_MAX / CONTACT_CONFIRM_HOUR_MAX  Outbound confirmation limits (default 10 a day; more than 3
  *                       in an hour pauses them for 6 hours).
  *   CONTACT_SHADOW      "off" switches the pattern check off ("test-error" makes it fail: tests only).
- *   v5.3, each independently (unset = off; switching one off never needs a code rollback, only a redeploy):
+ *   v5.3, each independently (unset = off, except CONTACT_ROUTE: ROUTE_DEFAULT; switching one off never needs a code
+ *   rollback, only a redeploy):
  *   CONTACT_TURNSTILE   "on" + CONTACT_TURNSTILE_SITEKEY + CONTACT_TURNSTILE_SECRET (Secret) of a DEDICATED widget
  *                       (Invisible or Non-interactive; never Managed) runs the fail-open check. "on" without both
  *                       keys = every inquiry "not verified" (still delivered). CONTACT_TURNSTILE_APPEARANCE
@@ -576,7 +578,9 @@ async function verifyTurnstile(env, token, idem, host) {
 // beyond verified signatures needs the owner's approval and its own validation first.
 // The switch is the owner's emergency stop, so every plain way of saying "off" stops it; unset or anything else
 // means ROUTE_DEFAULT (code, released and rolled back like any change).
-const ROUTE_DEFAULT = "off";
+// ON since REL-20261218-E (owner's approval of 2026-12-18, section 2, after the section 3 validation). Rollback =
+// revert the commit that set this (CONVENTIONS.md), or CONTACT_ROUTE=off in Cloudflare Pages + redeploy.
+const ROUTE_DEFAULT = "signature";
 const ROUTE_OFF = new Set(["off", "0", "false", "no", "none", "disabled", "disable"]);
 function routeMode(env) {
   const m = String((env && env.CONTACT_ROUTE) || "").trim().toLowerCase();
