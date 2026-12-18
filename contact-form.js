@@ -6,9 +6,16 @@
  * can stop or delay a submission, no honeypot, no timer, no waiting for any third-party script, and it never depends
  * on analytics, advertising, cookies or consent to send. Tested in tests/contact-form-client.test.mjs (+ the browser
  * matrix in the release notes).
- * v5.3 (STAGING, 2026-12-18; owner approval needed before it is switched on): an optional, FAIL-OPEN Cloudflare
- * Turnstile check (see "Cloudflare Turnstile" below). It is off unless the server returns a site key; it shows
- * nothing, is never waited for, and a submission without a token is accepted exactly the same way.
+ * v5.3 (2026-12-18, live with Turnstile OFF; a production widget needs the owner's approval): an optional, FAIL-OPEN
+ * Cloudflare Turnstile check (see "Cloudflare Turnstile" below). It is off unless the server returns a site key; it
+ * shows nothing, is never waited for, and a submission without a token is accepted exactly the same way.
+ * v5.4 (2026-12-18, owner's approval sections 4 and 6):
+ *   - the same first-interaction request (?cfg=1, same-origin) also brings a server-signed "pass", sent back with the
+ *     form as form_pass. It decides ONLY whether the visitor may get a confirmation email; a submission without one
+ *     (no JavaScript, a blocked request, an old page) is accepted, stored and delivered exactly the same way, and it
+ *     is never waited for.
+ *   - every success panel shows the owner's standard wording, the reference prominently, and the page's own phone
+ *     button; it mentions a confirmation email only when one was actually sent.
  *
  * Forms it handles: action="/api/contact" (every lead form since v5), data-lead-form, or an old cached page's
  * .cf-turnstile widget. Listens for "submit" on document in the capture phase.
@@ -23,9 +30,9 @@
  *   - A reply that isn't JSON (a proxy or Cloudflare error page): the form is sent the classic way (a normal
  *     POST to /api/contact, which answers with a thank-you page), with the attribution fields added.
  *   - Success is shown only when /api/contact confirms it stored the message ({received:true}). Every visitor sees
- *     their reference (2026-12-18: 53 of the 56 success panels have no slot for it, so a line is added before the
- *     phone button). A panel mentions a confirmation email only when the reply says one was actually sent
- *     ({confirmation:true}); the three panels with email wording swap it via data-noconfirm otherwise.
+ *     the standard wording and their reference (53 of the 56 success panels have no slot for it, so a line is added
+ *     under the message). A panel mentions a confirmation email only when the reply says one was actually sent
+ *     ({confirmation:true}); the three panels with an inbox step swap it via data-noconfirm otherwise.
  *   - Ads conversions (Google Ads, Microsoft UET) and GA4 generate_lead fire only for a countable lead
  *     ({success:true}: not suspected spam, not a test, not staging) and only on prolinksystems.com, with the
  *     reference as Google's transaction_id (one conversion per inquiry). Nothing personal is ever sent to Google:
@@ -40,7 +47,7 @@
  */
 (function () {
   "use strict";
-  var VERSION = "20261218v53";
+  var VERSION = "20261218v54";
   var ENDPOINT = "/api/contact";
   var PROD = /^(www\.)?prolinksystems\.com$/i;
   var FT_KEY = "pls_first_touch";
@@ -276,46 +283,57 @@
     return { ok: null, body: null };
   }
 
-  // A line added to a success panel that has no place for it (most pages): before the phone button, else at the end.
-  function panelLine(ok, cls, label, strong) {
+  // The owner's standard success wording (2026-12-18, section 6), the same on all 56 forms. The page keeps its own
+  // design: pill, icon, colours, steps and phone button. "Sent" only when the reply says a confirmation went out.
+  var DONE_HEADING = "Thank you for contacting Pro Link Systems.";
+  var DONE_SENT = "We have received your inquiry and sent a confirmation to your email address. A member of our team will contact you within one business day.";
+  var DONE_NOT_SENT = "We have received your inquiry. A member of our team will contact you within one business day.";
+
+  // A line added to a success panel (after `after`, else before the phone button, else at the end).
+  function panelLine(ok, cls, label, strong, after) {
     var p = ok.querySelector("." + cls);
     if (!p) {
       p = document.createElement("p");
       p.className = cls;
       var cta = ok.querySelector(".success-cta-phone");
-      if (cta && cta.parentNode) cta.parentNode.insertBefore(p, cta); else ok.appendChild(p);
+      if (after && after.parentNode) after.parentNode.insertBefore(p, after.nextSibling);
+      else if (cta && cta.parentNode) cta.parentNode.insertBefore(p, cta); else ok.appendChild(p);
     }
     p.textContent = label;
     if (strong) { var b = document.createElement("strong"); b.textContent = strong; p.appendChild(b); }
     return p;
   }
 
-  function showSuccess(form, j, firstName) {
+  function showSuccess(form, j) {
     var parts = successParts(form), ok = parts.ok;
-    var scope = ok || document;
-    var nameEl = scope.querySelector("[data-success-name], #success-name, #successName");
-    var refEl = scope.querySelector("[data-success-ref], #success-ref, #successRef");
-    if (nameEl && firstName) nameEl.textContent = firstName;
-    else if (nameEl) {
-      // No first name (optional since v5): "Thank you, for reaching out." / "Thank you, ." read oddly, so drop the comma.
-      var before = nameEl.previousSibling;
-      if (before && before.nodeType === 3) before.nodeValue = before.nodeValue.replace(/,\s*$/, nameEl.textContent ? " " : "");
-    }
-    if (refEl && j.refNumber) refEl.textContent = j.refNumber;
-    if (j.confirmation === false && ok) {
-      // No confirmation email is on its way (phone only, a test address, ...): don't tell them to look for one.
-      var alt = ok.querySelectorAll("[data-noconfirm]");
-      for (var i = 0; i < alt.length; i++) alt[i].innerHTML = alt[i].getAttribute("data-noconfirm");
-    }
+    var sent = j.confirmation === true;
     if (ok) {
-      // Every visitor sees their reference (2026-12-18: 53 of the 56 panels had no place for it). The email line
-      // appears only when /api/contact says a confirmation was actually sent; those panels never mention one otherwise.
-      var line = ok.querySelector(".pls-success-confirm");
-      if (j.confirmation === true && !ok.querySelector("[data-noconfirm]")) {
-        line = panelLine(ok, "pls-success-confirm", "We have also sent a confirmation to your email address.");
-        line.hidden = false;
-      } else if (line) line.hidden = true;
-      if (!refEl && j.refNumber) panelLine(ok, "pls-success-ref", "Your reference: ", j.refNumber);
+      // Heading and message: the standard wording. The first paragraph under the heading is the page's own message
+      // (and, on 6 pages, its greeting); it is replaced, so no page promises a confirmation that was not sent.
+      var h = ok.querySelector("h3, h2");
+      if (h) h.textContent = DONE_HEADING;
+      var msg = ok.querySelector(".pls-success-msg") || (h && h.nextElementSibling && h.nextElementSibling.tagName === "P" ? h.nextElementSibling : null);
+      if (!msg) {
+        msg = document.createElement("p");
+        if (h && h.parentNode) h.parentNode.insertBefore(msg, h.nextSibling); else ok.insertBefore(msg, ok.firstChild);
+      }
+      msg.className = (msg.className ? msg.className + " " : "") + "pls-success-msg";
+      msg.textContent = sent ? DONE_SENT : DONE_NOT_SENT;
+      if (!sent) {
+        // The three panels with an inbox step: swap it for "keep your reference number".
+        var alt = ok.querySelectorAll("[data-noconfirm]");
+        for (var i = 0; i < alt.length; i++) alt[i].innerHTML = alt[i].getAttribute("data-noconfirm");
+      }
+      var old = ok.querySelector(".pls-success-confirm");   // the v5.3 extra line, if a cached panel had one
+      if (old) old.hidden = true;
+      // The reference, prominently: the panel's own slot (3 pages), else a line right under the message.
+      var refEl = ok.querySelector("[data-success-ref], #success-ref, #successRef");
+      if (refEl && j.refNumber) refEl.textContent = j.refNumber;
+      else if (j.refNumber) {
+        var line = panelLine(ok, "pls-success-ref", "Your reference: ", j.refNumber, msg);
+        line.setAttribute("style", "margin:12px 0 18px;font-size:1.05em");
+        line.lastChild.setAttribute("style", "font-size:1.2em;letter-spacing:.04em;white-space:nowrap");
+      }
     }
     hideAlert(form);
     if (ok) {
@@ -329,8 +347,8 @@
       done.className = "pls-form-done";
       done.setAttribute("role", "status");
       done.setAttribute("style", ALERT_STYLE.info);
-      done.textContent = "Thank you — your message has been received (Ref " + j.refNumber + "). " +
-        (j.confirmation === true ? "We have also sent a confirmation to your email address. " : "") + "We'll be in touch within one business day.";
+      done.textContent = DONE_HEADING + " " + (sent ? DONE_SENT : DONE_NOT_SENT) +
+        (j.refNumber ? " Your reference: " + j.refNumber + "." : "") + " If it's urgent, call 1-800-890-6133.";
       form.parentNode.insertBefore(done, form);
       form.hidden = true;
     }
@@ -402,11 +420,11 @@
     if (j) tsReset(st);                             // the server has seen (and used up) any token
     if (j && j.received) {
       st.sending = false;
+      passUsed();                                   // a deliberate second inquiry asks for a fresh pass
       if (attempt > 0) beacon("retry_success", page, String(attempt));
-      var firstName = String(data.first_name || data.name || "").trim().split(/\s+/)[0];
       var countable = j.success === true && PROD.test(location.hostname);
       try { form.reset(); } catch (e) {}           // nothing personal left on the page before any tag runs
-      showSuccess(form, j, firstName);
+      showSuccess(form, j);
       st.id = newId();                              // a deliberate second inquiry is a new one
       if (countable) fireConversions(page, j.refNumber);
       else track("form_received_not_counted", { form_page: page });
@@ -496,6 +514,7 @@
     data.submission_id = st.id;
     data.form_version = VERSION;
     if (st.ts) data["cf-turnstile-response"] = st.ts;   // Turnstile (fail-open): only if a token is ready; never waited for
+    if (cfg.pass) data.form_pass = cfg.pass;           // confirmation eligibility only: if one is ready; never waited for
     send(form, data, page, 0);
   }, true);
 
@@ -503,7 +522,7 @@
   function started(e) {
     var form = e.target && e.target.form;
     if (!form || !isLeadForm(form)) return;
-    tsPrepare();
+    cfgPrepare();
     var st = state(form);
     if (st.started) return;
     st.started = true;
@@ -525,22 +544,43 @@
   var TS_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   var ts = { state: "idle", cfg: null };            // idle | loading | ready | off | failed
 
-  function tsPrepare() {
-    if (ts.state !== "idle" || !window.fetch) return;
-    ts.state = "loading";
+  // The page's one request to the server before sending (v5.3/v5.4): GET ?cfg=1, same-origin, on the first focus or
+  // keystroke in a lead form. It returns the Turnstile site key (null while Turnstile is off) and a confirmation pass.
+  // Asked again only for a fresh pass: 3 hours after the last (a pass counts for 6), after an inquiry was sent (a
+  // pass is used once), or a minute after a failed request. Nothing here can stop, delay or change a submission.
+  var cfg = { busy: false, next: 0, pass: "", tsDone: false };
+  var PASS_REFRESH_MS = 3 * 3600 * 1000;
+
+  function cfgPrepare() {
+    if (cfg.busy || !window.fetch || Date.now() < cfg.next) return;
+    cfg.busy = true;
     try {
-      window.fetch(ENDPOINT + "?cfg=1", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
-        if (!j || !j.ts || !j.ts.sitekey) { ts.state = "off"; return; }
-        ts.cfg = j.ts;
-        if (window.turnstile && typeof window.turnstile.render === "function") return tsReady();
-        var s = document.createElement("script");
-        s.src = TS_SRC;
-        s.async = true;
-        s.onload = tsReady;
-        s.onerror = function () { ts.state = "failed"; };   // blocked or offline: forms work exactly as before
-        (document.head || document.body || document.documentElement).appendChild(s);
-      }).catch(function () { ts.state = "failed"; });
-    } catch (e) { ts.state = "failed"; }
+      window.fetch(ENDPOINT + "?cfg=1", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+        cfg.busy = false;
+        cfg.pass = j && typeof j.pass === "string" ? j.pass : "";
+        cfg.next = Date.now() + PASS_REFRESH_MS;
+        if (!cfg.tsDone) { cfg.tsDone = true; tsSetup(j && j.ts); }
+      }).catch(function () {
+        cfg.busy = false;
+        cfg.next = Date.now() + 60000;
+        if (!cfg.tsDone) { cfg.tsDone = true; ts.state = "failed"; }
+      });
+    } catch (e) { cfg.busy = false; cfg.next = Date.now() + 60000; }
+  }
+
+  function passUsed() { cfg.pass = ""; cfg.next = 0; }
+
+  function tsSetup(t) {
+    if (!t || !t.sitekey) { ts.state = "off"; return; }
+    ts.state = "loading";
+    ts.cfg = t;
+    if (window.turnstile && typeof window.turnstile.render === "function") return tsReady();
+    var s = document.createElement("script");
+    s.src = TS_SRC;
+    s.async = true;
+    s.onload = tsReady;
+    s.onerror = function () { ts.state = "failed"; };   // blocked or offline: forms work exactly as before
+    (document.head || document.body || document.documentElement).appendChild(s);
   }
 
   function tsReady() {

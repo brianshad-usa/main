@@ -20,6 +20,10 @@ import vm from "node:vm";
 const ROOT = new URL("../", import.meta.url);
 const SCRIPT = readFileSync(new URL("contact-form.js", ROOT), "utf8");
 const VERSION = SCRIPT.match(/var VERSION = "([^"]+)"/)[1];
+// The owner's standard success wording (2026-12-18, section 6), spelled out here so a change to it fails a test.
+const DONE_HEADING = "Thank you for contacting Pro Link Systems.";
+const DONE_SENT = "We have received your inquiry and sent a confirmation to your email address. A member of our team will contact you within one business day.";
+const DONE_NOT_SENT = "We have received your inquiry. A member of our team will contact you within one business day.";
 
 // ------------------------------------------------------------------ a small fake DOM
 function parseCompound(s) {
@@ -79,6 +83,10 @@ class El {
   set name(v) { this.attrs.name = String(v); }
   get form() { for (let n = this.parentNode; n; n = n.parentNode) if (n.tagName === "FORM") return n; return null; }
   get previousSibling() { const p = this.parentNode; const i = p ? p.children.indexOf(this) : -1; return i > 0 ? p.children[i - 1] : null; }
+  get nextSibling() { const p = this.parentNode; const i = p ? p.children.indexOf(this) : -1; return i >= 0 && i + 1 < p.children.length ? p.children[i + 1] : null; }
+  get nextElementSibling() { for (let n = this.nextSibling; n; n = n.nextSibling) if (n.nodeType !== 3) return n; return null; }
+  get firstChild() { return this.children[0] || null; }
+  get lastChild() { return this.children[this.children.length - 1] || null; }
   get textContent() { return this._text + this.children.map((c) => c.textContent).join(""); }
   set textContent(v) { this._text = String(v); this.children = []; }
   get innerHTML() { return this._html ?? this.textContent; }
@@ -102,6 +110,7 @@ class El {
 class Txt {
   constructor(t) { this.nodeType = 3; this.nodeValue = t; this.parentNode = null; }
   get textContent() { return this.nodeValue; }
+  get nextSibling() { const p = this.parentNode; const i = p ? p.children.indexOf(this) : -1; return i >= 0 && i + 1 < p.children.length ? p.children[i + 1] : null; }
 }
 
 class Doc {
@@ -203,6 +212,7 @@ function load(o = {}) {
     addEventListener: (t, fn) => { (windowListeners[t] ||= []).push(fn); },
     removeEventListener: (t, fn) => { windowListeners[t] = (windowListeners[t] || []).filter((f) => f !== fn); },
   };
+  if (o.clock) sb.Date = { now: () => o.clock.t };  // a controllable clock (the pass refresh)
   if (o.io) {                                      // a fake IntersectionObserver (none in the sandbox otherwise)
     sb.IntersectionObserver = class {
       constructor(cb, opts) { out.io = { cb, opts, observed: [], disconnected: false }; }
@@ -266,7 +276,8 @@ test("one press sends immediately: no robot check, no token wait, no timer; then
   await settle();
   assert.ok(t.page.ok.classList.contains("show"), "success panel shown");
   assert.ok(t.page.body.classList.contains("hide"));
-  assert.equal(t.page.ok.querySelector("#successName").textContent, "Dana");
+  assert.equal(t.page.ok.querySelector("h3").textContent, DONE_HEADING, "the standard heading");
+  assert.equal(t.page.ok.querySelector(".pls-success-msg").textContent, DONE_SENT, "the standard wording (a confirmation was sent)");
   assert.equal(t.page.ok.querySelector("#successRef").textContent, "PLS-AB12CD");
   assert.equal(t.doc.activeElement, t.page.ok.querySelector("h3"), "focus moves to the confirmation");
   const conv = gtagEvents(t.out, "conversion");
@@ -291,64 +302,79 @@ test("received but not countable (suspected spam / test): thank-you shown, no co
   assert.equal(gtagEvents(t.out, "generate_lead").length, 0);
   assert.equal(t.sb.uetq, undefined);
   assert.equal(gtagEvents(t.out, "form_received_not_counted").length, 1);
-  // confirmation:false: the panel stops promising a confirmation email
-  assert.equal(t.page.ok.querySelector("[data-noconfirm]").innerHTML, " and will reply to you personally");
+  // confirmation:false: the panel never promises a confirmation email
+  assert.equal(t.page.ok.querySelector(".pls-success-msg").textContent, DONE_NOT_SENT);
+  assert.ok(!/confirmation|inbox/i.test(t.page.ok.textContent));
 });
 
-test("panels without a reference slot (53 of the 56 pages) show the reference; no email line unless one was sent", async () => {
+test("panels without a reference slot (53 of the 56 pages): the standard wording, then the reference, then the phone button", async () => {
   const t = load({ page: { plainPanel: true }, replies: [received("PLS-REF123", { confirmation: false })] });
   t.fill(VALID);
   t.submit();
   await settle();
   const ok = t.page.ok;
   assert.ok(ok.classList.contains("show"));
+  assert.equal(ok.querySelector(".success-pill").textContent, "Request Received", "the page's own design stays");
+  assert.equal(ok.querySelector("h3").textContent, DONE_HEADING);
+  const msg = ok.querySelector(".pls-success-msg");
+  assert.equal(msg.textContent, DONE_NOT_SENT);
+  assert.equal(ok.children.indexOf(msg), ok.children.indexOf(ok.querySelector("h3")) + 1, "the page's own paragraph is replaced in place");
+  assert.equal(ok.querySelectorAll("p").length, 2, "no leftover page paragraph (no second, different promise)");
   const ref = ok.querySelector(".pls-success-ref");
   assert.ok(ref, "a reference line is added");
   assert.equal(ref.textContent, "Your reference: PLS-REF123");
   assert.equal(ref.querySelector("strong").textContent, "PLS-REF123");
+  assert.match(ref.getAttribute("style"), /font-size/, "shown prominently");
+  assert.match(ref.querySelector("strong").getAttribute("style"), /font-size/);
   const cta = ok.querySelector(".success-cta-phone");
-  assert.ok(ok.children.indexOf(ref) === ok.children.indexOf(cta) - 1, "placed just before the phone button");
-  assert.equal(ok.querySelector(".pls-success-confirm"), null, "no email line when no confirmation was sent");
+  assert.equal(ok.children.indexOf(ref), ok.children.indexOf(msg) + 1, "right under the message");
+  assert.equal(ok.children.indexOf(ref), ok.children.indexOf(cta) - 1, "and just before the phone button, which stays");
+  assert.equal(ok.querySelector(".pls-success-confirm"), null, "no extra email line");
   assert.ok(!/confirmation|inbox/i.test(ok.textContent), "the panel never mentions an email that was not sent");
-  assert.match(ok.textContent, /within one business day/);
 });
 
-test("a panel without email wording gets one line when a confirmation WAS sent; lines are never duplicated", async () => {
-  const t = load({ page: { plainPanel: true }, replies: [received("PLS-ONE111", { confirmation: true }), received("PLS-TWO222", { confirmation: false })] });
+test("the wording follows each reply: 'sent a confirmation' only when one was; nothing is ever duplicated", async () => {
+  const t = load({ page: { plainPanel: true }, replies: [received("PLS-ONE111", { confirmation: true }), received("PLS-TWO222", { confirmation: false }),
+    received("PLS-THR333", { confirmation: undefined })] });
   t.fill(VALID);
   t.submit();
   await settle();
   const ok = t.page.ok;
-  const line = ok.querySelector(".pls-success-confirm");
-  assert.equal(line.textContent, "We have also sent a confirmation to your email address.");
-  assert.ok(ok.children.indexOf(line) < ok.children.indexOf(ok.querySelector(".pls-success-ref")));
+  assert.equal(ok.querySelector(".pls-success-msg").textContent, DONE_SENT);
   t.fill(VALID);
   t.submit();                                           // a deliberate second inquiry on the same page
   await settle();
+  assert.equal(ok.querySelectorAll(".pls-success-msg").length, 1);
+  assert.equal(ok.querySelector(".pls-success-msg").textContent, DONE_NOT_SENT, "the second inquiry got no confirmation");
   assert.equal(ok.querySelectorAll(".pls-success-ref").length, 1);
   assert.equal(ok.querySelector(".pls-success-ref").textContent, "Your reference: PLS-TWO222");
-  assert.equal(ok.querySelectorAll(".pls-success-confirm").length, 1);
-  assert.equal(line.hidden, true, "the second inquiry got no confirmation, so the line is hidden again");
+  t.fill(VALID);
+  t.submit();                                           // an older server that does not say: never claim an email
+  await settle();
+  assert.equal(ok.querySelector(".pls-success-msg").textContent, DONE_NOT_SENT);
+  assert.equal(ok.querySelectorAll("p").length, 2);
+  assert.equal(ok.querySelector(".pls-success-confirm"), null);
 });
 
-test("no first name (optional since v5): the greeting drops its comma; with a name it is unchanged", async () => {
-  const greeting = async (page, vals) => {
-    const t = load({ page, replies: [received("PLS-GREET1", { confirmation: false })] });
-    t.fill(vals);
-    t.submit();
-    await settle();
-    assert.ok(t.page.ok.classList.contains("show"));
-    const g = t.page.ok.querySelector(".success-greeting");
-    return g.children[0].nodeValue + g.querySelector("strong").textContent;   // the text before the name + the name slot
-  };
-  const noName = { ...VALID, first_name: "", last_name: "" };
-  assert.equal(await greeting({}, noName), "Thank you for reaching out");      // the page continues "."
-  assert.equal(await greeting({ emptyName: true }, noName), "Thank you");     // "Thank you." instead of "Thank you, ."
-  assert.equal(await greeting({}, VALID), "Thank you, Dana");
-  assert.equal(await greeting({ emptyName: true }, VALID), "Thank you, Dana");
+test("every panel variant shows the same standard wording, with or without a first name (no greeting left behind)", async () => {
+  for (const page of [{}, { emptyName: true }, { plainPanel: true }]) {
+    for (const vals of [VALID, { ...VALID, first_name: "", last_name: "" }]) {
+      for (const confirmation of [true, false]) {
+        const t = load({ page, replies: [received("PLS-GREET1", { confirmation })] });
+        t.fill(vals);
+        t.submit();
+        await settle();
+        const ok = t.page.ok;
+        assert.ok(ok.classList.contains("show"));
+        assert.equal(ok.querySelector("h3").textContent, DONE_HEADING);
+        assert.equal(ok.querySelector(".pls-success-msg").textContent, confirmation ? DONE_SENT : DONE_NOT_SENT);
+        assert.ok(!/Thank you,|for reaching out|Dana/.test(ok.textContent), "the old greeting is gone");
+      }
+    }
+  }
 });
 
-test("panels that already show the reference and swap their email wording are left as they are", async () => {
+test("panels with their own reference slot keep it (no second reference line)", async () => {
   for (const confirmation of [true, false]) {
     const t = load({ replies: [received("PLS-REF456", { confirmation })] });
     t.fill(VALID);
@@ -360,15 +386,15 @@ test("panels that already show the reference and swap their email wording are le
   }
 });
 
-test("no success panel at all: the inline thank-you carries the reference, and the email line only when one was sent", async () => {
+test("no success panel at all: the inline thank-you has the standard wording, the reference and the phone number", async () => {
   for (const confirmation of [false, true]) {
     const t = load({ page: { noPanel: true }, replies: [received("PLS-NOPNL1", { confirmation })] });
     t.fill(VALID);
     t.submit();
     await settle();
     const done = t.page.card.querySelector(".pls-form-done");
-    assert.match(done.textContent, /\(Ref PLS-NOPNL1\)/);
-    assert.equal(/sent a confirmation/.test(done.textContent), confirmation);
+    assert.equal(done.textContent, DONE_HEADING + " " + (confirmation ? DONE_SENT : DONE_NOT_SENT) +
+      " Your reference: PLS-NOPNL1. If it's urgent, call 1-800-890-6133.");
     assert.equal(t.page.form.hidden, true);
   }
 });
@@ -719,6 +745,87 @@ test("Turnstile: nothing is asked or loaded until a visitor starts using a form 
   await settle();
   assert.deepEqual(off.out.fetches.map((f) => f.url), ["/api/contact?cfg=1"]);
   assert.equal(off.doc.head.children.length, 0, "no Cloudflare script while Turnstile is off");
+});
+
+// ------------------------------------------------------------------ confirmation eligibility pass (v5.4)
+const cfgCount = (t) => t.out.fetches.filter((f) => f.url === "/api/contact?cfg=1").length;
+
+test("the server's pass rides along as form_pass, only if one is ready: never waited for, and a submission without one is sent the same way", async () => {
+  // ready: sent back with the form (and with nothing else changed)
+  const t = load({ cfg: { ts: null, pass: "p1.TESTPASS" } });
+  focusEmail(t);
+  await settle();
+  t.fill(VALID);
+  t.submit();
+  assert.equal(t.posts().length, 1);
+  assert.equal(t.posts()[0].body.form_pass, "p1.TESTPASS");
+  assert.equal(t.out.timers.filter((x) => x.ms !== 20000).length, 0, "no waiting timer");
+  await settle();
+  assert.ok(t.page.ok.classList.contains("show"));
+  // not ready yet (the request is still on its way), blocked, a server without passes, or no fetch at all
+  for (const o of [{ cfg: { ts: null, pass: "p1.LATE" }, early: true }, { cfg: "network" }, { cfg: { ts: null, pass: null } }, { cfg: { ts: null } }]) {
+    const u = load(o);
+    focusEmail(u);
+    if (!o.early) await settle();
+    u.fill(VALID);
+    u.submit();
+    assert.equal(u.posts().length, 1, "sent on the first press");
+    assert.ok(!("form_pass" in u.posts()[0].body), "no pass, no field");
+    await settle();
+    assert.ok(u.page.ok.classList.contains("show"));
+  }
+  // no interaction event before Send (e.g. autofill and Enter): sent at once, without a pass
+  const v = load({ cfg: { ts: null, pass: "p1.NEVER" } });
+  v.fill(VALID);
+  v.submit();
+  assert.equal(v.posts().length, 1);
+  assert.ok(!("form_pass" in v.posts()[0].body));
+});
+
+test("a pass is asked for again only when needed: after an inquiry was sent, 3 hours on, or a minute after a failed request", async () => {
+  const clock = { t: 1_000_000 };
+  const t = load({ clock, cfg: { ts: null, pass: "p1.FIRST" }, replies: [received("PLS-PASS01")] });
+  focusEmail(t);
+  await settle();
+  focusEmail(t);
+  t.doc.fire("input", t.page.form.querySelector('[name="email"]'));
+  await settle();
+  assert.equal(cfgCount(t), 1, "typing does not ask again");
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  assert.equal(t.posts()[0].body.form_pass, "p1.FIRST");
+  // used: a deliberate second inquiry asks for a fresh one (and sends none until it is there)
+  t.fill(VALID);
+  t.submit();
+  assert.ok(!("form_pass" in t.posts()[1].body), "a used pass is never sent twice");
+  await settle();
+  focusEmail(t);
+  await settle();
+  assert.equal(cfgCount(t), 2);
+  focusEmail(t);
+  await settle();
+  assert.equal(cfgCount(t), 2);
+  clock.t += 3 * 3600 * 1000 - 1000;
+  focusEmail(t);
+  await settle();
+  assert.equal(cfgCount(t), 2, "still fresh");
+  clock.t += 2000;
+  focusEmail(t);
+  await settle();
+  assert.equal(cfgCount(t), 3, "after 3 hours a fresh pass (they count for 6)");
+  // a failed request: at most one retry a minute
+  const clock2 = { t: 5_000_000 };
+  const u = load({ clock: clock2, cfg: "network" });
+  focusEmail(u);
+  await settle();
+  focusEmail(u);
+  await settle();
+  assert.equal(cfgCount(u), 1);
+  clock2.t += 61000;
+  focusEmail(u);
+  await settle();
+  assert.equal(cfgCount(u), 2);
 });
 
 // ------------------------------------------------------------------ the pages themselves

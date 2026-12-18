@@ -316,8 +316,13 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors
   are retried automatically (1.5 s, 4 s, 9 s; 20 s per request); offline, the message waits for the connection;
   a reply that isn't our JSON (a proxy or Cloudflare page) falls back to a classic POST; messages are inline
-  (never browser alerts) and **the fields are never cleared on an error**. When no confirmation email is sent,
-  `data-noconfirm` text replaces the "check your inbox" lines.
+  (never browser alerts) and **the fields are never cleared on an error**. **Success wording (owner, 2026-12-18,
+  v5.4; every panel, the no-JavaScript page and the server's own message):** heading "Thank you for contacting Pro
+  Link Systems." + "We have received your inquiry and sent a confirmation to your email address. A member of our
+  team will contact you within one business day." ONLY when the reply says `confirmation:true`; otherwise "We have
+  received your inquiry. A member of our team will contact you within one business day." Then the reference
+  (prominent) and the page's own phone line. Never "check your inbox" when nothing was sent. The script writes it
+  over each page's own panel text, so the panel markup and design stay as they are.
 - **Cache-buster:** pages load `/contact-form.js?v=…`. Browsers keep the script for 24 h + 7 d stale
   (`_headers`), so **bump `?v=` on every page that loads it (61 as of 2026-12-17: the 56 forms + 5 form-less
   pages) whenever `contact-form.js` changes**; `tests/contact-form-client.test.mjs` fails unless every lead page
@@ -327,7 +332,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
   conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
   Everything else that was received fires GA4 `form_received_not_counted` only.
-- **Server: `functions/api/contact.js` (`VERSION` 2026-12-18-v5.3). Durable first:** every submission is written
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-18-v5.4). Durable first:** every submission is written
   to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
   Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
   30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
@@ -350,8 +355,21 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   earlier rules: only a lead on production with a usable email; never for a reserved/test domain, a link in the
   name/company/phone, a third one to the same address that day, or a delivery more than 2 h late; a staging host
   confirms only @prolinksystems.com addresses. Changing this is an owner decision (production email behaviour).
-  v5.3 (staging) adds the selective modes `verified` (Turnstile) and `script` (the page's own script ran), with
+  v5.3 adds the selective modes `verified` (Turnstile) and `script` (the page's own script ran), with
   stricter limits: one per address a day, none to an address seen in another submission of the last 24 hours.
+  **v5.4 (owner's approval of 2026-12-18, sections 4–5): `pass`, the approved mode.** When a visitor first uses a
+  form, `GET /api/contact?cfg=1` (same origin, never cached) hands the page a short-lived pass signed by the server
+  (HMAC, key derived from the existing Microsoft secret: no new setting), bound to that browser, valid 2 s to 6 h,
+  usable once; the page sends it back as `form_pass` if it is ready and never waits for it. **It decides only
+  whether a confirmation email may go out** — never acceptance, storage, notification, routing, holds, labels,
+  conversions or recovery (a missing or bad pass is recorded and the inquiry goes on exactly the same). Outbound
+  limits (all modes): per UTC day 1 per address, 2 per sending network, 3 per company email domain (personal
+  mailboxes exempt) and 10 in all; pauses with ONE `[ALERT]` each: more than 3 in a clock hour (6 h), the daily
+  limit reached, a Microsoft 365 refusal (403/429) or a second send failure in a day (24 h). The confirmation
+  carries **no links**, nothing the visitor typed except the reference, and goes out after the notification (it can
+  never delay it). Nothing escalates automatically: Turnstile is never switched on by code. Bounces / Proofpoint
+  blocks arrive as emails in info@ (the Function cannot read mail), so the `genuine-inquiry-alert` routine watches
+  for them. Each notification carries two grey lines: whether a confirmation is due, and the pass outcome.
 - **Pattern check, observation only (v5.2):** a stricter multi-signal check records what it *would* say
   (`likely-automated` / `possible` / `none` / `unavailable` + reasons) in the stored row (`payload.shadow`), the
   daily counter `s:shadow:<verdict>:<kind>` and a grey line in the notification. **It changes nothing**: acceptance,
