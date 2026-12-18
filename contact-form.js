@@ -2,10 +2,13 @@
  * contact-form.js — the one handler for every Pro Link Systems lead form (LEAD FORMS v5, 2026-12-15).
  * -----------------------------------------------------------------------------
  * Standing policy (owner, 2026-12-15; CONVENTIONS.md "Lead capture first"): every legitimate visitor must be able
- * to send an inquiry with one press of Send and the least possible friction. So this script has NO robot check,
- * no honeypot, no timer, no waiting for any third-party script, and it never depends on analytics, advertising,
- * cookies or consent to send. Tested in tests/contact-form-client.test.mjs (+ the browser matrix in the release
- * notes).
+ * to send an inquiry with one press of Send and the least possible friction. So this script has NO robot check that
+ * can stop or delay a submission, no honeypot, no timer, no waiting for any third-party script, and it never depends
+ * on analytics, advertising, cookies or consent to send. Tested in tests/contact-form-client.test.mjs (+ the browser
+ * matrix in the release notes).
+ * v5.3 (STAGING, 2026-12-18; owner approval needed before it is switched on): an optional, FAIL-OPEN Cloudflare
+ * Turnstile check (see "Cloudflare Turnstile" below). It is off unless the server returns a site key; it shows
+ * nothing, is never waited for, and a submission without a token is accepted exactly the same way.
  *
  * Forms it handles: action="/api/contact" (every lead form since v5), data-lead-form, or an old cached page's
  * .cf-turnstile widget. Listens for "submit" on document in the capture phase.
@@ -37,7 +40,7 @@
  */
 (function () {
   "use strict";
-  var VERSION = "20261218r";
+  var VERSION = "20261218ts";
   var ENDPOINT = "/api/contact";
   var PROD = /^(www\.)?prolinksystems\.com$/i;
   var FT_KEY = "pls_first_touch";
@@ -396,6 +399,7 @@
   function reply(form, data, page, attempt, r) {
     var st = state(form);
     var j = r.json;
+    if (j) tsReset(st);                             // the server has seen (and used up) any token
     if (j && j.received) {
       st.sending = false;
       if (attempt > 0) beacon("retry_success", page, String(attempt));
@@ -491,6 +495,7 @@
     if (/[?&]pls_test=1(&|$)/.test(location.search)) data.test = "1";
     data.submission_id = st.id;
     data.form_version = VERSION;
+    if (st.ts) data["cf-turnstile-response"] = st.ts;   // Turnstile (fail-open): only if a token is ready; never waited for
     send(form, data, page, 0);
   }, true);
 
@@ -498,6 +503,7 @@
   function started(e) {
     var form = e.target && e.target.form;
     if (!form || !isLeadForm(form)) return;
+    tsPrepare();
     var st = state(form);
     if (st.started) return;
     st.started = true;
@@ -505,6 +511,82 @@
   }
   document.addEventListener("focusin", started);
   document.addEventListener("input", started);
+
+  // ---------------------------------------------------------------- Cloudflare Turnstile: FAIL-OPEN (v5.3)
+  // Only when GET /api/contact?cfg=1 returns a site key (CONTACT_TURNSTILE=on on the server); otherwise nothing is
+  // loaded from Cloudflare. Loaded when a form first comes into view or is first used. Never waited for: a token is
+  // added to the submission if one is ready, and a submission without one is accepted exactly the same way (the
+  // server uses it only as a confidence signal). What the visitor sees is the widget's own Cloudflare setting (an
+  // Invisible widget shows nothing; a Non-interactive one a small box, or nothing with appearance "interaction-only");
+  // it goes below the Send button, so appearing never moves the button. This script never hides a working widget;
+  // only if Cloudflare ever asks for an interaction (a checkbox: a wrongly set-up widget) is it hidden, and the visitor
+  // is then simply not verified.
+  var TS_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  var ts = { state: "idle", cfg: null };            // idle | loading | ready | off | failed
+
+  function tsPrepare() {
+    if (ts.state !== "idle" || !window.fetch) return;
+    ts.state = "loading";
+    try {
+      window.fetch(ENDPOINT + "?cfg=1", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.ts || !j.ts.sitekey) { ts.state = "off"; return; }
+        ts.cfg = j.ts;
+        if (window.turnstile && typeof window.turnstile.render === "function") return tsReady();
+        var s = document.createElement("script");
+        s.src = TS_SRC;
+        s.async = true;
+        s.onload = tsReady;
+        s.onerror = function () { ts.state = "failed"; };   // blocked or offline: forms work exactly as before
+        (document.head || document.body || document.documentElement).appendChild(s);
+      }).catch(function () { ts.state = "failed"; });
+    } catch (e) { ts.state = "failed"; }
+  }
+
+  function tsReady() {
+    if (!window.turnstile || typeof window.turnstile.render !== "function") { ts.state = "failed"; return; }
+    ts.state = "ready";
+    var forms = document.querySelectorAll ? document.querySelectorAll("form") : [];
+    for (var i = 0; i < forms.length; i++) if (isLeadForm(forms[i])) tsRender(state(forms[i]));
+  }
+
+  function tsRender(st) {
+    if (ts.state !== "ready" || st.tsBox) return;
+    try {
+      var box = document.createElement("div");
+      box.className = "pls-ts";                     // not .cf-turnstile: that class would mark an old cached page
+      box.setAttribute("style", "max-width:100%;overflow:hidden");   // never wider than a phone-width form
+      st.form.appendChild(box);                     // after the Send button
+      st.tsBox = box;
+      st.tsId = window.turnstile.render(box, {
+        sitekey: ts.cfg.sitekey, action: ts.cfg.action || "contact", appearance: ts.cfg.appearance || "interaction-only",
+        size: "flexible", "response-field": false, "refresh-expired": "auto",
+        callback: function (t) { st.ts = String(t || ""); },
+        "expired-callback": function () { st.ts = ""; },
+        "error-callback": function () { st.ts = ""; return true; },
+        "unsupported-callback": function () { st.ts = ""; },
+        "before-interactive-callback": function () { box.style.display = "none"; }
+      });
+    } catch (e) {}
+  }
+
+  // A token is single-use: after every reply the widget makes a fresh one (for a deliberate second inquiry).
+  function tsReset(st) {
+    if (!st.ts && st.tsId == null) return;
+    st.ts = "";
+    try { if (st.tsId != null && window.turnstile) window.turnstile.reset(st.tsId); } catch (e) {}
+  }
+
+  function tsWatch() {
+    if (!window.IntersectionObserver || !window.fetch || !document.querySelectorAll) return;
+    try {
+      var io = new window.IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) if (entries[i].isIntersecting) { io.disconnect(); tsPrepare(); return; }
+      }, { threshold: 0.25 });
+      var forms = document.querySelectorAll("form");
+      for (var j = 0; j < forms.length; j++) if (isLeadForm(forms[j])) io.observe(forms[j]);
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tsWatch); else tsWatch();
 
   // Once a message is showing, re-check as the visitor types (a phone number typed after an email message counts too).
   document.addEventListener("input", function (e) {

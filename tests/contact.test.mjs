@@ -54,7 +54,8 @@ class FakeD1 {
 // ---------------------------------------------------------------- upstream mocks
 let world, sent, calls, logs;
 function resetWorld() {
-  world = { tokenStatus: 200, sendStatus: 202, sendStatusFor: null, sendThrows: false };
+  // ts: Cloudflare siteverify's answer for a request body (an object, or "throw" / "hang" / "not-json"); tsSeen: the bodies
+  world = { tokenStatus: 200, sendStatus: 202, sendStatusFor: null, sendThrows: false, ts: null, tsSeen: [] };
   sent = [];
   calls = [];
   logs = [];
@@ -79,7 +80,22 @@ globalThis.fetch = async (url, init = {}) => {
     }
     return new Response(null, { status });
   }
-  throw new Error("unexpected fetch " + url);       // e.g. Turnstile siteverify: must never be called
+  if (url === "https://challenges.cloudflare.com/turnstile/v0/siteverify" && world.ts) {
+    // Only tests that switch Turnstile on set world.ts; anywhere else a call falls through to the error below.
+    const b = JSON.parse(String(init.body));
+    world.tsSeen.push(b);
+    const r = world.ts(b);
+    if (r === "throw") throw new TypeError("fetch failed (simulated Cloudflare outage)");
+    if (r === "hang") {
+      return new Promise((_, rej) => init.signal.addEventListener("abort", () => {
+        if (world.onTsAbort) world.onTsAbort();
+        const e = new Error("The operation was aborted"); e.name = "AbortError"; rej(e);
+      }));
+    }
+    if (r === "not-json") return new Response("<html>502 Bad Gateway</html>", { status: 502 });
+    return new Response(JSON.stringify(r), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
+  throw new Error("unexpected fetch " + url);       // e.g. Turnstile siteverify while it is switched off: never called
 };
 
 const FN = new URL("../functions/api/contact.js", import.meta.url).href;
@@ -297,7 +313,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-18-v5.2");
+  assert.equal(h.json.version, "2026-12-18-v5.3");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
@@ -667,7 +683,7 @@ test("pattern check: a TefGM-style burst is recorded as likely-automated, yet st
   assert.ok(verdicts[13].reasons.includes("many-identities-one-network"));
   assert.ok(verdicts[13].reasons.includes("one-address-several-names"));
   assert.ok(verdicts[13].reasons.includes("burst-6+/h"));
-  assert.deepEqual(Object.keys(verdicts[0]).sort(), ["kinds", "lookup", "reasons", "score", "t", "v", "verdict"], "no personal data in the record");
+  assert.deepEqual(Object.keys(verdicts[0]).sort(), ["content", "identity", "kinds", "lookup", "reasons", "score", "t", "v", "verdict"], "no personal data in the record");
   assert.equal(verdicts[0].t, "", "a message too short to be a template gets no fingerprint");
   assert.equal(runs.off.out.map((j) => shadowOf(runs.off.db, j.refNumber)).filter(Boolean).length, 0, "CONTACT_SHADOW=off records nothing");
   const m = runs.on.db.rows("SELECT k, n FROM contact_metric WHERE k LIKE 'prod:s:shadow:%'");
@@ -876,11 +892,26 @@ test("a reserved test domain on production is accepted and delivered but never m
 });
 
 // ================================================================= confirmations
-test("at most 2 confirmations per address per day; the third inquiry is still delivered", async () => {
+test("one confirmation per address per 24 h (an address seen in another recent submission gets none); without that lookup, at most 2 per address per day; every inquiry is still delivered", async () => {
   resetWorld();
-  const { env } = fresh({ CONTACT_CONFIRM: "on" });
+  let { db, env } = fresh({ CONTACT_CONFIRM: "on" });
   const email = `repeat.${uniq()}@riveradental.net`;
+  const refs = [];
+  for (let i = 0; i < 3; i++) refs.push((await post(fields({ email }), { env })).json);
+  assert.equal(notifications().length, 3);
+  assert.equal(confirmations().length, 1);
+  assert.deepEqual(refs.map((j) => j.confirmation), [true, false, false], "the page promises an email only when one was sent");
+  assert.deepEqual(refs.map((j) => row(db, j.refNumber).confirm), ["sent", "skipped:repeat-target", "skipped:repeat-target"]);
+  // No lookup (pattern check off): the per-address cap alone.
+  resetWorld();
+  ({ db, env } = fresh({ CONTACT_CONFIRM: "on", CONTACT_SHADOW: "off" }));
   for (let i = 0; i < 3; i++) await post(fields({ email }), { env });
+  assert.equal(notifications().length, 3);
+  assert.equal(confirmations().length, 2);
+  // Staff tests (our own domain) are exempt from the repeat rule; the per-address cap still applies.
+  resetWorld();
+  ({ db, env } = fresh({ CONTACT_CONFIRM: "on" }));
+  for (let i = 0; i < 3; i++) await post(fields({ email: "qa.tester@prolinksystems.com" }), { env });
   assert.equal(notifications().length, 3);
   assert.equal(confirmations().length, 2);
 });
@@ -921,7 +952,8 @@ test("switched off between storing and delivering: a stored 'pending' confirmati
 
 test("more than 10 an hour from one IP: the extra ones are held and sent as ONE digest; nothing is discarded", async () => {
   resetWorld();
-  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
+  // (the confirmation burst limits are raised here so this test sees the flood rule alone)
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on", CONTACT_CONFIRM_HOUR_MAX: "100", CONTACT_CONFIRM_DAY_MAX: "100" });
   const ip = "203.0.113.77";
   const refs = [];
   for (let i = 0; i < 12; i++) refs.push((await post(fields(), { ip, env })).json);
@@ -1158,6 +1190,376 @@ test("health is public but minimal; metrics need the admin token (404 without it
 test("other methods: 405", async () => {
   const r = await call(onRequest, new Request("https://prolinksystems.com/api/contact", { method: "PUT", body: "x" }), ENV);
   assert.equal(r.status, 405);
+});
+
+// ================================================================= v5.3 STAGING (2026-12-18): fail-open Turnstile, routing,
+// selective confirmations. Each is off unless switched on: CONTACT_TURNSTILE (+ _SITEKEY, _SECRET), CONTACT_ROUTE,
+// CONTACT_CONFIRM=verified. "Cloudflare" here is a mock of siteverify (world.ts); no test talks to Cloudflare.
+const TS_ENV = { CONTACT_TURNSTILE: "on", CONTACT_TURNSTILE_SITEKEY: "0xTEST-SITEKEY", CONTACT_TURNSTILE_SECRET: "0xTEST-SECRET-NOT-REAL" };
+const TS_PASS = () => ({ success: true, hostname: "prolinksystems.com", action: "contact", challenge_ts: new Date().toISOString() });
+const withTs = (over = {}) => Object.assign({}, TS_ENV, over);
+const payloadOf = (db, ref) => JSON.parse(row(db, ref).payload || "{}");
+const spamDigests = () => sent.filter((m) => /\[SPAM DIGEST\]/.test(m.subject));
+const noScript = (f) => { delete f.form_version; delete f.submission_id; return f; };
+const TS_LINE = /Cloudflare Turnstile \(a confidence signal only, it never blocks an inquiry\): /;
+
+test("Turnstile verified: stored and delivered individually as category A; the token is never stored, shown or logged; Cloudflare gets no IP address", async () => {
+  resetWorld();
+  world.ts = TS_PASS;
+  const { db, env } = fresh(TS_ENV);
+  const token = "TOKEN-" + "x".repeat(40), sid = crypto.randomUUID();
+  const r = await post(fields({ "cf-turnstile-response": token, submission_id: sid }), { env });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.received, true);
+  assert.equal(r.json.success, true);
+  assert.equal(r.json.confirmation, false, "confirmations stay off unless CONTACT_CONFIRM is set");
+  const p = payloadOf(db, r.json.refNumber);
+  assert.deepEqual([p.ts.s, p.cat, p.route], ["verified", "A", "verified"]);
+  assert.equal(row(db, r.json.refNumber).status, "sent");
+  assert.equal(notifications().length, 1);
+  assert.match(notifications()[0].html, new RegExp(TS_LINE.source + "verified"));
+  assert.deepEqual(world.tsSeen, [{ secret: "0xTEST-SECRET-NOT-REAL", response: token, idempotency_key: sid }],
+    "no remoteip; the page's submission id makes a retried POST safe");
+  for (const where of [row(db, r.json.refNumber).payload, notifications()[0].html, logs.join("\n")]) assert.ok(!where.includes(token));
+});
+
+test("FAIL-OPEN: every way the check can fail or be skipped still stores and delivers the inquiry the same way, on the first press", async () => {
+  const cases = [
+    ["no token (blocked script, no JavaScript, privacy tools)", {}, TS_PASS, "missing", 0, null],
+    ["expired or already used token", {}, () => ({ success: false, "error-codes": ["timeout-or-duplicate"] }), "failed", 1],
+    ["invalid token", {}, () => ({ success: false, "error-codes": ["invalid-input-response"] }), "failed", 1],
+    ["wrong secret key", {}, () => ({ success: false, "error-codes": ["invalid-input-secret"] }), "error", 1],
+    ["Cloudflare internal error", {}, () => ({ success: false, "error-codes": ["internal-error"] }), "error", 1],
+    ["Cloudflare unreachable", {}, () => "throw", "error", 1],
+    ["Cloudflare answers garbage", {}, () => "not-json", "error", 1],
+    ["Cloudflare too slow", { CONTACT_TURNSTILE_TIMEOUT_MS: "60" }, () => "hang", "timeout", 1],
+    ["a token from another site", {}, () => ({ success: true, hostname: "other-site.example", action: "contact" }), "failed", 1],
+    ["a token from another form (the checkout)", {}, () => ({ success: true, hostname: "prolinksystems.com", action: "checkout" }), "failed", 1],
+    ["switched on without its keys", { CONTACT_TURNSTILE_SECRET: "" }, TS_PASS, "error", 0],
+    ["an over-long token", {}, TS_PASS, "failed", 0, "y".repeat(3000)],
+  ];
+  for (const [name, over, answer, expect, nCalls, tok = "TOKEN-abc"] of cases) {
+    resetWorld();
+    world.ts = answer;
+    const { db, env } = fresh(withTs(over));
+    const r = await post(fields(tok ? { "cf-turnstile-response": tok } : {}), { env });
+    assert.equal(r.status, 200, name);
+    assert.equal(r.json.received, true, name);
+    assert.equal(r.json.success, true, name);
+    assert.equal(notifications().length, 1, name);
+    assert.equal(row(db, r.json.refNumber).status, "sent", name);
+    const p = payloadOf(db, r.json.refNumber);
+    assert.equal(p.ts.s, expect, name);
+    assert.equal(p.cat, "B", name + ": unverified = delivered individually, like any inquiry");
+    assert.equal(world.tsSeen.length, nCalls, name);
+    assert.match(notifications()[0].html, new RegExp(TS_LINE.source + "not verified"), name);
+  }
+});
+
+test("a slow Cloudflare never delays storage: the inquiry is in the database before the check answers; the reply waits at most the time limit", async () => {
+  resetWorld();
+  world.ts = () => "hang";
+  const { db, env } = fresh(withTs({ CONTACT_TURNSTILE_TIMEOUT_MS: "300" }));
+  let atAbort = null;
+  world.onTsAbort = () => { atAbort = db.rows().map((x) => [x.status, JSON.parse(x.payload).ts.s]); };
+  const t0 = realNow();
+  const r = await post(fields({ "cf-turnstile-response": "TOKEN-slow" }), { env });
+  const ms = realNow() - t0;
+  assert.deepEqual(atAbort, [["sending", "pending"]], "already stored while Cloudflare was still thinking");
+  assert.equal(r.json.received, true);
+  assert.ok(ms < 1500, `reply after ${ms} ms`);
+  assert.equal(payloadOf(db, r.json.refNumber).ts.s, "timeout");
+  assert.equal(row(db, r.json.refNumber).status, "sent");
+  assert.equal(notifications().length, 1);
+});
+
+test("Turnstile host check: the www and bare domains are one site; Cloudflare's published test secret (it reports example.com) works for tests", async () => {
+  resetWorld();
+  world.ts = () => ({ success: true, hostname: "www.prolinksystems.com", action: "contact" });
+  let { db, env } = fresh(TS_ENV);
+  let r = await post(fields({ "cf-turnstile-response": "TOKEN-www" }), { env });
+  assert.equal(payloadOf(db, r.json.refNumber).ts.s, "verified");
+  resetWorld();
+  world.ts = () => ({ success: true, hostname: "example.com" });
+  ({ db, env } = fresh(withTs({ CONTACT_TURNSTILE_SECRET: "1x0000000000000000000000000000000AA" })));
+  r = await post(fields({ "cf-turnstile-response": "XXXX.DUMMY.TOKEN.XXXX" }), { env });
+  assert.equal(payloadOf(db, r.json.refNumber).ts.s, "verified");
+});
+
+test("all new switches off (the default) = v5.2: a token is ignored, Cloudflare is never called, nothing new in the email or the health check", async () => {
+  resetWorld();
+  world.ts = TS_PASS;
+  const { db, env } = fresh();
+  const r = await post(fields({ "cf-turnstile-response": "TOKEN-ignored" }), { env });
+  assert.equal(world.tsSeen.length, 0);
+  assert.equal(payloadOf(db, r.json.refNumber).ts.s, "off");
+  assert.doesNotMatch(notifications()[0].html, TS_LINE);
+  assert.match(notifications()[0].html, /Pattern check \(observation only, it changes nothing\)/);
+  const h = await get("/api/contact?health=1", { env });
+  assert.deepEqual(Object.keys(h.json.queue).sort(), ["failed", "held", "oldest_held_min", "oldest_pending_min", "pending"]);
+});
+
+test("CONTACT_ROUTE is off unless exactly 'signature' or 'on': unset, off, yes, true, 1 leave a campaign submission delivered individually", async () => {
+  for (const v of [undefined, "", "off", "yes", "true", "1", "signatures"]) {
+    resetWorld();
+    const { db, env } = fresh(v === undefined ? {} : { CONTACT_ROUTE: v });
+    const j = (await post(tefgm(0), { env })).json;
+    assert.equal(row(db, j.refNumber).status, "sent", String(v));
+    assert.equal(notifications().length, 1, String(v));
+  }
+});
+
+test("CONTACT_ROUTE=signature (with or without Turnstile): a known campaign goes to the suspected-automated digest, at most every 4 hours; stored, listed in full, never confirmed; everything else is individual", async () => {
+  // The bot's reply is exactly what it would get with routing off (nothing to tune a bot against).
+  resetWorld();
+  const plain = fresh();
+  const without = strip((await post(tefgm(9), { env: plain.env })).json);
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_ROUTE: "signature", CONTACT_CONFIRM: "on" });
+  const bots = [];
+  nextSweep();                                                   // so the first one's sweep runs (sweeps are throttled)
+  for (let i = 0; i < 5; i++) { bots.push((await post(tefgm(i), { env })).json); advance(60); }
+  assert.equal(strip(bots[0]), without);
+  const genuine = (await post(fields(), { env })).json;
+  const genuineNoJs = (await post(noScript(fields()), { env })).json;
+  assert.ok(bots.every((j) => row(db, j.refNumber).confirm === "skipped:spam-digest" && payloadOf(db, j.refNumber).cat === "C"));
+  assert.equal(notifications().length, 2, "only the two genuine inquiries are emailed one by one");
+  assert.equal(confirmations().length, 2);
+  assert.deepEqual([genuine, genuineNoJs].map((j) => row(db, j.refNumber).status), ["sent", "sent"]);
+  assert.match(notifications()[0].html, /Pattern check \(used only to send clear automated campaigns to the separate digest; this one was delivered individually\)/);
+  // The first digest goes out at once (it lists the first one); the rest wait for the next, at most one every 4 hours.
+  let digests = spamDigests();
+  assert.equal(digests.length, 1);
+  assert.match(digests[0].subject, /^\[SPAM DIGEST\] 1 website submission that looks automated — Pro Link Systems Website$/);
+  assert.match(digests[0].html, new RegExp(bots[0].refNumber));
+  assert.match(digests[0].html, /matches a known automated campaign/);
+  assert.match(digests[0].html, /If one is a real prospect, reply to them personally/);
+  assert.deepEqual(bots.map((j) => row(db, j.refNumber).status), ["sent", "spamq", "spamq", "spamq", "spamq"]);
+  let h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200, "waiting for the next digest is normal");
+  assert.equal(h.json.queue.spam_digest, 4);
+  advance(4 * 3600 + 1);
+  await get("/api/contact?health=1", { env });
+  digests = spamDigests();
+  assert.equal(digests.length, 2);
+  assert.match(digests[1].subject, /^\[SPAM DIGEST\] 4 website submissions that look automated — Pro Link Systems Website$/);
+  for (const j of bots.slice(1)) assert.match(digests[1].html, new RegExp(j.refNumber));
+  assert.ok(bots.every((j) => row(db, j.refNumber).status === "sent"), "listed = delivered; nothing discarded");
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.json.queue.spam_digest, 0);
+});
+
+test("the suspected-automated digest failing keeps every submission and turns health red after 6 hours; it goes out once Microsoft recovers", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_ROUTE: "signature" });
+  const j = (await post(tefgm(0), { env })).json;
+  world.sendStatus = 503;
+  nextSweep();
+  await get("/api/contact?health=1", { env });                    // the digest attempt fails
+  assert.equal(row(db, j.refNumber).status, "spamq");
+  advance(6 * 3600 + 60);
+  let h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 503);
+  assert.equal(h.json.reason, "spam-digest-undelivered");
+  world.sendStatus = 202;
+  nextSweep();
+  await get("/api/contact?health=1", { env });                    // its sweep sends the digest
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.equal(row(db, j.refNumber).status, "sent");
+  assert.equal(spamDigests().length, 1);
+});
+
+test("routing never sends a Turnstile-verified visitor, a staff test, a staging submission or an uncertain case to the digest", async () => {
+  resetWorld();
+  world.ts = TS_PASS;
+  let { db, env } = fresh(withTs({ CONTACT_ROUTE: "on" }));
+  const verifiedBot = (await post(tefgm(0, { "cf-turnstile-response": "TOKEN-v" }), { env })).json;
+  const p = payloadOf(db, verifiedBot.refNumber);
+  assert.deepEqual([row(db, verifiedBot.refNumber).status, p.cat, p.route], ["sent", "B", "verified-with-automated-signs"],
+    "verified but automated-looking: individual (and never confirmation-eligible)");
+  const staff = (await post(tefgm(1, { email: "qa.tester@prolinksystems.com" }), { env })).json;
+  assert.equal(row(db, staff.refNumber).status, "sent");
+  const staging = (await post(tefgm(2), { env, host: "preview-abc.plsmain.pages.dev" })).json;
+  assert.equal(row(db, staging.refNumber).status, "sent");
+  // the pattern check failing or switched off: nothing goes to the digest
+  for (const shadow of ["test-error", "off"]) {
+    resetWorld();
+    ({ db, env } = fresh({ CONTACT_ROUTE: "on", CONTACT_SHADOW: shadow }));
+    const j = (await post(tefgm(3), { env })).json;
+    assert.equal(row(db, j.refNumber).status, "sent", shadow);
+    assert.equal(notifications().length, 1, shadow);
+  }
+});
+
+test("CONTACT_ROUTE=on: also a likely-automated verdict with evidence in its own content, sent without the page script; real-looking inquiries never", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_ROUTE: "on" });
+  const spamText = "Лучшие предложения недели для вашего бизнеса, скидки до 70% https://a.fictional.ru/1 https://b.fictional.ru/2 " +
+    "https://c.fictional.ru/3 casino bonus";
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    out.push((await post({ first_name: ["Ivan", "Oleg", "Pavel"][i], email: `promo${i}@fictional-mailer${i}.net`, source_page: "contact",
+      message: spamText }, { env })).json);
+    advance(700);
+  }
+  // (the first digest goes out at the next sweep, so a queued row may already read "sent": the category is what counts)
+  assert.deepEqual(out.map((j) => payloadOf(db, j.refNumber).cat), ["B", "C", "C"], "the first copy is only 'possible': individual");
+  assert.deepEqual(out.map((j) => row(db, j.refNumber).confirm).slice(1), ["skipped:spam-digest", "skipped:spam-digest"]);
+  assert.equal(notifications().length, 1);
+  const real = [fields({ message: "help" }), fields({ email: "", phone: "(818) 555-0142" }), noScript(fields()),
+    noScript(fields({ message: "Our server keeps crashing, see https://riveradental.net/locations for our offices." })),
+    noScript(fields({ first_name: "", last_name: "", company: "", message: "", email: `pat.${uniq()}@gmail.com` }))];
+  for (const f of real) {
+    const j = (await post(f, { env })).json;
+    assert.equal(j.received, true);
+    assert.equal(payloadOf(db, j.refNumber).cat, "B", JSON.stringify(payloadOf(db, j.refNumber).shadow));
+  }
+  assert.equal(notifications().length, 1 + real.length, "each real-looking one emailed individually");
+});
+
+test("a Turnstile-verified visitor is not held because their network flooded (shared office, VPN); unverified extras still are", async () => {
+  resetWorld();
+  world.ts = TS_PASS;
+  const { db, env } = fresh(TS_ENV);
+  const ip = "203.0.113.44";
+  for (let i = 0; i < 10; i++) await post(fields(), { ip, env });
+  const unverified = (await post(fields(), { ip, env })).json;
+  const verified = (await post(fields({ "cf-turnstile-response": "TOKEN-office" }), { ip, env })).json;
+  assert.equal(row(db, unverified.refNumber).status, "held");
+  assert.equal(row(db, verified.refNumber).status, "sent");
+  assert.equal(notifications().length, 11);
+});
+
+test("CONTACT_CONFIRM=verified: only a Turnstile-verified visitor with no automated signs gets a confirmation; the page says so only when it was sent", async () => {
+  resetWorld();
+  world.ts = (b) => (b.response === "TOKEN-good" ? TS_PASS() : b.response === "TOKEN-down" ? "throw" : { success: false, "error-codes": ["invalid-input-response"] });
+  let { db, env } = fresh(withTs({ CONTACT_CONFIRM: "verified" }));
+  const ok = await post(fields({ "cf-turnstile-response": "TOKEN-good" }), { env });
+  assert.equal(ok.json.confirmation, true);
+  assert.match(ok.json.message, /we have sent a confirmation to your email address/);
+  assert.equal(confirmations().length, 1);
+  assert.equal(row(db, ok.json.refNumber).confirm, "sent");
+  assert.doesNotMatch(confirmations()[0].html, /Dana|Rivera|Microsoft 365/, "the confirmation repeats nothing the visitor typed");
+  assert.match(confirmations()[0].html, new RegExp(ok.json.refNumber));
+  const cases = [
+    ["no token", fields(), "skipped:unverified"],
+    ["a rejected token", fields({ "cf-turnstile-response": "TOKEN-bad" }), "skipped:unverified"],
+    ["Cloudflare down", fields({ "cf-turnstile-response": "TOKEN-down" }), "skipped:unverified"],
+    ["verified but automated-looking", tefgm(0, { "cf-turnstile-response": "TOKEN-good" }), null],
+    ["phone only", fields({ email: "", "cf-turnstile-response": "TOKEN-good" }), "skipped:no-email"],
+  ];
+  for (const [name, body, expect] of cases) {
+    const r = await post(body, { env });
+    assert.equal(r.json.received, true, name);
+    assert.equal(r.json.confirmation, false, name);
+    assert.doesNotMatch(r.json.message, /sent a confirmation/, name);
+    if (expect) assert.equal(row(db, r.json.refNumber).confirm, expect, name);
+    else assert.match(row(db, r.json.refNumber).confirm, /^skipped:/, name);
+  }
+  assert.equal(confirmations().length, 1);
+  assert.equal(notifications().length, 6, "every inquiry is still delivered");
+  assert.match(notifications()[1].html, /No confirmation email was sent to this visitor<\/strong> \(only Turnstile-verified visitors get one/,
+    "the team sees that this visitor got no confirmation, so they reply personally");
+  // the pattern check unavailable: no confirmation (eligibility can't be established)
+  resetWorld();
+  world.ts = TS_PASS;
+  ({ db, env } = fresh(withTs({ CONTACT_CONFIRM: "verified", CONTACT_SHADOW: "test-error" })));
+  const r = await post(fields({ "cf-turnstile-response": "TOKEN-good" }), { env });
+  assert.equal(r.json.confirmation, false);
+  assert.equal(row(db, r.json.refNumber).confirm, "skipped:unverified");
+});
+
+test("confirmation safeguards (outbound only): never twice to one address, a 4th within an hour pauses them for 6 hours with ONE alert, at most 10 a day, staff tests exempt; every inquiry is still delivered", async () => {
+  resetWorld();
+  world.ts = TS_PASS;
+  let { db, env } = fresh(withTs({ CONTACT_CONFIRM: "verified" }));
+  const tok = { "cf-turnstile-response": "TOKEN-ok" };
+  const email = `twice.${uniq()}@riveradental.net`;
+  const a = await post(fields(Object.assign({ email }, tok)), { env });
+  const b = await post(fields(Object.assign({ email }, tok)), { env });
+  assert.deepEqual([a.json.confirmation, b.json.confirmation], [true, false]);
+  assert.equal(row(db, b.json.refNumber).confirm, "skipped:repeat-target");
+  const burst = [];
+  for (let i = 0; i < 4; i++) burst.push((await post(fields(tok), { env })).json);
+  assert.deepEqual(burst.map((j) => row(db, j.refNumber).confirm), ["sent", "sent", "skipped:paused", "skipped:paused"]);
+  assert.deepEqual(burst.map((j) => j.confirmation), [true, true, false, false]);
+  const alerts = sent.filter((m) => /\[ALERT\] Visitor confirmation emails paused for 6 hours/.test(m.subject));
+  assert.equal(alerts.length, 1, "one alert per pause");
+  assert.match(alerts[0].html, /Inquiries are not affected/);
+  assert.equal(notifications().length, 6);
+  advance(6 * 3600 + 60);
+  const after = (await post(fields(tok), { env })).json;
+  assert.equal(after.confirmation, true, "after 6 hours they resume");
+  // the daily limit (burst limit raised so the day limit shows on its own)
+  resetWorld();
+  world.ts = TS_PASS;
+  ({ db, env } = fresh(withTs({ CONTACT_CONFIRM: "verified", CONTACT_CONFIRM_HOUR_MAX: "100" })));
+  const day = [];
+  for (let i = 0; i < 12; i++) day.push((await post(fields(tok), { env })).json);
+  assert.equal(day.filter((j) => j.confirmation).length, 10);
+  assert.deepEqual(day.slice(10).map((j) => row(db, j.refNumber).confirm), ["skipped:day-cap", "skipped:day-cap"]);
+  const staffTest = (await post(fields(Object.assign({ email: `qa.${uniq()}@prolinksystems.com` }, tok)), { env })).json;
+  assert.equal(staffTest.confirmation, true, "staff tests don't count against (or stop at) the shared limits");
+  assert.equal(notifications().length, 13);
+});
+
+test("the page is told a confirmation was sent only when Microsoft accepted it", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
+  world.sendStatusFor = (m) => (/Your inquiry has been received/.test(m.message.subject) ? 503 : 202);
+  const r = await post(fields(), { env });
+  assert.equal(r.json.received, true);
+  assert.equal(r.json.confirmation, false);
+  assert.doesNotMatch(r.json.message, /sent a confirmation/);
+  assert.equal(row(db, r.json.refNumber).confirm, "failed");
+  assert.equal(notifications().length, 1);
+});
+
+test("GET ?cfg=1 gives the page only the public site key (cached 5 minutes); nothing while Turnstile is off or half set up; never the secret", async () => {
+  let r = await get("/api/contact?cfg=1");
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { ts: null });
+  assert.equal(r.headers.get("Cache-Control"), "public, max-age=300");
+  const { env } = fresh(TS_ENV);
+  r = await get("/api/contact?cfg=1", { env });
+  assert.deepEqual(r.json, { ts: { sitekey: "0xTEST-SITEKEY", action: "contact", appearance: "interaction-only" } });
+  assert.ok(!r.text.includes("SECRET"));
+  for (const [v, want] of [["always", "always"], [" Execute ", "execute"], ["bogus", "interaction-only"]]) {
+    r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, { CONTACT_TURNSTILE_APPEARANCE: v }) });
+    assert.equal(r.json.ts.appearance, want, v);
+  }
+  r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, { CONTACT_TURNSTILE_SITEKEY: "" }) });
+  assert.deepEqual(r.json, { ts: null });
+});
+
+test("health ignores Turnstile: with Cloudflare down for every check the form is still green; metrics show the switches and outcomes, never the keys", async () => {
+  resetWorld();
+  world.ts = () => "throw";
+  const { env } = fresh(withTs({ CONTACT_ADMIN_TOKEN: "t0ken-for-tests", CONTACT_ROUTE: "signature" }));
+  for (let i = 0; i < 3; i++) assert.equal((await post(fields({ "cf-turnstile-response": "TOKEN-" + i }), { env })).json.received, true);
+  const h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.equal(h.json.ok, true);
+  assert.equal(h.json.queue.spam_digest, 0, "the digest queue is listed while routing is on");
+  const m = await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
+  assert.deepEqual(m.json.config, { turnstile: "on", route: "signature", confirm: "off", pattern_check: "on" });
+  assert.ok(m.json.metrics.some((x) => x.k === "s:ts:error:lead" && x.n === 3), JSON.stringify(m.json.metrics));
+  assert.ok(m.json.metrics.some((x) => x.k === "s:cat:B:lead" && x.n === 3));
+  assert.ok(!m.text.includes("SECRET") && !m.text.includes("SITEKEY"));
+});
+
+test("database down with Turnstile and routing on: a campaign submission is still sent individually (no digest without the database); the reply never waits for Cloudflare", async () => {
+  resetWorld();
+  world.ts = () => "hang";
+  const { db, env } = fresh(withTs({ CONTACT_ROUTE: "signature", CONTACT_TURNSTILE_TIMEOUT_MS: "1500" }));
+  db.fail = true;
+  const t0 = realNow();
+  const r = await post(tefgm(0, { "cf-turnstile-response": "TOKEN-x" }), { env });
+  assert.ok(realNow() - t0 < 1200, `reply after ${realNow() - t0} ms`);
+  assert.equal(r.json.received, true);
+  assert.equal(notifications().length, 1);
+  assert.match(notifications()[0].html, new RegExp(TS_LINE.source + "not verified: the check did not finish"));
 });
 
 test.after(() => { console.log = realLog; });

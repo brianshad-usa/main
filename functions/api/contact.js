@@ -1,14 +1,32 @@
 /**
- * /api/contact  —  Cloudflare Pages Function: the website lead forms (55 pages)
+ * /api/contact  —  Cloudflare Pages Function: the website lead forms (56 pages)
  * -----------------------------------------------------------------------------
  * LEAD FORMS v5 (2026-12-15). Standing business policy (owner; CONVENTIONS.md "Lead capture first"):
  * accepting more spam is a far smaller risk than losing one legitimate prospect. Every rule below is tested in
  * tests/contact.test.mjs; the page side (contact-form.js) in tests/contact-form-client.test.mjs.
+ * v5.3 (2026-12-18, STAGING; each new part is off until the owner approves switching it on): a FAIL-OPEN Turnstile
+ * confidence signal, routing of clear automated campaigns to a separate digest, and confirmation emails for verified
+ * visitors only. With all of it off (the default) this file behaves exactly like v5.2.
  *
- *   - NO robot checks of any kind: no Turnstile/CAPTCHA, no honeypot that drops anything, no minimum time, no
- *     per-visitor rate limit, no IP / location / VPN / browser / cookie / email-provider rule. Old pages still
- *     cached with the Turnstile widget or the hidden "botcheck" field are accepted too (botcheck is only a spam
- *     signal now).
+ *   - NO robot check can refuse, delay or drop an inquiry: no CAPTCHA gate, no honeypot that drops anything, no
+ *     minimum time, no per-visitor rate limit, no IP / location / VPN / browser / cookie / email-provider rule.
+ *     Old pages still cached with the old Turnstile widget or the hidden "botcheck" field are accepted too
+ *     (botcheck is only a spam signal now).
+ *   - Turnstile (v5.3; off unless CONTACT_TURNSTILE=on with its own site key and secret): a CONFIDENCE SIGNAL ONLY.
+ *     The page adds a token when one is ready and never waits for it. The server stores the inquiry first and
+ *     checks the token alongside (siteverify, 2.5 s limit, hostname and action "contact" checked, no IP sent).
+ *     A missing, expired, reused or invalid token, a blocked script, no JavaScript, a Cloudflare outage, wrong keys
+ *     or a mismatch all mean "not verified": the inquiry is stored and delivered like any other. The result is a
+ *     grey line in the notification. Health ignores Turnstile entirely.
+ *   - Routing (v5.3; CONTACT_ROUTE, off by default): A = Turnstile-verified with no strong automated signs
+ *     (individual email; the only visitors a "verified" confirmation can go to; not held by its network's flood
+ *     rule); B = everyone else and every uncertain case (individual email, as before); C = high-confidence
+ *     automated: a verified campaign signature ("signature"), or also, in mode "on", a likely-automated verdict
+ *     with 2+ points of evidence in its own content sent without the page script. Never a verified visitor, a test
+ *     or a staging submission, never when the pattern check is off or failed, never for a missing or failed token
+ *     alone. C rows are stored (status "spamq") and listed IN FULL in a "[SPAM DIGEST]" email: the first at the
+ *     next sweep, then at most one every 4 hours, 100 per email; nothing is discarded. The sender gets the same
+ *     reply as anyone. Without D1 there is no digest: C becomes B.
  *   - A submission needs ONE thing: a way to reply. A plausible email address (x@y.z), or a phone number with at
  *     least 7 digits in any format (+44 20 …, (818) 555-0100 x204, 818.555.0100). Name, company, message and
  *     every dropdown are optional. A typo'd email with a phone number is accepted (we can call).
@@ -16,9 +34,10 @@
  *     is emailed to info@ via Microsoft Graph. If Graph fails, the row stays "pending" and is retried with
  *     backoff (30 s, 2 min, 5 min, 15 min, 30 min, then hourly) whenever /api/contact is used again (any
  *     submission, any form-start beacon, any health check), for 7 days. GET ?health=1 answers 503 while anything
- *     has waited more than 30 minutes or has failed for good, while a held inquiry is more than 2 hours old, and
- *     while Microsoft refuses the sign-in (e.g. an expired client secret; checked at most every 30 minutes, even
- *     with no inquiry waiting); an external uptime monitor on that URL alerts the owner (the scheduled GitHub
+ *     has waited more than 30 minutes or has failed for good, while a held inquiry is more than 2 hours old, while
+ *     a suspected-automated one has waited more than 6 hours for its digest (v5.3), and while Microsoft refuses
+ *     the sign-in (e.g. an expired client secret; checked at most every 30 minutes, even with no inquiry
+ *     waiting); an external uptime monitor on that URL alerts the owner (the scheduled GitHub
  *     check, .github/workflows/contact-health.yml, is a slow backup). A delayed notification arrives with a
  *     "Delayed" banner.
  *     No D1 (binding missing or failing): the notification is sent directly instead; only if Microsoft refuses
@@ -48,24 +67,28 @@
  *   - Works without JavaScript: the forms carry action="/api/contact" method="post"; a form-encoded POST that
  *     doesn't ask for JSON gets a 303 to a plain thank-you page (GET ?received=REF), or an HTML page that
  *     explains a missing contact detail and carries a pre-filled form.
- *   - Visitor confirmation email: OFF unless CONTACT_CONFIRM=on (2026-12-18 bot-mitigation review: bots typed
- *     strangers' addresses, so the form was emailing third parties). When off, the reply says
- *     confirmation:false, so no page promises an email (the pages swap in their data-noconfirm wording); the
- *     on-screen reference and the team's personal reply are the receipt. When on (best-effort, after the
- *     notification): only for a plausible address that is not a reserved test domain, not for suspected spam,
- *     held or staging/test submissions (those go to @prolinksystems.com addresses only), not when a
- *     name/company/phone/service field holds a link or an address, at most 2 per address per UTC day, never
- *     more than 2 hours late, and it never repeats the visitor's message. Its echoed fields are clipped.
- *   - Pattern check, OBSERVATION ONLY (2026-12-18): a stricter multi-signal check (content, identity pattern,
- *     how it was sent, behaviour of the sending network) records what it WOULD say ("likely-automated",
- *     "possible", "none" or "unavailable", with reasons) in the stored row (payload.shadow), one daily counter
- *     and a grey line in the notification. It changes nothing: not acceptance, storage, delivery, labels,
- *     holds, confirmations or conversions. "Likely automated" needs two independent kinds of evidence, one of
- *     them in the submission itself; it never uses location, IP reputation, VPNs, email providers, missing
- *     optional fields, short messages, timing, cookies, JavaScript or language on their own. Its one lookup
- *     (the last 100 submissions of the past 24 hours) runs alongside the existing checks with a 300 ms limit;
- *     any error or delay records "unavailable" and the submission goes on exactly as before.
- *     CONTACT_SHADOW=off switches it off.
+ *   - Visitor confirmation email: OFF unless CONTACT_CONFIRM is "verified" or "on" (2026-12-18 bot-mitigation
+ *     review: bots typed strangers' addresses, so the form was emailing third parties). The reply says
+ *     confirmation:true only when one was actually sent before the reply, so no page promises an email that may
+ *     not come (the pages then show the reference and "we'll contact you" wording). "verified" (v5.3): only
+ *     category A (Turnstile-verified, no strong automated signs). "on": every eligible visitor. Either way
+ *     (best-effort, after the notification): only a plausible address that is not a reserved test domain, not
+ *     for suspected spam, held, digest, staging or test submissions (those go to @prolinksystems.com addresses
+ *     only), not when a name/company/phone/service field holds a link or an address, never more than 2 hours
+ *     late, and it repeats nothing the visitor typed (just the reference). OUTBOUND safeguards (never applied to
+ *     accepting or delivering an inquiry): never to an address used in another submission of the last 24 hours
+ *     ("verified": also when that can't be checked), at most 1 per address per UTC day ("on": 2), at most
+ *     CONTACT_CONFIRM_DAY_MAX (10) attempts a day across visitors, and a 4th in the same clock hour pauses them
+ *     for 6 hours with one [ALERT] to info@. Staff tests (@prolinksystems.com) are exempt from the shared limits.
+ *   - Pattern check (2026-12-18): a stricter multi-signal check (content, identity pattern, how it was sent,
+ *     behaviour of the sending network) records what it says ("likely-automated", "possible", "none" or
+ *     "unavailable", with reasons) in the stored row (payload.shadow), one daily counter and a grey line in the
+ *     notification. OBSERVATION ONLY unless CONTACT_ROUTE is on (then only routing C above reads it).
+ *     "Likely automated" needs two independent kinds of evidence, one of them in the submission itself; it never
+ *     uses location, IP reputation, VPNs, email providers, missing optional fields, short messages, timing,
+ *     cookies, JavaScript or language on their own. Its one lookup (the last 100 submissions of the past 24
+ *     hours) runs alongside the existing checks with a 300 ms limit; any error or delay records "unavailable"
+ *     and the submission goes on exactly as before. CONTACT_SHADOW=off switches it off.
  *   - Privacy: stored rows keep the submission only until 7 days after delivery, then just the reference,
  *     timestamps, status, page and channel (deleted after 400 days); the IP is kept only as a salted hash for
  *     the flood rule and cleared with the submission. Advertising opt-out (Sec-GPC: 1, or ad_measurement=off
@@ -73,8 +96,10 @@
  *     message. Nothing here sends anything to Google.
  *   - Monitoring (no personal data): per-day counters in D1 (contact_metric) for form starts, attempts and
  *     errors reported by the page (POST ?beacon=1, 204), and for accepted / duplicate / held / suspected /
- *     delivered / failed submissions. GET ?health=1 is public (status + queue counts only); GET ?metrics=1
- *     needs Authorization: Bearer CONTACT_ADMIN_TOKEN (404 without the env var).
+ *     delivered / failed submissions (v5.3 adds Turnstile outcomes s:ts:*, categories s:cat:*, digest items).
+ *     GET ?health=1 is public (status + queue counts only); GET ?metrics=1 needs Authorization: Bearer
+ *     CONTACT_ADMIN_TOKEN (404 without the env var) and lists the switches as this deployment sees them.
+ *     GET ?cfg=1 (v5.3) gives the page the public Turnstile site key, or null while Turnstile is off.
  *   - Every user-supplied value is HTML-escaped before it goes into an email or a page; only plain top-level
  *     values are read; D1 queries are parameterized; credentials live only in Pages env vars.
  *
@@ -89,23 +114,43 @@
  *   CONTACT_ADMIN_TOKEN Enables GET ?metrics=1 (Secret).
  *   CONTACT_INTERNAL_IPS  Comma-separated office IPs whose submissions are marked [TEST].
  *   CONTACT_IP_HOUR_MAX / CONTACT_MAIL_DAY_MAX / CONTACT_STORE_DAY_MAX  Override the abuse limits (tests).
- *   CONTACT_CONFIRM     "on" turns visitor confirmation emails back on (default off since 2026-12-18; any other
- *                       value, including the old "off", means off). Inquiries are stored and delivered either way.
- *   CONTACT_SHADOW      "off" switches the observation-only pattern check off ("test-error" makes it fail:
- *                       tests only).
+ *   CONTACT_CONFIRM     Visitor confirmation emails: "verified" (v5.3: Turnstile-verified visitors only) or "on"
+ *                       (every eligible visitor); default off since 2026-12-18 (any other value, including the old
+ *                       "off", means off). Inquiries are stored and delivered either way.
+ *   CONTACT_CONFIRM_DAY_MAX / CONTACT_CONFIRM_HOUR_MAX  Outbound confirmation limits (default 10 a day; more than 3
+ *                       in an hour pauses them for 6 hours).
+ *   CONTACT_SHADOW      "off" switches the pattern check off ("test-error" makes it fail: tests only).
+ *   v5.3, each independently (unset = off; switching one off never needs a code rollback, only a redeploy):
+ *   CONTACT_TURNSTILE   "on" + CONTACT_TURNSTILE_SITEKEY + CONTACT_TURNSTILE_SECRET (Secret) of a DEDICATED widget
+ *                       (Invisible or Non-interactive; never Managed) runs the fail-open check. "on" without both
+ *                       keys = every inquiry "not verified" (still delivered). CONTACT_TURNSTILE_APPEARANCE
+ *                       (always / execute / interaction-only, default interaction-only), CONTACT_TURNSTILE_TIMEOUT_MS
+ *                       (default 2500).
+ *   CONTACT_ROUTE       "signature" (known campaigns only) or "on" (also multi-signal) sends category C to the
+ *                       separate digest; CONTACT_SPAM_DIGEST_EVERY = seconds between digests (default 14400).
  * TURNSTILE_SECRET_KEY is no longer read here, but the checkout (functions/api/checkout/start.js) still uses it:
  * never delete it.
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-18-v5.2"; // reported by GET /api/contact?health=1 (release checks)
+const VERSION = "2026-12-18-v5.3"; // reported by GET /api/contact?health=1 (release checks)
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // Reserved test domains (RFC 2606/6761): never mailed (staging and synthetic tests use them).
 const RESERVED = /(?:^|\.)(?:example\.(?:com|net|org)|example|test|invalid|localhost)$/i;
 const LIMIT = { body: 100 * 1024, fields: 60, key: 60, field: 2000, message: 20000 };
-const GOV = { ipHour: 10, mailDay: 200, storeDay: 5000, digestEvery: 3600, digestMax: 100, confirmPerAddress: 2 };
+const GOV = { ipHour: 10, mailDay: 200, storeDay: 5000, digestEvery: 3600, digestMax: 100, confirmPerAddress: 2,
+  // v5.3 (switched off by default): the suspected-automated digest, and the outbound limits on visitor confirmations
+  // (historical volume: under 1 genuine form inquiry a week, a handful of staff tests a week).
+  spamDigestEvery: 4 * 3600, confirmDay: 10, confirmHour: 3, confirmPause: 6 * 3600 };
+// Cloudflare Turnstile, FAIL-OPEN (v5.3, off unless CONTACT_TURNSTILE=on): a confidence signal, never a gate.
+const TS_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const TS_TIMEOUT_MS = 2500;        // slower than this = "could not be checked" (unverified), never a refusal
+const TS_ACTION = "contact";
+const TS_FIELDS = ["cf-turnstile-response", "ts_token"];
+const TS_TEST_SECRET = /^[123]x0+AA$/;   // Cloudflare's published test secrets (they report example.com, no action)
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RETRY = [30, 120, 300, 900, 1800, 3600];   // seconds before the next attempt; then hourly
 const GIVE_UP = 7 * 86400;      // a notification still failing after this is marked "failed" (health stays red)
 const STALE = 30 * 60;          // health turns red when a delivery has waited longer than this
@@ -129,6 +174,7 @@ const MSG = {
   unavailable: "We couldn't send your message just now. Your details are still on the page: please try again in a minute, or call 1-800-890-6133 or email info@prolinksystems.com.",
   capped: "Our contact form is receiving unusually heavy traffic right now. Please call 1-800-890-6133 or email info@prolinksystems.com and we'll respond right away.",
   received: "Thank you — your message has been received (Ref {ref}). We'll reply within one business day; if it's urgent, call 1-800-890-6133.",
+  receivedSent: "Thank you — your message has been received (Ref {ref}) and we have sent a confirmation to your email address. We'll reply within one business day; if it's urgent, call 1-800-890-6133.",
 };
 
 // Text a mail client would turn into a link (or an address): no visitor confirmation echoes it.
@@ -157,6 +203,12 @@ const CONFIRM_TEXT = {
   held: "it was held during heavy traffic",
   "store-unavailable": "the database was unavailable, so the per-address limit could not be checked",
   disabled: "visitor confirmation emails are turned off",
+  unverified: "only Turnstile-verified visitors get one, and this visitor was not verified",
+  "spam-digest": "it looked automated and went to the suspected-automated digest",
+  "address-cap": "this address already got a confirmation today",
+  "repeat-target": "the same address was used in another submission in the last 24 hours",
+  "day-cap": "today's limit for visitor confirmations was reached",
+  paused: "visitor confirmations are paused for a few hours after an unusual burst",
 };
 
 // Attribution fields the page adds (contact-form.js); ad click ids (+ Google's linker parameter) and URL fields.
@@ -166,7 +218,7 @@ const CLICK_IDS = ["gclid", "gbraid", "wbraid", "msclkid", "_gl"];
 const URL_FIELDS = ["page_url", "referrer", "landing_page", "first_referrer"];
 // Fields the notification already shows (or that are technical); everything else is listed under "Other fields".
 const SHOWN = new Set(["first_name", "last_name", "name", "email", "phone", "company", "firm_name", "organization",
-  "interest", "firm_type", "challenge", "firm_size", "message", "botcheck", "cf-turnstile-response", "turnstile_token",
+  "interest", "firm_type", "challenge", "firm_size", "message", "botcheck", "cf-turnstile-response", "turnstile_token", "ts_token",
   "g-recaptcha-response", "h-captcha-response", "submission_id", "form_version", "test", "ad_measurement", ...ATTRIBUTION]);
 const BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -285,9 +337,12 @@ function sanitize(pairs) {
     if (!k || k.startsWith("__") || BAD_KEYS.has(k) || Object.prototype.hasOwnProperty.call(f, k)) continue;
     if (v0 == null || typeof v0 === "object") continue;
     if (++n > LIMIT.fields) break;
-    const max = k === "message" ? LIMIT.message : LIMIT.field;
+    // A Turnstile token (at most 2,048 characters) is kept whole, never "shortened"; one character more is kept so an
+    // over-long one is recognised as invalid without asking Cloudflare.
+    const token = TS_FIELDS.includes(k);
+    const max = k === "message" ? LIMIT.message : token ? 2049 : LIMIT.field;
     let v = String(v0).replace(/\u0000/g, "");
-    if (v.length > max) { v = v.slice(0, max) + " …[shortened]"; f.__cut = true; }
+    if (v.length > max) { v = v.slice(0, max); if (!token) { v += " …[shortened]"; f.__cut = true; } }
     f[k] = v;
   }
   return f;
@@ -411,21 +466,131 @@ function attribution(f, request) {
   return a;
 }
 
-// Visitor confirmations are off unless CONTACT_CONFIRM is exactly "on" (2026-12-18).
-function confirmOn(env) { return String((env && env.CONTACT_CONFIRM) || "").trim().toLowerCase() === "on"; }
+// Visitor confirmations (CONTACT_CONFIRM): "off" (the default since 2026-12-18; any unknown value too), "verified"
+// (v5.3: only Turnstile-verified visitors, category A) or "on" (every eligible visitor, the v5.1 behaviour).
+function confirmMode(env) {
+  const m = String((env && env.CONTACT_CONFIRM) || "").trim().toLowerCase();
+  return m === "on" || m === "verified" ? m : "off";
+}
+function confirmOn(env) { return confirmMode(env) !== "off"; }
 
-function confirmPlan(f, kind, reach, env) {
-  if (!confirmOn(env)) return "skipped:disabled";
+// cat = the routing category ("A" verified, "B" everyone else, "C" suspected-automated digest); autoOk = the pattern
+// check ran and found no strong automated signs (in "verified" mode a confirmation needs it).
+function confirmPlan(f, kind, reach, env, cat, autoOk) {
+  const mode = confirmMode(env);
+  if (mode === "off") return "skipped:disabled";
+  if (cat === "C") return "skipped:spam-digest";
   if (!reach.emailOk) return "skipped:no-email";
   if (RESERVED.test(f.email.split("@").pop())) return "skipped:reserved-domain";
   if (kind === "suspected") return "skipped:suspected-spam";
   if ((kind === "staging" || kind === "test") && !/@prolinksystems\.com$/i.test(f.email)) return "skipped:" + kind;
   if (["first_name", "last_name", "company", "phone", "interest"].some((k) => LINKISH.test(String(f[k] || "")))) return "skipped:linkish";
+  if (mode === "verified" && (cat !== "A" || !autoOk)) return "skipped:unverified";
   return "pending";
 }
 
-// ---------------------------------------------------------------- pattern check: OBSERVATION ONLY (2026-12-18)
-// Records what a stricter, multi-signal classifier WOULD say; nothing reads the verdict to decide anything.
+// ---------------------------------------------------------------- Turnstile: FAIL-OPEN confidence signal (v5.3)
+// CONTACT_TURNSTILE=on + CONTACT_TURNSTILE_SITEKEY + CONTACT_TURNSTILE_SECRET (a dedicated widget in Invisible or
+// Non-interactive mode). Nothing here can refuse, delay storage of, or drop an inquiry: a missing, expired, reused or
+// invalid token, a blocked script, a Cloudflare outage, wrong keys or a hostname/action mismatch all just mean
+// "not verified", and the inquiry is stored and delivered like any other.
+function tsMode(env) {
+  if (String((env && env.CONTACT_TURNSTILE) || "").trim().toLowerCase() !== "on") return "off";
+  return env.CONTACT_TURNSTILE_SITEKEY && env.CONTACT_TURNSTILE_SECRET ? "on" : "incomplete";
+}
+
+// Takes the token out of the fields (it is never stored or shown). "" when none was sent.
+function takeToken(f) {
+  let t = "";
+  for (const k of TS_FIELDS) {
+    if (!t && typeof f[k] === "string" && f[k].trim()) t = f[k].trim();
+    delete f[k];
+  }
+  return t;
+}
+
+// What we know without asking Cloudflare: null while a token still has to be checked.
+function tsKnown(env, token) {
+  const m = tsMode(env);
+  if (m === "off") return { s: "off", codes: [] };
+  if (m === "incomplete") return { s: "error", codes: ["not-configured"] };
+  return token ? null : { s: "missing", codes: [] };
+}
+
+// Resolves (never rejects) to { s: "verified" | "failed" | "error" | "timeout", codes }. "failed" = Cloudflare
+// rejected the token (expired, reused, invalid, another site or form): people cause this too, so it is never treated
+// as proof of automation. "error"/"timeout" = it could not be checked (our keys, Cloudflare trouble, slowness).
+async function verifyTurnstile(env, token, idem, host) {
+  if (token.length > 2048) return { s: "failed", codes: ["token-too-long"] };
+  const body = { secret: env.CONTACT_TURNSTILE_SECRET, response: token };
+  if (idem && UUID.test(idem)) body.idempotency_key = idem;   // a retried POST re-checks its token without "duplicate"
+  // remoteip is deliberately not sent: relays, mobile carriers and office proxies change it between widget and POST.
+  let r, j;
+  try {
+    r = await timedFetch(TS_VERIFY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
+      envNum(env, "CONTACT_TURNSTILE_TIMEOUT_MS", TS_TIMEOUT_MS));
+  } catch (e) { return { s: e && e.name === "AbortError" ? "timeout" : "error", codes: ["network"] }; }
+  try { j = await r.json(); } catch (e) { return { s: "error", codes: ["http-" + r.status] }; }
+  const codes = Array.isArray(j && j["error-codes"]) ? j["error-codes"].map((c) => String(c).slice(0, 40)).slice(0, 4) : [];
+  if (!j || j.success !== true) {
+    return { s: codes.some((c) => /secret|internal-error|bad-request/.test(c)) || !codes.length ? "error" : "failed", codes };
+  }
+  if (!TS_TEST_SECRET.test(String(env.CONTACT_TURNSTILE_SECRET))) {
+    const h = String(j.hostname || "").toLowerCase(), me = String(host || "").toLowerCase();
+    if (!(h === me || (PROD_HOSTS.has(h) && PROD_HOSTS.has(me)))) return { s: "failed", codes: ["hostname-mismatch"] };
+    if (String(j.action || "") !== TS_ACTION) return { s: "failed", codes: ["action-mismatch"] };
+  }
+  return { s: "verified", codes: [] };
+}
+
+// ---------------------------------------------------------------- routing (v5.3; CONTACT_ROUTE, off by default)
+// "off" (default): every inquiry is delivered individually (the v5.2 behaviour, with the flood hold).
+// "signature": only submissions matching a verified campaign signature go to the suspected-automated digest.
+// "on": also a "likely-automated" verdict with at least 2 points of evidence in the submission's own content
+//       (links, markup, spam wording, a signature), sent without the page's script.
+function routeMode(env) {
+  const m = String((env && env.CONTACT_ROUTE) || "").trim().toLowerCase();
+  return m === "signature" || m === "on" ? m : "off";
+}
+
+// "A" = Turnstile-verified with no strong automated signs (individual, immediate; the only confirmation-eligible
+// category); "C" = high-confidence automated (stored, then listed in the suspected-automated digest; never discarded);
+// "B" = everyone else, the default whenever anything is uncertain or unavailable (individual, immediate).
+// C needs routing switched on, a real lead (never a test or staging), NO Turnstile verification and a working pattern
+// check, plus a campaign signature (mode "signature" or "on") or, in mode "on", a likely-automated verdict with 2+
+// content points sent without the page script. Never on its own: a missing or failed token, location, network, VPN,
+// timing, a short or blank message, unusual names, personal email providers, missing optional fields.
+// ts = null while a token is still being checked: then neither A nor C (C is decided only once the check is done).
+function categorize(env, s, kind, ts, shadow) {
+  const verified = !!ts && ts.s === "verified";
+  const sh = shadow && shadow.verdict !== "unavailable" && Array.isArray(shadow.reasons) ? shadow : null;
+  const mode = routeMode(env);
+  if (ts && !verified && mode !== "off" && sh && (kind === "lead" || kind === "suspected")) {
+    if (sh.reasons.some((r) => String(r).startsWith("known-campaign:"))) return { cat: "C", why: "campaign-signature", mode };
+    if (mode === "on" && !s.script && sh.verdict === "likely-automated" && Number(sh.content) >= 2) return { cat: "C", why: "likely-automated", mode };
+  }
+  if (verified && (!sh || sh.verdict !== "likely-automated")) return { cat: "A", why: "verified", mode };
+  return { cat: "B", why: verified ? "verified-with-automated-signs" : ts ? ts.s : "pending", mode };
+}
+
+// Was this email address used in another submission of the last 24 hours (the pattern check's lookup)? null = unknown.
+function repeatTargetOf(f, reach, recent) {
+  if (!reach.emailOk) return false;
+  if (!Array.isArray(recent)) return null;
+  const me = String(f.email).trim().toLowerCase();
+  return recent.some((r) => String(r.e || "").trim().toLowerCase() === me);
+}
+
+// Resolves to `p`'s value, or to `fallback` after `ms` (never rejects).
+function bounded(p, ms, fallback) {
+  let t;
+  return Promise.race([Promise.resolve(p).catch(() => fallback), new Promise((r) => { t = setTimeout(() => r(fallback), ms); })])
+    .finally(() => clearTimeout(t));
+}
+
+// ---------------------------------------------------------------- pattern check (2026-12-18)
+// Records what a stricter, multi-signal classifier says. With CONTACT_ROUTE off (the default) nothing reads the
+// verdict to decide anything; with routing on, categorize() above may send the clearest cases to the digest.
 // Families of evidence: content (links, markup, spam or sales wording, verified campaign signatures), identity
 // pattern (bot-style names, placeholder company), origin (sent without the current form script, the old hidden
 // field) and behaviour (bursts, many identities from one network, one address under several names, the same text
@@ -451,6 +616,11 @@ const FILLER_COMPANY = /^(?:google|facebook|microsoft|amazon|apple|yahoo|gmail|y
 const BOT_NAME = /^[A-Za-z]{4,}[a-z][A-Z]{2,4}$/;       // e.g. "AlexTefGM", "SamplenameQX" (not McDonald, DeShawn)
 const SHADOW_TEXT = { "likely-automated": "looks automated", possible: "some automated signs", none: "no automated signs",
   unavailable: "not available this time" };
+const TS_TEXT = { verified: "verified",
+  missing: "not verified: no token (the check did not run in the browser: a blocked script, no JavaScript, privacy tools, or an automated sender)",
+  failed: "not verified: Cloudflare did not accept the token (expired, already used, or from another page)",
+  error: "not verified: the check could not be done (Cloudflare unavailable, or the keys are not set up)",
+  timeout: "not verified: Cloudflare did not answer in time", pending: "not verified: the check did not finish" };
 // Each stored record keeps its own text fingerprint (payload.shadow.t), so this lookup reads no message text.
 const SQL_RECENT = "SELECT iph, json_extract(payload, '$.f.email') AS e, json_extract(payload, '$.f.phone') AS ph, " +
   "json_extract(payload, '$.f.first_name') AS fn, json_extract(payload, '$.f.last_name') AS ln, " +
@@ -537,7 +707,7 @@ function shadowCheck(f, o) {
   // was sent and the sending network (no JavaScript, a shared office, a VPN or Tor exit) can never decide it alone.
   const verdict = score >= 5 && kinds >= 2 && capped.content + capped.identity >= 2 ? "likely-automated"
     : score >= 2 ? "possible" : "none";
-  return { v: SHADOW_V, verdict, score, kinds, reasons, lookup: o.lookup, t };
+  return { v: SHADOW_V, verdict, score, kinds, content: capped.content, identity: capped.identity, reasons, lookup: o.lookup, t };
 }
 
 // The recent-submissions lookup. Never rejects: null on any error, or after SHADOW_LOOKUP_MS.
@@ -651,11 +821,11 @@ function pt(sec) {
   } catch (e) { return new Date(sec * 1000).toISOString(); }
 }
 
-function confirmationHtml(f0, ref) {
-  // The prior EmailJS confirmation design; every value HTML-escaped and clipped (it goes to the typed address).
-  const f = { first_name: clip(f0.first_name, 40), last_name: clip(f0.last_name, 60), company: clip(f0.company, 100),
-    phone: clip(f0.phone, 40), interest: clip(f0.interest, 100) };
-  return `<table style="background:#f0f4f9;padding:40px 20px"><tbody><tr><td><table style="max-width:600px;width:100%"><tbody><tr><td style="background:#0b3d6b;border-radius:12px 12px 0 0;padding:36px 48px;text-align:center"><div style="font-size:22px;font-weight:800;color:#fff;letter-spacing:-0.5px">PRO LINK SYSTEMS</div><div style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:5px;letter-spacing:1.5px;text-transform:uppercase">Managed IT  ·  Cybersecurity  ·  Cloud</div></td></tr><tr><td style="background:#fff;padding:48px 48px 40px;border:1px solid #dde5f0;border-top:none"><div style="text-align:center;margin-bottom:28px">✓  Inquiry Confirmed</div><h1 style="font-size:24px;font-weight:800;color:#0d1117;margin:0 0 14px;letter-spacing:-0.5px">You're in good hands${f.first_name ? ", " + esc(f.first_name) : ""}.</h1><p style="font-size:15px;color:#4a5568;line-height:1.7;margin:0 0 28px">Thank you for reaching out to Pro Link Systems. We've received your inquiry and a member of our team will contact you within <strong style="color:#0b3d6b">one business day</strong> to schedule your complimentary IT discovery call.</p><div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px 24px;margin-bottom:32px;text-align:center"><div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Confirmation Reference</div><div style="font-size:20px;font-weight:700;color:#0b3d6b;font-family:'Courier New',monospace;letter-spacing:3px">${esc(ref)}</div></div><div style="background:#f8fafc;border-left:3px solid #0b3d6b;border-radius:0 8px 8px 0;padding:20px 24px;margin-bottom:32px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#0b3d6b;margin-bottom:14px">Your Inquiry Summary</div><table><tbody><tr><td style="font-size:13px;color:#94a3b8;padding:3px 16px 3px 0;width:90px">Name</td><td style="font-size:13px;color:#2d3748;font-weight:600">${esc(f.first_name)} ${esc(f.last_name)}</td></tr><tr><td style="font-size:13px;color:#94a3b8;padding:3px 16px 3px 0">Company</td><td style="font-size:13px;color:#2d3748;font-weight:600">${esc(f.company)}</td></tr><tr><td style="font-size:13px;color:#94a3b8;padding:3px 16px 3px 0">Phone</td><td style="font-size:13px;color:#2d3748;font-weight:600">${esc(f.phone)}</td></tr><tr><td style="font-size:13px;color:#94a3b8;padding:3px 16px 3px 0">Service</td><td style="font-size:13px;color:#2d3748;font-weight:600">${esc(f.interest || "General inquiry")}</td></tr></tbody></table></div><div style="margin-bottom:36px"><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#0d1117;margin-bottom:16px">What Happens Next</div><table><tbody><tr><td style="padding-bottom:14px"><table><tbody><tr><td style="vertical-align:top;padding-right:12px"><div style="width:26px;height:26px;background:rgba(11,61,107,0.08);border-radius:50%;text-align:center;line-height:26px;font-size:11px;font-weight:800;color:#0b3d6b">1</div></td><td style="font-size:13px;color:#4a5568;line-height:1.6;vertical-align:middle"><strong style="color:#1a202c">We review your inquiry.</strong> Your request is already with our team.</td></tr></tbody></table></td></tr><tr><td style="padding-bottom:14px"><table><tbody><tr><td style="vertical-align:top;padding-right:12px"><div style="width:26px;height:26px;background:rgba(11,61,107,0.08);border-radius:50%;text-align:center;line-height:26px;font-size:11px;font-weight:800;color:#0b3d6b">2</div></td><td style="font-size:13px;color:#4a5568;line-height:1.6;vertical-align:middle"><strong style="color:#1a202c">A specialist reaches out.</strong> Within 1 business day to schedule your free discovery call.</td></tr></tbody></table></td></tr><tr><td><table><tbody><tr><td style="vertical-align:top;padding-right:12px"><div style="width:26px;height:26px;background:rgba(11,61,107,0.08);border-radius:50%;text-align:center;line-height:26px;font-size:11px;font-weight:800;color:#0b3d6b">3</div></td><td style="font-size:13px;color:#4a5568;line-height:1.6;vertical-align:middle"><strong style="color:#1a202c">We assess your needs.</strong> No obligation — just an honest conversation about your IT environment.</td></tr></tbody></table></td></tr></tbody></table></div><div style="text-align:center;margin-bottom:36px"><a href="tel:18008906133" style="display:inline-block;background:#0b3d6b;color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:14px;font-weight:700">Need Help Now?  1-800-890-6133</a></div><div style="height:1px;background:#e5eaf2;margin-bottom:24px"></div><p style="font-size:12px;color:#94a3b8;line-height:1.6;margin:0;text-align:center">If you did not submit this form, please disregard this email.<br /><a href="mailto:info@prolinksystems.com" style="color:#0b3d6b;text-decoration:none;font-weight:600">info@prolinksystems.com</a>  ·  <a href="tel:18008906133" style="color:#0b3d6b;text-decoration:none;font-weight:600">1-800-890-6133</a></p></td></tr><tr><td style="background:#0b3d6b;border-radius:0 0 12px 12px;padding:24px 48px;text-align:center"><p style="font-size:11px;color:rgba(255,255,255,0.5);margin:0;line-height:1.7">© 2026 Pro Link Systems, Inc.  ·  21241 Ventura Blvd, Woodland Hills, CA 91364<br />Southern California's trusted managed IT partner since 1999.</p></td></tr></tbody></table></td></tr></tbody></table>`;
+function confirmationHtml(ref) {
+  // The prior EmailJS confirmation design, with NOTHING the visitor typed in it (v5.3): it goes to whatever address
+  // was entered, so no name, company or other field is echoed (bots put advertising in name fields). Only our text
+  // and the reference.
+  return `<table style="background:#f0f4f9;padding:40px 20px"><tbody><tr><td><table style="max-width:600px;width:100%"><tbody><tr><td style="background:#0b3d6b;border-radius:12px 12px 0 0;padding:36px 48px;text-align:center"><div style="font-size:22px;font-weight:800;color:#fff;letter-spacing:-0.5px">PRO LINK SYSTEMS</div><div style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:5px;letter-spacing:1.5px;text-transform:uppercase">Managed IT  ·  Cybersecurity  ·  Cloud</div></td></tr><tr><td style="background:#fff;padding:48px 48px 40px;border:1px solid #dde5f0;border-top:none"><div style="text-align:center;margin-bottom:28px">✓  Inquiry Confirmed</div><h1 style="font-size:24px;font-weight:800;color:#0d1117;margin:0 0 14px;letter-spacing:-0.5px">You're in good hands.</h1><p style="font-size:15px;color:#4a5568;line-height:1.7;margin:0 0 28px">Thank you for reaching out to Pro Link Systems. We've received your inquiry and a member of our team will contact you within <strong style="color:#0b3d6b">one business day</strong> to schedule your complimentary IT discovery call.</p><div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px 24px;margin-bottom:32px;text-align:center"><div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Confirmation Reference</div><div style="font-size:20px;font-weight:700;color:#0b3d6b;font-family:'Courier New',monospace;letter-spacing:3px">${esc(ref)}</div></div><div style="margin-bottom:36px"><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#0d1117;margin-bottom:16px">What Happens Next</div><table><tbody><tr><td style="padding-bottom:14px"><table><tbody><tr><td style="vertical-align:top;padding-right:12px"><div style="width:26px;height:26px;background:rgba(11,61,107,0.08);border-radius:50%;text-align:center;line-height:26px;font-size:11px;font-weight:800;color:#0b3d6b">1</div></td><td style="font-size:13px;color:#4a5568;line-height:1.6;vertical-align:middle"><strong style="color:#1a202c">We review your inquiry.</strong> Your request is already with our team.</td></tr></tbody></table></td></tr><tr><td style="padding-bottom:14px"><table><tbody><tr><td style="vertical-align:top;padding-right:12px"><div style="width:26px;height:26px;background:rgba(11,61,107,0.08);border-radius:50%;text-align:center;line-height:26px;font-size:11px;font-weight:800;color:#0b3d6b">2</div></td><td style="font-size:13px;color:#4a5568;line-height:1.6;vertical-align:middle"><strong style="color:#1a202c">A specialist reaches out.</strong> Within 1 business day to schedule your free discovery call.</td></tr></tbody></table></td></tr><tr><td><table><tbody><tr><td style="vertical-align:top;padding-right:12px"><div style="width:26px;height:26px;background:rgba(11,61,107,0.08);border-radius:50%;text-align:center;line-height:26px;font-size:11px;font-weight:800;color:#0b3d6b">3</div></td><td style="font-size:13px;color:#4a5568;line-height:1.6;vertical-align:middle"><strong style="color:#1a202c">We assess your needs.</strong> No obligation — just an honest conversation about your IT environment.</td></tr></tbody></table></td></tr></tbody></table></div><div style="text-align:center;margin-bottom:36px"><a href="tel:18008906133" style="display:inline-block;background:#0b3d6b;color:#fff;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:14px;font-weight:700">Need Help Now?  1-800-890-6133</a></div><div style="height:1px;background:#e5eaf2;margin-bottom:24px"></div><p style="font-size:12px;color:#94a3b8;line-height:1.6;margin:0;text-align:center">If you did not submit this form, please disregard this email.<br /><a href="mailto:info@prolinksystems.com" style="color:#0b3d6b;text-decoration:none;font-weight:600">info@prolinksystems.com</a>  ·  <a href="tel:18008906133" style="color:#0b3d6b;text-decoration:none;font-weight:600">1-800-890-6133</a></p></td></tr><tr><td style="background:#0b3d6b;border-radius:0 0 12px 12px;padding:24px 48px;text-align:center"><p style="font-size:11px;color:rgba(255,255,255,0.5);margin:0;line-height:1.7">© 2026 Pro Link Systems, Inc.  ·  21241 Ventura Blvd, Woodland Hills, CA 91364<br />Southern California's trusted managed IT partner since 1999.</p></td></tr></tbody></table></td></tr></tbody></table>`;
 }
 
 function otherFields(f) {
@@ -696,8 +866,14 @@ function notifyHtml(r, p, now) {
   }
   if (p.repeatOf) b.push(banner("grey", `The same message was sent earlier as Ref ${esc(p.repeatOf)}.`));
   const sh = p.shadow && typeof p.shadow === "object" ? p.shadow : null;
-  const shadowLine = sh ? `<p style="margin-top:10px;color:#888;font-size:12px">Pattern check (observation only, it changes nothing): ` +
+  const routed = p.routeMode === "signature" || p.routeMode === "on";
+  const shadowLine = sh ? `<p style="margin-top:10px;color:#888;font-size:12px">Pattern check ${routed
+    ? "(used only to send clear automated campaigns to the separate digest; this one was delivered individually)"
+    : "(observation only, it changes nothing)"}: ` +
     `${esc(SHADOW_TEXT[sh.verdict] || sh.verdict)}${Array.isArray(sh.reasons) && sh.reasons.length ? " · " + esc(sh.reasons.join(", ")) : ""}</p>` : "";
+  const ts = p.ts && typeof p.ts === "object" && p.ts.s !== "off" ? p.ts : null;
+  const tsLine = ts ? `<p style="margin-top:6px;color:#888;font-size:12px">Cloudflare Turnstile (a confidence signal only, it never blocks an inquiry): ` +
+    `${esc(TS_TEXT[ts.s] || ts.s)}${Array.isArray(ts.codes) && ts.codes.length ? " · " + esc(ts.codes.join(", ")) : ""}</p>` : "";
   if (p.cut) b.push(banner("grey", "Part of the message was longer than the form allows and was shortened (marked …[shortened])."));
   const others = otherFields(f);
   const name = (f.first_name + " " + f.last_name).trim();
@@ -713,7 +889,7 @@ ${others.length ? `<p style="margin:16px 0 4px;color:#666">Other fields</p>
 <p style="margin:16px 0 4px;color:#666">How they found us</p>
 <table>${row("Channel", a.channel || "unknown")}${a.landing_page ? row("Landed on", a.landing_page) : ""}${a.first_referrer ? row("Came from", a.first_referrer) : ""}${row("Form page", a.page_url || p.page || "")}${utm ? row("Campaign", utm) : ""}${a.gclid ? row("Google click id (gclid)", a.gclid) : ""}${a.gbraid ? row("Google click id (gbraid)", a.gbraid) : ""}${a.wbraid ? row("Google click id (wbraid)", a.wbraid) : ""}${a.msclkid ? row("Microsoft click id (msclkid)", a.msclkid) : ""}${a.ads_off ? row("Ad click id", "not kept: the visitor turned off advertising measurement (privacy choice or Global Privacy Control)") : ""}${a.location ? row("Location (approx.)", a.location) : ""}${row("Device", a.device || "")}</table>
 ${(a.gclid || a.gbraid || a.wbraid) && r.kind === "lead" ? `<p style="margin-top:10px;color:#666;font-size:12px">Ads lead-quality loop: when this lead qualifies (or becomes a client), record it with this click id in the war room <em>ads/lead_ledger.csv</em> (or tell Claude) so Google Ads learns which clicks produce real business.</p>` : ""}
-${shadowLine}<p style="margin-top:16px;color:#666;font-size:12px">${p.reach && p.reach.emailOk ? `Reply directly to reach the sender (${esc(f.email)}).` : "There is no address to reply to: use the phone number."}</p></div>`;
+${shadowLine}${tsLine}<p style="margin-top:16px;color:#666;font-size:12px">${p.reach && p.reach.emailOk ? `Reply directly to reach the sender (${esc(f.email)}).` : "There is no address to reply to: use the phone number."}</p></div>`;
 }
 
 function notificationMessage(env, r, p, now, opts) {
@@ -752,7 +928,7 @@ async function sendAlert(env, token, subject, html) {
 function backoff(attempts) { return RETRY[Math.min(Math.max(attempts, 1) - 1, RETRY.length - 1)]; }
 
 // One delivery attempt for a claimed row (status "sending", lease held): the notification, then the visitor
-// confirmation. Never throws. Returns { ok, error }.
+// confirmation. Never throws. Returns { ok, error, confirm } (confirm = the confirmation's outcome when one was due).
 async function deliverRow(env, d, r) {
   const now = nowSec();
   let p;
@@ -795,25 +971,7 @@ async function deliverRow(env, d, r) {
 
   // Visitor confirmation: best-effort; the lead is already with the team.
   if (p.confirm === "pending") {
-    let outcome = "sent";
-    if (!confirmOn(env)) outcome = "skipped:disabled";     // e.g. stored while on, delivered after it was turned off
-    else if (now - r.created > CONFIRM_LATE) outcome = "skipped:late";
-    else if (d) {
-      try {
-        const res = await inTime(metricStmt(d, r.hostc || "prod", "confirm-addr:" + (await sha("to:" + p.f.email.toLowerCase()))).first(), env);
-        if (Number(res && res.n) > GOV.confirmPerAddress) outcome = "skipped:address-cap";
-      } catch (e) { outcome = "skipped:store-unavailable"; }
-    }
-    if (outcome === "sent") {
-      try {
-        await sendMail(token, env.SEND_FROM, { message: {
-          subject: `Your inquiry has been received — Pro Link Systems [Ref: ${r.ref}]`,
-          body: { contentType: "HTML", content: confirmationHtml(p.f, r.ref) },
-          toRecipients: [{ emailAddress: { address: p.f.email } }],
-          from: { emailAddress: { address: env.SEND_FROM, name: "Pro Link Systems" } },
-        }, saveToSentItems: true });
-      } catch (e) { outcome = "failed"; }
-    }
+    const outcome = await confirmVisitor(env, d, r, p, now, token);
     if (d) {
       try {
         await inTime(d.batch([
@@ -822,8 +980,72 @@ async function deliverRow(env, d, r) {
         ]), env);
       } catch (e) {}
     }
+    return { ok: true, confirm: outcome };
   }
-  return { ok: true };
+  return { ok: true, confirm: p.confirm };
+}
+
+// The visitor confirmation email, after the notification. OUTBOUND safeguards only (they never touch how an inquiry
+// is accepted, stored or delivered to the team): at most 1 per address per UTC day in "verified" mode (2 in "on"
+// mode); never to an address used in another submission of the last 24 hours (in "verified" mode also when that
+// can't be checked), except our own domain; across all visitors at most CONTACT_CONFIRM_DAY_MAX (10) attempts a day,
+// and more than CONTACT_CONFIRM_HOUR_MAX (3) in one clock hour pauses them for 6 hours with one alert to info@
+// (genuine inquiries arrive less than once a week). Tests and staging go to @prolinksystems.com only and don't count
+// against the shared limits. Returns the outcome: "sent", "failed" or "skipped:<why>".
+async function confirmVisitor(env, d, r, p, now, token) {
+  const mode = confirmMode(env);
+  const hostc = r.hostc || "prod";
+  if (mode === "off") return "skipped:disabled";          // e.g. stored while on, delivered after it was turned off
+  if (mode === "verified" && (p.cat !== "A" || !p.autoOk)) return "skipped:unverified";
+  if (now - r.created > CONFIRM_LATE) return "skipped:late";
+  const own = /@prolinksystems\.com$/i.test(p.f.email);
+  if (!own && (p.repeatTarget === true || (mode === "verified" && p.repeatTarget !== false))) return "skipped:repeat-target";
+  if (!d) return "skipped:store-unavailable";
+  const shared = r.kind === "lead" || r.kind === "suspected";
+  let outcome = "sent";
+  try {
+    const stmts = [metricStmt(d, hostc, "confirm-addr:" + (await sha("to:" + p.f.email.toLowerCase())))];
+    if (shared) {
+      stmts.push(metricStmt(d, hostc, "gov:confirm_try"), metricStmt(d, hostc, "confirm-hour:" + (Math.floor(now / 3600) % 24)),
+        d.prepare("SELECT exp FROM contact_state WHERE k = ?1").bind("confirm-pause:" + hostc));
+    }
+    const res = await inTime(d.batch(stmts), env);
+    const n = (i) => Number((rowsOf(res, i)[0] || {}).n) || 0;
+    const pause = shared ? rowsOf(res, 3)[0] : null;
+    if (n(0) > (mode === "verified" ? 1 : GOV.confirmPerAddress)) outcome = "skipped:address-cap";
+    else if (pause && Number(pause.exp) > now) outcome = "skipped:paused";
+    else if (shared && n(1) > envNum(env, "CONTACT_CONFIRM_DAY_MAX", GOV.confirmDay)) outcome = "skipped:day-cap";
+    else if (shared && n(2) > envNum(env, "CONTACT_CONFIRM_HOUR_MAX", GOV.confirmHour)) {
+      outcome = "skipped:paused";
+      await pauseConfirmations(env, d, hostc, now, token, n(2));
+    }
+  } catch (e) { return "skipped:store-unavailable"; }
+  if (outcome !== "sent") return outcome;
+  try {
+    await sendMail(token, env.SEND_FROM, { message: {
+      subject: `Your inquiry has been received — Pro Link Systems [Ref: ${r.ref}]`,
+      body: { contentType: "HTML", content: confirmationHtml(r.ref) },
+      toRecipients: [{ emailAddress: { address: p.f.email } }],
+      from: { emailAddress: { address: env.SEND_FROM, name: "Pro Link Systems" } },
+    }, saveToSentItems: true });
+  } catch (e) { return "failed"; }
+  return "sent";
+}
+
+// An unusual burst of confirmations: pause them for GOV.confirmPause seconds and tell info@ once. Never throws.
+async function pauseConfirmations(env, d, hostc, now, token, count) {
+  const until = now + GOV.confirmPause;
+  try {
+    await inTime(d.prepare("INSERT INTO contact_state (k, v, exp) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = excluded.v, exp = excluded.exp")
+      .bind("confirm-pause:" + hostc, String(now), until).run(), env);
+    log({ outcome: "confirm-pause", count, until });
+    if (!(await claimState(env, d, "alert:confirm-pause:" + hostc, GOV.confirmPause))) return;
+    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[ALERT] Visitor confirmation emails paused for ${GOV.confirmPause / 3600} hours — Pro Link Systems Website`,
+      `<p>More than ${envNum(env, "CONTACT_CONFIRM_HOUR_MAX", GOV.confirmHour)} visitor confirmation emails were due within one hour (${count} so far), ` +
+      `which genuine inquiries don't produce: someone may be using the form to send our confirmations to other people's addresses.</p>` +
+      `<p>Confirmations are paused until ${esc(pt(until))}. <strong>Inquiries are not affected</strong>: every one is still stored and sent to info@ as usual.</p>` +
+      `<p>Nothing to do unless this repeats. To stop confirmations entirely, set CONTACT_CONFIRM to off in Cloudflare Pages (Settings → Variables) and redeploy.</p>`);
+  } catch (e) {}
 }
 
 const lastSweep = new Map();       // per isolate: host class -> last sweep (seconds)
@@ -836,7 +1058,7 @@ async function sweep(env, d, hostc, force) {
   lastSweep.set(hostc, now);
   try {
     await inTime(ready(d), env);
-    const waiting = await inTime(d.prepare("SELECT status FROM inquiry WHERE hostc = ?1 AND status IN ('pending', 'sending', 'held') LIMIT 1")
+    const waiting = await inTime(d.prepare("SELECT status FROM inquiry WHERE hostc = ?1 AND status IN ('pending', 'sending', 'held', 'spamq') LIMIT 1")
       .bind(hostc).first(), env);
     if (waiting) {
       // 1) Deliveries that are due (oldest first); a "sending" row whose lease expired is taken over.
@@ -847,13 +1069,15 @@ async function sweep(env, d, hostc, force) {
       for (const r of (due && due.results) || []) await deliverRow(env, d, r);
       // 2) Held submissions -> one digest email at most every GOV.digestEvery seconds.
       await digest(env, d, hostc, now);
+      // 3) Suspected-automated submissions (only with CONTACT_ROUTE on) -> their own digest, every 4 hours.
+      await spamDigest(env, d, hostc, now);
     }
-    // 3) Now and then: remove delivered submissions' contents after PURGE_AFTER, and old rows and counters.
+    // 4) Now and then: remove delivered submissions' contents after PURGE_AFTER, and old rows and counters.
     if (force || Math.random() < 0.05) {
       await inTime(d.batch([
         d.prepare("UPDATE inquiry SET payload = NULL, iph = NULL WHERE status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL").bind(now - PURGE_AFTER),
         d.prepare("DELETE FROM inquiry WHERE created < ?1").bind(now - KEEP_ROWS),
-        d.prepare("DELETE FROM contact_metric WHERE day < ?1 OR (k LIKE '%:confirm-addr:%' AND day < ?2)")
+        d.prepare("DELETE FROM contact_metric WHERE day < ?1 OR ((k LIKE '%:confirm-addr:%' OR k LIKE '%:confirm-hour:%') AND day < ?2)")
           .bind(Math.floor((now - KEEP_ROWS) / 86400), Math.floor(now / 86400) - 1),
         d.prepare("DELETE FROM contact_state WHERE exp < ?1").bind(now - 86400),
       ]), env);
@@ -909,11 +1133,57 @@ async function digest(env, d, hostc, now) {
   log({ outcome: "digest", items: refs.length, held: total });
 }
 
+// The suspected-automated digest (v5.3; only rows that categorize() put in "C", so only with CONTACT_ROUTE on): every
+// submission is listed with its full details and the reasons, at most every CONTACT_SPAM_DIGEST_EVERY seconds (4 h),
+// 100 per email. Nothing is discarded: a real prospect found here is answered personally.
+async function spamDigest(env, d, hostc, now) {
+  const q = await inTime(d.prepare("SELECT COUNT(*) AS n FROM inquiry WHERE hostc = ?1 AND status = 'spamq'").bind(hostc).first(), env);
+  const total = Number(q && q.n) || 0;
+  if (!total) return;
+  if (!(await claimState(env, d, "spamdigest:" + hostc, envNum(env, "CONTACT_SPAM_DIGEST_EVERY", GOV.spamDigestEvery)))) return;
+  const res = await inTime(d.prepare("SELECT ref, kind, created, spam, reasons, payload FROM inquiry WHERE hostc = ?1 AND status = 'spamq' " +
+    "ORDER BY created LIMIT ?2").bind(hostc, GOV.digestMax).all(), env);
+  const rows = (res && res.results) || [];
+  const items = rows.map((r) => {
+    let p = null;
+    try { p = JSON.parse(r.payload || "null"); } catch (e) {}
+    const f = (p && p.f) || {}, a = (p && p.attr) || {};
+    const sh = p && p.shadow && Array.isArray(p.shadow.reasons) ? p.shadow.reasons.join(", ") : "";
+    const why = [p && p.route === "campaign-signature" ? "matches a known automated campaign" : "looks automated (several independent signs)",
+      sh ? "signs: " + sh : "", p && p.ts && p.ts.s !== "off" ? "Turnstile: " + (TS_TEXT[p.ts.s] || p.ts.s).split(":")[0] : ""].filter(Boolean).join(" · ");
+    return `<tr><td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top;white-space:nowrap">${esc(r.ref)}<br><span style="color:#666">${esc(pt(r.created))}</span></td>` +
+      `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc((f.first_name + " " + f.last_name).trim() || "(no name)")}</strong>` +
+      `${f.company ? " · " + esc(f.company) : ""}<br>${esc(f.email || "")}${f.phone ? " · " + esc(f.phone) : ""}<br>` +
+      `<span style="color:#666">${esc(p && p.page)}${a.channel ? " · " + esc(a.channel) : ""}${a.location ? " · " + esc(a.location) : ""}</span><br>` +
+      `<span style="color:#7a4b00">${esc(why)}</span><div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(clip(f.message, 400))}</div></td></tr>`;
+  });
+  const html = `<h2 style="margin:0 0 6px">${total} website ${total === 1 ? "submission looks" : "submissions look"} automated</h2>` +
+    `<p>These matched a known automated campaign${routeMode(env) === "on" ? " or showed several independent automated signs" : ""}, so instead of one email each ` +
+    `they are listed here${total > rows.length ? ` (the first ${rows.length}; the next digest lists the rest)` : ""}. Nothing was discarded, and none of them got a confirmation email. ` +
+    `<strong>If one is a real prospect, reply to them personally</strong> (and tell Claude, so the rule can be corrected).</p>` +
+    `<table style="border-collapse:collapse;font-size:13px">${items.join("")}</table>`;
+  try {
+    const token = await graphToken(env);
+    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[SPAM DIGEST] ${total} website ${total === 1 ? "submission that looks" : "submissions that look"} automated — Pro Link Systems Website`, html);
+  } catch (e) {
+    log({ outcome: "error", reason: "spam-digest-send", code: (e && e.code) || "error", queued: total });
+    try { await inTime(d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind("spamdigest:" + hostc, now).run(), env); } catch (x) {}
+    return;
+  }
+  const refs = rows.map((r) => r.ref);
+  const stmts = refs.map((ref) => d.prepare("UPDATE inquiry SET status = 'sent', sent_at = ?2, confirm = 'skipped:spam-digest' WHERE ref = ?1 AND status = 'spamq'").bind(ref, now));
+  stmts.push(metricStmt(d, hostc, "s:spam_digest_items", refs.length), metricStmt(d, hostc, "gov:mailed"));
+  try { await inTime(d.batch(stmts), env); } catch (e) {}
+  log({ outcome: "spam-digest", items: refs.length, queued: total });
+}
+
 // ---------------------------------------------------------------- replies (JSON for the page, HTML without JavaScript)
-function receivedBody(ref, kind, confirm, v5client) {
+// confirmSent: the visitor confirmation email was actually sent before this reply (v5.3: never a promise of one
+// still to come, so no page says "check your inbox" for an email that may not arrive).
+function receivedBody(ref, kind, confirmSent, v5client) {
   const countable = kind === "lead";
   return { success: countable && !!v5client, received: true, countable, refNumber: ref,
-    confirmation: confirm === "pending" || confirm === "sent", message: MSG.received.replace("{ref}", ref) };
+    confirmation: !!confirmSent, message: (confirmSent ? MSG.receivedSent : MSG.received).replace("{ref}", ref) };
 }
 
 function safeBack(s) {
@@ -988,6 +1258,7 @@ export async function onRequestPost(context) {
   const f = normalize(Object.assign({}, raw));
   f.__message = raw.message || "";                     // the visitor's own text, for the no-JavaScript fix page
   f.email = cleanEmail(f.email);
+  const tsToken = takeToken(f);                        // a Turnstile token: checked below, never stored or shown
   const page = slug(f.source_page || f.page_url || "unknown");
   const reach = reachability(f);
 
@@ -1012,8 +1283,13 @@ export async function onRequestPost(context) {
 
   const now = nowSec();
   const ipId = clientId(request);
+  // Turnstile (fail-open; off unless CONTACT_TURNSTILE=on): the check starts now, alongside the database work, and
+  // is never awaited before the inquiry is stored. It resolves (never rejects) within about TS_TIMEOUT_MS.
+  const tsNow = tsKnown(env, tsToken);
+  const tsP = tsNow ? Promise.resolve(tsNow) : bounded(verifyTurnstile(env, tsToken, String(f.submission_id || ""), url.hostname),
+    envNum(env, "CONTACT_TURNSTILE_TIMEOUT_MS", TS_TIMEOUT_MS) + 500, { s: "timeout", codes: ["no-answer"] });
   const s = {
-    f, reach, page, hostc, now, host: url.hostname,
+    f, reach, page, hostc, now, host: url.hostname, ts: tsNow, tsP,
     attr: attribution(f, request),
     iph: ipId ? await sha("ip:" + ipId) : "",
     idem: /^[A-Za-z0-9_-]{8,64}$/.test(String(f.submission_id || "")) ? "u:" + (await sha("sid:" + f.submission_id)) : null,
@@ -1033,6 +1309,7 @@ export async function onRequestPost(context) {
       out = null;                                       // not stored: deliver directly instead
     }
   }
+  let confirmSent = !!out && out.confirm === "sent";    // a duplicate of an inquiry whose confirmation already went
   if (!out) {
     out = await acceptDirect(context, s);
   } else if (out.row) {
@@ -1041,7 +1318,8 @@ export async function onRequestPost(context) {
     // purpose: a slow Graph call must never look like a D1 failure, which would send the notification twice.)
     const job = deliverRow(env, d, out.row);
     later(context, job);
-    await withBudget(job, INLINE_BUDGET_MS);
+    const done = await withBudget(job, INLINE_BUDGET_MS);
+    confirmSent = !!done && done.confirm === "sent";
     later(context, sweep(env, d, hostc));
   } else if (!out.refused) {
     later(context, sweep(env, d, hostc));
@@ -1055,7 +1333,7 @@ export async function onRequestPost(context) {
     return new Response(null, { status: 303, headers: { Location: `/api/contact?received=${out.ref}&back=${encodeURIComponent(safeBack(f.page_url || back))}`,
       "Cache-Control": "no-store" } });
   }
-  return json(200, receivedBody(out.ref, out.kind, out.confirm, s.v5client));
+  return json(200, receivedBody(out.ref, out.kind, confirmSent, s.v5client));
 }
 
 // Stores the submission. Returns { ref, kind, confirm, row } (row = what to deliver now; none for a duplicate or a
@@ -1097,23 +1375,35 @@ async function acceptDurable(ctx, d, s) {
   const kind = s.hostc !== "prod" ? "staging" : s.test ? "test" : spam.suspected ? "suspected" : "lead";
   const hold = ipCount >= envNum(env, "CONTACT_IP_HOUR_MAX", GOV.ipHour) ? "ip-flood"
     : (counts.mailed || 0) >= envNum(env, "CONTACT_MAIL_DAY_MAX", GOV.mailDay) ? "daily-email-cap" : "";
-  const confirm = hold ? "skipped:held" : confirmPlan(s.f, kind, s.reach, env);
   const repeatOf = byContent ? byContent.ref : "";
   const ref = makeRef();
   const shadow = await shadowFor(env, s, ipCount, look);       // never throws; null when switched off
-  const payload = { f: s.f, attr: s.attr, page: s.page, reach: s.reach, test: s.test, repeatOf, confirm, host: s.host, cut: !!s.f.__cut,
-    ...(shadow ? { shadow } : {}) };
+  const recent = look ? await look : null;                      // the same lookup, already settled; null = unavailable
+  const autoOk = !!shadow && shadow.verdict !== "unavailable" && shadow.verdict !== "likely-automated";
+  // Where it goes, from the Turnstile result (ts = null while the token is still being checked: never A or C then).
+  // A verified visitor (A) is not held because its network flooded (the daily email cap still applies).
+  const decide = (ts) => {
+    const c = categorize(env, s, kind, ts, shadow);
+    const status = c.cat === "C" ? "spamq" : hold && !(hold === "ip-flood" && c.cat === "A") ? "held" : "sending";
+    const confirm = c.cat === "C" ? "skipped:spam-digest" : status === "held" ? "skipped:held" : confirmPlan(s.f, kind, s.reach, env, c.cat, autoOk);
+    return { c, status, confirm };
+  };
+  const tsPending = { s: "pending", codes: [] };
+  const first = decide(s.ts);
+  const payload = { f: s.f, attr: s.attr, page: s.page, reach: s.reach, test: s.test, repeatOf, confirm: first.confirm, host: s.host, cut: !!s.f.__cut,
+    ...(shadow ? { shadow } : {}), ts: s.ts || tsPending, cat: first.c.cat, route: first.c.why, routeMode: first.c.mode, autoOk,
+    repeatTarget: repeatTargetOf(s.f, s.reach, recent) };
   delete payload.f.__message;
-  const status = hold ? "held" : "sending";
+  const sending = (st) => (st === "sending" ? [1, s.now + LEASE] : [0, 0]);   // [attempts, lease]
   try {
     await inTime(d.batch([
       d.prepare("INSERT INTO inquiry (ref, idem, chash, created, hostc, status, kind, spam, reasons, attempts, next_try, lease, confirm, iph, page, channel, payload) " +
         "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?4, ?11, ?12, ?13, ?14, ?15, ?16)")
-        .bind(ref, s.idem, s.chash, s.now, s.hostc, status, kind, spam.score, spam.reasons.join(","), hold ? 0 : 1,
-          hold ? 0 : s.now + LEASE, confirm, s.iph || null, s.page, s.attr.channel || "", JSON.stringify(payload)),
+        .bind(ref, s.idem, s.chash, s.now, s.hostc, first.status, kind, spam.score, spam.reasons.join(","), ...sending(first.status),
+          first.confirm, s.iph || null, s.page, s.attr.channel || "", JSON.stringify(payload)),
       metricStmt(d, s.hostc, "gov:stored"),
       metricStmt(d, s.hostc, `s:accepted:${s.page}:${kind}`),
-      ...(hold ? [metricStmt(d, s.hostc, "s:held:" + hold)] : []),
+      ...(first.status === "held" ? [metricStmt(d, s.hostc, "s:held:" + hold)] : []),
     ]), env);
   } catch (e) {
     if (s.idem && /UNIQUE/i.test(String(e && e.message))) {        // the same submission, a moment earlier
@@ -1122,11 +1412,35 @@ async function acceptDurable(ctx, d, s) {
     }
     throw e;
   }
-  log({ outcome: "accepted", kind, hold: hold || undefined, spam: spam.score || undefined, store: "d1", page: s.page, ref, channel: s.attr.channel });
+  // Stored. A token sent with it has been checked alongside: its answer (at most ~3 s) may change where it goes.
+  // The update only applies while the row is still as stored, so it can never undo a delivery or a digest.
+  let final = first;
+  if (!s.ts) {
+    const ts = await s.tsP;
+    const next = decide(ts);
+    const before = { ts: payload.ts, cat: payload.cat, route: payload.route, confirm: payload.confirm };
+    Object.assign(payload, { ts, cat: next.c.cat, route: next.c.why, confirm: next.confirm });
+    let applied = false;
+    try {
+      applied = !!(await inTime(d.prepare("UPDATE inquiry SET status = ?2, confirm = ?3, payload = ?4, attempts = ?5, lease = ?6 " +
+        "WHERE ref = ?1 AND status = ?7 RETURNING ref").bind(ref, next.status, next.confirm, JSON.stringify(payload), ...sending(next.status), first.status).first(), env));
+    } catch (e) {}
+    if (applied) final = next;
+    else {
+      Object.assign(payload, before, { ts });                       // as stored (the answer itself is still shown)
+      if (first.status !== "sending") return { ref, kind, confirm: first.confirm };   // already taken by a digest
+    }
+    if (final.status === "spamq" && first.status !== "spamq") metricLater(ctx, d, s.hostc, "s:spamq:" + final.c.why);
+    if (first.status === "held" && final.status === "sending") metricLater(ctx, d, s.hostc, "s:released:verified");
+  } else if (first.status === "spamq") metricLater(ctx, d, s.hostc, "s:spamq:" + first.c.why);
+  log({ outcome: "accepted", kind, hold: final.status === "held" ? hold : undefined, cat: final.c.cat, ts: payload.ts.s, spam: spam.score || undefined,
+    store: "d1", page: s.page, ref, channel: s.attr.channel });
   if (shadow) metricLater(ctx, d, s.hostc, `s:shadow:${shadow.verdict}:${kind}`);   // separate, after storage
-  const row = hold ? null
+  if (payload.ts.s !== "off") metricLater(ctx, d, s.hostc, `s:ts:${payload.ts.s}:${kind}`);
+  if (payload.ts.s !== "off" || final.c.mode !== "off") metricLater(ctx, d, s.hostc, `s:cat:${final.c.cat}:${kind}`);
+  const row = final.status !== "sending" ? null
     : { ref, kind, created: s.now, attempts: 1, spam: spam.score, reasons: spam.reasons.join(","), hostc: s.hostc, payload: JSON.stringify(payload) };
-  return { ref, kind, confirm, row };
+  return { ref, kind, confirm: final.confirm, row };
 }
 
 // Waits for `p` at most `ms` (the timer is cleared as soon as `p` settles).
@@ -1151,12 +1465,17 @@ async function acceptDirect(ctx, s) {
   }
   const spam = spamCheck(s.f, 0);
   const kind = s.hostc !== "prod" ? "staging" : s.test ? "test" : spam.suspected ? "suspected" : "lead";
-  const plan = confirmPlan(s.f, kind, s.reach, env);
-  const confirm = plan === "pending" ? "skipped:store-unavailable" : plan;   // the per-address cap needs D1
   const ref = makeRef();
   const shadow = await shadowFor(env, s, 0, null);             // no D1: content, identity and origin only
+  // Turnstile: only an answer that is already in (this path never waits more than 300 ms for it).
+  const ts = s.ts || await bounded(s.tsP, 300, { s: "pending", codes: [] });
+  const c = categorize(env, s, kind, ts, shadow);
+  const cat = c.cat === "C" ? "B" : c.cat;                     // no database = no digest: delivered individually
+  const autoOk = !!shadow && shadow.verdict !== "unavailable" && shadow.verdict !== "likely-automated";
+  const plan = confirmPlan(s.f, kind, s.reach, env, cat, autoOk);
+  const confirm = plan === "pending" ? "skipped:store-unavailable" : plan;   // the per-address cap needs D1
   const payload = { f: s.f, attr: s.attr, page: s.page, reach: s.reach, test: s.test, repeatOf: "", confirm, host: s.host, cut: !!s.f.__cut,
-    ...(shadow ? { shadow } : {}) };
+    ...(shadow ? { shadow } : {}), ts, cat, route: c.cat === "C" ? "digest-unavailable" : c.why, routeMode: c.mode, autoOk, repeatTarget: null };
   delete payload.f.__message;
   const row = { ref, kind, created: s.now, attempts: 1, spam: spam.score, reasons: spam.reasons.join(","), hostc: s.hostc };
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -1221,11 +1540,16 @@ async function beacon(ctx) {
 async function queueStatus(env, d, hostc) {
   const q = await inTime(d.prepare("SELECT SUM(CASE WHEN status IN ('pending','sending') THEN 1 ELSE 0 END) AS pending, " +
     "SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN status = 'held' THEN 1 ELSE 0 END) AS held, " +
+    "SUM(CASE WHEN status = 'spamq' THEN 1 ELSE 0 END) AS spamq, " +
     "MIN(CASE WHEN status IN ('pending','sending') THEN created END) AS oldest, " +
-    "MIN(CASE WHEN status = 'held' THEN created END) AS oldest_held FROM inquiry WHERE hostc = ?1").bind(hostc).first(), env);
+    "MIN(CASE WHEN status = 'held' THEN created END) AS oldest_held, " +
+    "MIN(CASE WHEN status = 'spamq' THEN created END) AS oldest_spamq FROM inquiry WHERE hostc = ?1").bind(hostc).first(), env);
   const age = (t) => (t == null ? 0 : Math.floor((nowSec() - Number(t)) / 60));
-  return { pending: Number(q && q.pending) || 0, failed: Number(q && q.failed) || 0, held: Number(q && q.held) || 0,
+  const out = { pending: Number(q && q.pending) || 0, failed: Number(q && q.failed) || 0, held: Number(q && q.held) || 0,
     oldest_pending_min: age(q && q.oldest), oldest_held_min: age(q && q.oldest_held) };
+  // The suspected-automated digest queue: listed only while routing is on or something is waiting in it.
+  if (Number(q && q.spamq) || routeMode(env) !== "off") Object.assign(out, { spam_digest: Number(q && q.spamq) || 0, oldest_spam_digest_min: age(q && q.oldest_spamq) });
+  return out;
 }
 
 // Microsoft sign-in check for the health monitor, so a broken mail login shows even when no inquiry is waiting:
@@ -1272,11 +1596,13 @@ async function health(ctx) {
     } catch (e) { out.store = "unavailable"; }
   }
   const q = out.queue;
+  // Turnstile plays no part here: a Turnstile outage only means "not verified", never "the form is down".
+  const spamStale = envNum(env, "CONTACT_SPAM_DIGEST_EVERY", GOV.spamDigestEvery) + HELD_STALE;
   out.ok = out.mail && out.store === "d1" && !!q && q.failed === 0 && out.login !== "rejected"
-    && q.oldest_pending_min * 60 < STALE && q.oldest_held_min * 60 < HELD_STALE;
+    && q.oldest_pending_min * 60 < STALE && q.oldest_held_min * 60 < HELD_STALE && (q.oldest_spam_digest_min || 0) * 60 < spamStale;
   if (!out.ok) out.reason = !out.mail ? "mail-not-configured" : out.store !== "d1" ? "store-" + out.store
     : q.failed ? "delivery-failed" : out.login === "rejected" ? "mail-login-rejected"
-    : q.oldest_pending_min * 60 >= STALE ? "delivery-delayed" : "held-undelivered";
+    : q.oldest_pending_min * 60 >= STALE ? "delivery-delayed" : q.oldest_held_min * 60 >= HELD_STALE ? "held-undelivered" : "spam-digest-undelivered";
   return json(out.ok ? 200 : 503, out);
 }
 
@@ -1305,20 +1631,33 @@ async function metrics(ctx) {
   const list = await inTime(d.prepare("SELECT ref, created, status, kind, spam, attempts, last_error, sent_at, confirm, page, channel FROM inquiry " +
     "WHERE hostc = ?1 AND created >= ?2 ORDER BY created DESC LIMIT 500").bind(hostc, since * 86400).all(), env);
   return json(200, { version: VERSION, host: hostc, days,
+    // The independent switches (v5.3), as this deployment sees them. Never the keys themselves.
+    config: { turnstile: tsMode(env), route: routeMode(env), confirm: confirmMode(env), pattern_check: shadowMode(env) === "off" ? "off" : "on" },
     queue: await queueStatus(env, d, hostc),
     metrics: ((m && m.results) || []).map((r) => ({ day: new Date(r.day * 86400000).toISOString().slice(0, 10), k: String(r.k).slice(hostc.length + 1), n: r.n })),
     inquiries: (list && list.results) || [] });
 }
 
+// GET /api/contact?cfg=1 — what the page needs to run the fail-open Turnstile check: the public site key, or null
+// while CONTACT_TURNSTILE is off (then the page loads nothing from Cloudflare). Cached by browsers for 5 minutes.
+const TS_APPEARANCE = new Set(["always", "execute", "interaction-only"]);
+function pageConfig(env) {
+  const on = tsMode(env) === "on";
+  const look = String(env.CONTACT_TURNSTILE_APPEARANCE || "").trim().toLowerCase();
+  return json(200, { ts: on ? { sitekey: String(env.CONTACT_TURNSTILE_SITEKEY), action: TS_ACTION,
+    appearance: TS_APPEARANCE.has(look) ? look : "interaction-only" } : null }, { "Cache-Control": "public, max-age=300" });
+}
+
 // ---------------------------------------------------------------- other methods
 export async function onRequest(context) {
-  const { request } = context;
+  const { request, env } = context;
   const url = new URL(request.url);
   if (request.method === "POST") return onRequestPost(context);
   if (request.method === "GET" || request.method === "HEAD") {
     if (url.searchParams.has("health")) return health(context);
     if (url.searchParams.has("received")) return thanksPage(url);
     if (url.searchParams.has("metrics")) return metrics(context);
+    if (url.searchParams.has("cfg")) return pageConfig(env || {});
   }
   return json(405, { success: false, message: "Method not allowed." });
 }

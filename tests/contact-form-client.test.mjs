@@ -105,7 +105,7 @@ class Txt {
 }
 
 class Doc {
-  constructor() { this.listeners = {}; this.activeElement = null; this.nativeSubmits = []; this.referrer = "https://www.google.com/"; }
+  constructor() { this.listeners = {}; this.activeElement = null; this.nativeSubmits = []; this.referrer = "https://www.google.com/"; this.head = new El(this, "head"); }
   createElement(tag) { return new El(this, tag); }
   querySelector(sel) { return this.root ? this.root.querySelector(sel) : null; }
   querySelectorAll(sel) { return this.root ? this.root.querySelectorAll(sel) : []; }
@@ -203,10 +203,21 @@ function load(o = {}) {
     addEventListener: (t, fn) => { (windowListeners[t] ||= []).push(fn); },
     removeEventListener: (t, fn) => { windowListeners[t] = (windowListeners[t] || []).filter((f) => f !== fn); },
   };
+  if (o.io) {                                      // a fake IntersectionObserver (none in the sandbox otherwise)
+    sb.IntersectionObserver = class {
+      constructor(cb, opts) { out.io = { cb, opts, observed: [], disconnected: false }; }
+      observe(el) { out.io.observed.push(el); }
+      disconnect() { out.io.disconnected = true; }
+    };
+  }
   if (!o.noFetch) {
     sb.fetch = (url, init) => {
       out.fetches.push({ url, init, body: init && init.body ? JSON.parse(init.body) : null });
       if (url.includes("?beacon")) return Promise.resolve({ status: 204 });
+      if (url.includes("?cfg")) {                   // the Turnstile settings (o.cfg; default: switched off)
+        if (o.cfg === "network") return Promise.reject(new TypeError("Failed to fetch"));
+        return Promise.resolve({ status: 200, headers: JSONH, json: async () => o.cfg ?? { ts: null } });
+      }
       const r = replies.length ? replies.shift() : received();
       if (r === "network") return Promise.reject(new TypeError("Failed to fetch"));
       if (r === "hang") return new Promise((_, rej) => init.signal.addEventListener("abort", () => rej(new Error("AbortError"))));
@@ -603,6 +614,99 @@ test("after a success, a deliberate second inquiry gets a new submission_id", as
   t.submit();
   await settle();
   assert.notEqual(t.posts()[0].body.submission_id, t.posts()[1].body.submission_id);
+});
+
+// ------------------------------------------------------------------ Cloudflare Turnstile, fail-open (v5.3 staging)
+const TS_ON = { ts: { sitekey: "0xTEST-SITEKEY", action: "contact", appearance: "interaction-only" } };
+const focusEmail = (t) => t.doc.fire("focusin", t.page.form.querySelector('[name="email"]'));
+
+test("Turnstile switched off on the server (the default): nothing is loaded from Cloudflare and the form works as before", async () => {
+  const t = load();
+  focusEmail(t);
+  focusEmail(t);
+  await settle();
+  assert.equal(t.out.fetches.filter((f) => f.url === "/api/contact?cfg=1").length, 1, "asked once");
+  assert.equal(t.doc.head.children.length, 0, "no script added");
+  t.fill(VALID);
+  t.submit();
+  assert.equal(t.posts().length, 1);
+  assert.ok(!("cf-turnstile-response" in t.posts()[0].body));
+});
+
+test("Turnstile on: loaded on first use, rendered below the Send button (never hidden by us); Send never waits for it; a ready token rides along; reset after each reply", async () => {
+  const t = load({ cfg: TS_ON, replies: [received("PLS-TS0001"), received("PLS-TS0002")] });
+  const renders = [], resets = [];
+  focusEmail(t);
+  await settle();
+  const script = t.doc.head.children[0];
+  assert.equal(script.src, "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
+  assert.equal(script.async, true);
+  // The script hasn't loaded yet: Send goes at once, without a token (the server accepts it the same way).
+  t.fill(VALID);
+  t.submit();
+  assert.equal(t.posts().length, 1, "sent on the first press");
+  assert.equal(t.out.timers.filter((x) => x.ms !== 20000).length, 0, "no waiting timer");
+  assert.ok(!("cf-turnstile-response" in t.posts()[0].body));
+  await settle();
+  t.sb.turnstile = { render: (el, opts) => { renders.push({ el, opts }); return "w1"; }, reset: (id) => resets.push(id) };
+  script.onload();
+  assert.equal(renders.length, 1, "one widget per lead form");
+  const { el, opts } = renders[0];
+  assert.equal(el.className, "pls-ts", "not .cf-turnstile (that marks an old cached page)");
+  assert.equal(el.getAttribute("aria-hidden"), null, "a visible widget stays available to screen readers");
+  assert.doesNotMatch(el.getAttribute("style"), /width:\s*1px|height:\s*1px|display:\s*none|visibility|opacity|position/,
+    "visibility is Cloudflare's widget setting, never concealed by this script");
+  assert.equal(el.parentNode, t.page.form);
+  assert.equal(t.page.form.children[t.page.form.children.length - 1], el, "after the Send button: it can never move the button");
+  assert.equal(opts.sitekey, "0xTEST-SITEKEY");
+  assert.equal(opts.action, "contact");
+  assert.equal(opts.appearance, "interaction-only");
+  assert.equal(opts.size, "flexible");
+  assert.equal(typeof opts["unsupported-callback"], "function");
+  assert.equal(opts["response-field"], false, "no hidden field: the token is added by this script only");
+  assert.equal(opts["refresh-expired"], "auto");
+  opts.callback("TOKEN-123");
+  t.fill(VALID);
+  t.submit();
+  assert.equal(t.posts()[1].body["cf-turnstile-response"], "TOKEN-123");
+  await settle();
+  assert.deepEqual(resets, ["w1"], "tokens are single-use: a fresh one after the reply");
+  // If Cloudflare ever wants an interaction (a checkbox), the widget is hidden instead: never a visible challenge.
+  opts["before-interactive-callback"]();
+  assert.equal(el.style.display, "none");
+  // An expired or failed token is simply dropped.
+  opts.callback("TOKEN-456");
+  opts["expired-callback"]();
+  assert.equal(opts["error-callback"](), true, "errors are handled quietly");
+  t.fill(VALID);
+  t.submit();
+  assert.ok(!("cf-turnstile-response" in t.posts()[2].body));
+});
+
+test("Turnstile script blocked (ad blocker, privacy tools, offline) or its settings unreachable: the form works exactly as before", async () => {
+  for (const variant of ["script-error", "cfg-network"]) {
+    const t = load({ cfg: variant === "cfg-network" ? "network" : TS_ON });
+    focusEmail(t);
+    await settle();
+    if (variant === "script-error") t.doc.head.children[0].onerror();
+    t.fill(VALID);
+    t.submit();
+    assert.equal(t.posts().length, 1, variant);
+    assert.ok(!("cf-turnstile-response" in t.posts()[0].body));
+    await settle();
+    assert.ok(t.page.ok.classList.contains("show"), variant);
+  }
+});
+
+test("Turnstile on: a form that comes into view (25% visible) starts loading it without any interaction", async () => {
+  const t = load({ cfg: TS_ON, io: true });
+  assert.equal(t.out.io.opts.threshold, 0.25);
+  assert.deepEqual(t.out.io.observed, [t.page.form]);
+  assert.equal(t.out.fetches.length, 0, "nothing loaded before the form is seen");
+  t.out.io.cb([{ isIntersecting: true }]);
+  await settle();
+  assert.equal(t.out.io.disconnected, true);
+  assert.equal(t.doc.head.children.length, 1);
 });
 
 // ------------------------------------------------------------------ the pages themselves
