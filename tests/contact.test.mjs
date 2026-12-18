@@ -1494,6 +1494,62 @@ test("CONTACT_CONFIRM=verified: only a Turnstile-verified visitor with no automa
   assert.equal(row(db, r.json.refNumber).confirm, "skipped:unverified");
 });
 
+test("CONTACT_CONFIRM=script (no third party): only a submission sent by the page's own current script, with no automated signs, gets a confirmation; direct posts (the December campaign), no JavaScript and old pages never do; the strict safeguards apply", async () => {
+  resetWorld();
+  let { db, env } = fresh({ CONTACT_CONFIRM: "script" });
+  const email = `script.${uniq()}@riveradental.net`;
+  const ok = await post(fields({ email }), { env });
+  assert.equal(ok.json.confirmation, true);
+  assert.match(ok.json.message, /we have sent a confirmation to your email address/);
+  assert.equal(confirmations().length, 1);
+  assert.equal(row(db, ok.json.refNumber).confirm, "sent");
+  assert.doesNotMatch(confirmations()[0].html, /Dana|Rivera|Microsoft 365/, "the confirmation repeats nothing the visitor typed");
+  assert.match(confirmations()[0].html, new RegExp(ok.json.refNumber));
+  const cases = [
+    ["a direct post (no page script, as the December campaign sent)", noScript(fields()), "skipped:no-script"],
+    ["a page from before 2026-12-15", fields({ form_version: "20261127v4" }), "skipped:no-script"],
+    ["a form version without its submission id", fields({ submission_id: "" }), "skipped:no-script"],
+    ["the campaign itself", tefgm(1), "skipped:no-script"],
+    // the two fields are easy to fake; this campaign's own content still shows (smarter fakes meet the outbound limits)
+    ["the campaign with the two page fields forged", tefgm(2, { submission_id: "sid-forged-000002", form_version: "20261215v5" }), "skipped:auto-signs"],
+    ["phone only", fields({ email: "", submission_id: "sid-" + uniq() }), "skipped:no-email"],
+    ["the same address again within 24 hours", fields({ email }), "skipped:repeat-target"],
+  ];
+  for (const [name, body, expect] of cases) {
+    const r = await post(body, { env });
+    assert.equal(r.json.received, true, name);
+    assert.equal(r.json.confirmation, false, name);
+    assert.doesNotMatch(r.json.message, /sent a confirmation/, name);
+    assert.equal(row(db, r.json.refNumber).confirm, expect, name);
+  }
+  assert.equal(confirmations().length, 1);
+  assert.equal(notifications().length, 1 + cases.length, "every inquiry is still delivered");
+  assert.equal(world.tsSeen.length, 0, "Cloudflare is never asked");
+  const direct = notifications()[1];
+  assert.match(direct.html, /No confirmation email was sent to this visitor<\/strong> \(only submissions sent from the form page itself get one/,
+    "the team sees that this visitor got no confirmation, so they reply personally");
+  // the pattern check unavailable: no confirmation (that it is a person can't be established)
+  resetWorld();
+  ({ db, env } = fresh({ CONTACT_CONFIRM: "script", CONTACT_SHADOW: "test-error" }));
+  const r = await post(fields(), { env });
+  assert.equal(r.json.confirmation, false);
+  assert.equal(row(db, r.json.refNumber).confirm, "skipped:auto-signs");
+  // switched to "script" after a submission was stored under "on": the delivery-time check applies the new mode
+  resetWorld();
+  ({ db, env } = fresh({ CONTACT_CONFIRM: "script" }));
+  world.sendStatus = 503;                              // Microsoft down: stored, delivered by the retry sweep
+  const late = await post(noScript(fields()), { env: envWith(db, { CONTACT_CONFIRM: "on" }) });
+  assert.equal(late.json.received, true);
+  assert.equal(row(db, late.json.refNumber).status, "pending");
+  world.sendStatus = 202;
+  advance(31);
+  await get("/api/contact?health=1", { env });         // the sweep runs under the current setting ("script")
+  assert.equal(row(db, late.json.refNumber).status, "sent");
+  assert.equal(notifications().length, 1);
+  assert.equal(confirmations().length, 0, "a direct post stored under 'on' gets no confirmation once 'script' is in force");
+  assert.equal(row(db, late.json.refNumber).confirm, "skipped:no-script");
+});
+
 test("confirmation safeguards (outbound only): never twice to one address, a 4th within an hour pauses them for 6 hours with ONE alert, at most 10 a day, staff tests exempt; every inquiry is still delivered", async () => {
   resetWorld();
   world.ts = TS_PASS;

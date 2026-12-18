@@ -520,7 +520,9 @@
   // Invisible widget shows nothing; a Non-interactive one a small box, or nothing with appearance "interaction-only");
   // it goes below the Send button, so appearing never moves the button. This script never hides a working widget;
   // only if Cloudflare ever asks for an interaction (a checkbox: a wrongly set-up widget) is it hidden, and the visitor
-  // is then simply not verified.
+  // is then simply not verified. On view it starts only after the page has fully loaded (the ad landing pages have the
+  // form in the first screen, and ~330 KB from Cloudflare must never compete with the page itself); typing into a
+  // form starts it at once.
   var TS_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   var ts = { state: "idle", cfg: null };            // idle | loading | ready | off | failed
 
@@ -586,7 +588,7 @@
       for (var j = 0; j < forms.length; j++) if (isLeadForm(forms[j])) io.observe(forms[j]);
     } catch (e) {}
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tsWatch); else tsWatch();
+  if (document.readyState === "complete") tsWatch(); else window.addEventListener("load", tsWatch);
 
   // Once a message is showing, re-check as the visitor types (a phone number typed after an email message counts too).
   document.addEventListener("input", function (e) {

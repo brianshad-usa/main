@@ -68,19 +68,23 @@
  *   - Works without JavaScript: the forms carry action="/api/contact" method="post"; a form-encoded POST that
  *     doesn't ask for JSON gets a 303 to a plain thank-you page (GET ?received=REF), or an HTML page that
  *     explains a missing contact detail and carries a pre-filled form.
- *   - Visitor confirmation email: OFF unless CONTACT_CONFIRM is "verified" or "on" (2026-12-18 bot-mitigation
- *     review: bots typed strangers' addresses, so the form was emailing third parties). The reply says
- *     confirmation:true only when one was actually sent before the reply, so no page promises an email that may
- *     not come (the pages then show the reference and "we'll contact you" wording). "verified" (v5.3): only
- *     category A (Turnstile-verified, no strong automated signs). "on": every eligible visitor. Either way
- *     (best-effort, after the notification): only a plausible address that is not a reserved test domain, not
- *     for suspected spam, held, digest, staging or test submissions (those go to @prolinksystems.com addresses
- *     only), not when a name/company/phone/service field holds a link or an address, never more than 2 hours
- *     late, and it repeats nothing the visitor typed (just the reference). OUTBOUND safeguards (never applied to
- *     accepting or delivering an inquiry): never to an address used in another submission of the last 24 hours
- *     ("verified": also when that can't be checked), at most 1 per address per UTC day ("on": 2), at most
- *     CONTACT_CONFIRM_DAY_MAX (10) attempts a day across visitors, and a 4th in the same clock hour pauses them
- *     for 6 hours with one [ALERT] to info@. Staff tests (@prolinksystems.com) are exempt from the shared limits.
+ *   - Visitor confirmation email: OFF unless CONTACT_CONFIRM is "verified", "script" or "on" (2026-12-18
+ *     bot-mitigation review: bots typed strangers' addresses, so the form was emailing third parties). The reply
+ *     says confirmation:true only when one was actually sent before the reply, so no page promises an email that
+ *     may not come (the pages then show the reference and "we'll contact you" wording). "verified" (v5.3): only
+ *     category A (Turnstile-verified, no strong automated signs). "script" (v5.3, no third party): only a
+ *     submission sent by the page's own current script (form_version from 2026-12-15 on, plus its submission_id)
+ *     with no strong automated signs and not in the suspected-automated digest. Those are two plain fields, easy
+ *     to fake, but none of the December 2026 bots sent them (they posted directly); the outbound limits below cap
+ *     any abuse. "on": every eligible visitor. Either way (best-effort, after the notification): only a
+ *     plausible address that is not a reserved test domain, not for suspected spam, held, digest, staging or test
+ *     submissions (those go to @prolinksystems.com addresses only), not when a name/company/phone/service field
+ *     holds a link or an address, never more than 2 hours late, and it repeats nothing the visitor typed (just the
+ *     reference). OUTBOUND safeguards (never applied to accepting or delivering an inquiry): never to an address
+ *     used in another submission of the last 24 hours ("verified" and "script": also when that can't be checked),
+ *     at most 1 per address per UTC day ("on": 2), at most CONTACT_CONFIRM_DAY_MAX (10) attempts a day across
+ *     visitors, and a 4th in the same clock hour pauses them for 6 hours with one [ALERT] to info@. Staff tests
+ *     (@prolinksystems.com) are exempt from the shared limits.
  *   - Pattern check (2026-12-18): a stricter multi-signal check (content, identity pattern, how it was sent,
  *     behaviour of the sending network) records what it says ("likely-automated", "possible", "none" or
  *     "unavailable", with reasons) in the stored row (payload.shadow), one daily counter and a grey line in the
@@ -115,9 +119,10 @@
  *   CONTACT_ADMIN_TOKEN Enables GET ?metrics=1 (Secret).
  *   CONTACT_INTERNAL_IPS  Comma-separated office IPs whose submissions are marked [TEST].
  *   CONTACT_IP_HOUR_MAX / CONTACT_MAIL_DAY_MAX / CONTACT_STORE_DAY_MAX  Override the abuse limits (tests).
- *   CONTACT_CONFIRM     Visitor confirmation emails: "verified" (v5.3: Turnstile-verified visitors only) or "on"
- *                       (every eligible visitor); default off since 2026-12-18 (any other value, including the old
- *                       "off", means off). Inquiries are stored and delivered either way.
+ *   CONTACT_CONFIRM     Visitor confirmation emails: "verified" (v5.3: Turnstile-verified visitors only), "script"
+ *                       (v5.3: submissions sent by the page's own script; no third party) or "on" (every eligible
+ *                       visitor); default off since 2026-12-18 (any other value, including the old "off", means off).
+ *                       Inquiries are stored and delivered either way.
  *   CONTACT_CONFIRM_DAY_MAX / CONTACT_CONFIRM_HOUR_MAX  Outbound confirmation limits (default 10 a day; more than 3
  *                       in an hour pauses them for 6 hours).
  *   CONTACT_SHADOW      "off" switches the pattern check off ("test-error" makes it fail: tests only).
@@ -205,6 +210,8 @@ const CONFIRM_TEXT = {
   "store-unavailable": "the database was unavailable, so the per-address limit could not be checked",
   disabled: "visitor confirmation emails are turned off",
   unverified: "only Turnstile-verified visitors get one, and this visitor was not verified",
+  "no-script": "only submissions sent from the form page itself get one, and this one was not (no JavaScript, an old page, or a direct post)",
+  "auto-signs": "the automated-pattern check found strong signs, or could not run, so it could not be shown to be a person",
   "spam-digest": "it looked automated and went to the suspected-automated digest",
   "address-cap": "this address already got a confirmation today",
   "repeat-target": "the same address was used in another submission in the last 24 hours",
@@ -468,12 +475,23 @@ function attribution(f, request) {
 }
 
 // Visitor confirmations (CONTACT_CONFIRM): "off" (the default since 2026-12-18; any unknown value too), "verified"
-// (v5.3: only Turnstile-verified visitors, category A) or "on" (every eligible visitor, the v5.1 behaviour).
+// (v5.3: only Turnstile-verified visitors, category A), "script" (v5.3: only submissions sent by the page's own
+// script, no third party) or "on" (every eligible visitor, the v5.1 behaviour).
 function confirmMode(env) {
   const m = String((env && env.CONTACT_CONFIRM) || "").trim().toLowerCase();
-  return m === "on" || m === "verified" ? m : "off";
+  return m === "on" || m === "verified" || m === "script" ? m : "off";
 }
 function confirmOn(env) { return confirmMode(env) !== "off"; }
+// The strict modes: none to an address seen in another recent submission even when that can't be checked, and at
+// most 1 per address per day.
+const strictConfirm = (mode) => mode === "verified" || mode === "script";
+
+// Sent by the page's own CURRENT script: a form_version from 2026-12-15 on AND its random submission_id. Only
+// CONTACT_CONFIRM=script reads this (who may get a visitor confirmation); it never affects accepting or delivering.
+function pageScriptRan(f) {
+  const v = String((f && f.form_version) || "");
+  return /^\d{8}/.test(v) && v.slice(0, 8) >= "20261215" && /^[A-Za-z0-9_-]{8,64}$/.test(String((f && f.submission_id) || ""));
+}
 
 // cat = the routing category ("A" verified, "B" everyone else, "C" suspected-automated digest); autoOk = the pattern
 // check ran and found no strong automated signs (in "verified" mode a confirmation needs it).
@@ -487,6 +505,8 @@ function confirmPlan(f, kind, reach, env, cat, autoOk) {
   if ((kind === "staging" || kind === "test") && !/@prolinksystems\.com$/i.test(f.email)) return "skipped:" + kind;
   if (["first_name", "last_name", "company", "phone", "interest"].some((k) => LINKISH.test(String(f[k] || "")))) return "skipped:linkish";
   if (mode === "verified" && (cat !== "A" || !autoOk)) return "skipped:unverified";
+  if (mode === "script" && !pageScriptRan(f)) return "skipped:no-script";
+  if (mode === "script" && !autoOk) return "skipped:auto-signs";
   return "pending";
 }
 
@@ -987,9 +1007,9 @@ async function deliverRow(env, d, r) {
 }
 
 // The visitor confirmation email, after the notification. OUTBOUND safeguards only (they never touch how an inquiry
-// is accepted, stored or delivered to the team): at most 1 per address per UTC day in "verified" mode (2 in "on"
-// mode); never to an address used in another submission of the last 24 hours (in "verified" mode also when that
-// can't be checked), except our own domain; across all visitors at most CONTACT_CONFIRM_DAY_MAX (10) attempts a day,
+// is accepted, stored or delivered to the team): at most 1 per address per UTC day in "verified" and "script" mode (2
+// in "on" mode); never to an address used in another submission of the last 24 hours (in "verified" and "script"
+// mode also when that can't be checked), except our own domain; across all visitors at most CONTACT_CONFIRM_DAY_MAX (10) attempts a day,
 // and more than CONTACT_CONFIRM_HOUR_MAX (3) in one clock hour pauses them for 6 hours with one alert to info@
 // (genuine inquiries arrive less than once a week). Tests and staging go to @prolinksystems.com only and don't count
 // against the shared limits. Returns the outcome: "sent", "failed" or "skipped:<why>".
@@ -998,9 +1018,11 @@ async function confirmVisitor(env, d, r, p, now, token) {
   const hostc = r.hostc || "prod";
   if (mode === "off") return "skipped:disabled";          // e.g. stored while on, delivered after it was turned off
   if (mode === "verified" && (p.cat !== "A" || !p.autoOk)) return "skipped:unverified";
+  if (mode === "script" && (p.cat === "C" || !pageScriptRan(p.f))) return p.cat === "C" ? "skipped:spam-digest" : "skipped:no-script";
+  if (mode === "script" && !p.autoOk) return "skipped:auto-signs";
   if (now - r.created > CONFIRM_LATE) return "skipped:late";
   const own = /@prolinksystems\.com$/i.test(p.f.email);
-  if (!own && (p.repeatTarget === true || (mode === "verified" && p.repeatTarget !== false))) return "skipped:repeat-target";
+  if (!own && (p.repeatTarget === true || (strictConfirm(mode) && p.repeatTarget !== false))) return "skipped:repeat-target";
   if (!d) return "skipped:store-unavailable";
   const shared = r.kind === "lead" || r.kind === "suspected";
   let outcome = "sent";
@@ -1013,7 +1035,7 @@ async function confirmVisitor(env, d, r, p, now, token) {
     const res = await inTime(d.batch(stmts), env);
     const n = (i) => Number((rowsOf(res, i)[0] || {}).n) || 0;
     const pause = shared ? rowsOf(res, 3)[0] : null;
-    if (n(0) > (mode === "verified" ? 1 : GOV.confirmPerAddress)) outcome = "skipped:address-cap";
+    if (n(0) > (strictConfirm(mode) ? 1 : GOV.confirmPerAddress)) outcome = "skipped:address-cap";
     else if (pause && Number(pause.exp) > now) outcome = "skipped:paused";
     else if (shared && n(1) > envNum(env, "CONTACT_CONFIRM_DAY_MAX", GOV.confirmDay)) outcome = "skipped:day-cap";
     else if (shared && n(2) > envNum(env, "CONTACT_CONFIRM_HOUR_MAX", GOV.confirmHour)) {

@@ -225,6 +225,7 @@ function load(o = {}) {
     };
   }
   sb.window = sb;
+  if (o.readyState) doc.readyState = o.readyState;   // e.g. "complete": the script ran after the page had loaded
   vm.createContext(sb);
   vm.runInContext(SCRIPT, sb);
   const posts = () => out.fetches.filter((f) => f.url === "/api/contact");
@@ -698,8 +699,10 @@ test("Turnstile script blocked (ad blocker, privacy tools, offline) or its setti
   }
 });
 
-test("Turnstile on: a form that comes into view (25% visible) starts loading it without any interaction", async () => {
+test("Turnstile on: once the page has fully loaded, a form that comes into view (25% visible) starts loading it without any interaction", async () => {
   const t = load({ cfg: TS_ON, io: true });
+  assert.equal(t.out.io, undefined, "nothing is watched before the page's load event (Cloudflare never competes with the page)");
+  t.fireWindow("load");
   assert.equal(t.out.io.opts.threshold, 0.25);
   assert.deepEqual(t.out.io.observed, [t.page.form]);
   assert.equal(t.out.fetches.length, 0, "nothing loaded before the form is seen");
@@ -707,6 +710,14 @@ test("Turnstile on: a form that comes into view (25% visible) starts loading it 
   await settle();
   assert.equal(t.out.io.disconnected, true);
   assert.equal(t.doc.head.children.length, 1);
+  // the script running after the page had already loaded (e.g. from the cache): watched at once
+  const late = load({ cfg: TS_ON, io: true, readyState: "complete" });
+  assert.deepEqual(late.out.io.observed, [late.page.form]);
+  // typing into a form before the page finished loading starts it at once
+  const early = load({ cfg: TS_ON, io: true });
+  early.doc.fire("focusin", early.page.form.querySelector('[name="email"]'));
+  await settle();
+  assert.ok(early.out.fetches.some((f) => f.url.includes("?cfg=1")), "first use starts it without waiting for the load event");
 });
 
 // ------------------------------------------------------------------ the pages themselves
