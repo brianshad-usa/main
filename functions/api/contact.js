@@ -48,11 +48,24 @@
  *   - Works without JavaScript: the forms carry action="/api/contact" method="post"; a form-encoded POST that
  *     doesn't ask for JSON gets a 303 to a plain thank-you page (GET ?received=REF), or an HTML page that
  *     explains a missing contact detail and carries a pre-filled form.
- *   - Visitor confirmation email (best-effort, after the notification): only for a plausible address that is
- *     not a reserved test domain, not for suspected spam, held or staging/test submissions (those go to
- *     @prolinksystems.com addresses only), not when a name/company/phone/service field holds a link or an
- *     address, at most 2 per address per UTC day, never more than 2 hours late, and it never repeats the
- *     visitor's message. Its echoed fields are clipped.
+ *   - Visitor confirmation email: OFF unless CONTACT_CONFIRM=on (2026-12-18 bot-mitigation review: bots typed
+ *     strangers' addresses, so the form was emailing third parties). When off, the reply says
+ *     confirmation:false, so no page promises an email (the pages swap in their data-noconfirm wording); the
+ *     on-screen reference and the team's personal reply are the receipt. When on (best-effort, after the
+ *     notification): only for a plausible address that is not a reserved test domain, not for suspected spam,
+ *     held or staging/test submissions (those go to @prolinksystems.com addresses only), not when a
+ *     name/company/phone/service field holds a link or an address, at most 2 per address per UTC day, never
+ *     more than 2 hours late, and it never repeats the visitor's message. Its echoed fields are clipped.
+ *   - Pattern check, OBSERVATION ONLY (2026-12-18): a stricter multi-signal check (content, identity pattern,
+ *     how it was sent, behaviour of the sending network) records what it WOULD say ("likely-automated",
+ *     "possible", "none" or "unavailable", with reasons) in the stored row (payload.shadow), one daily counter
+ *     and a grey line in the notification. It changes nothing: not acceptance, storage, delivery, labels,
+ *     holds, confirmations or conversions. "Likely automated" needs two independent kinds of evidence, one of
+ *     them in the submission itself; it never uses location, IP reputation, VPNs, email providers, missing
+ *     optional fields, short messages, timing, cookies, JavaScript or language on their own. Its one lookup
+ *     (the last 100 submissions of the past 24 hours) runs alongside the existing checks with a 300 ms limit;
+ *     any error or delay records "unavailable" and the submission goes on exactly as before.
+ *     CONTACT_SHADOW=off switches it off.
  *   - Privacy: stored rows keep the submission only until 7 days after delivery, then just the reference,
  *     timestamps, status, page and channel (deleted after 400 days); the IP is kept only as a salted hash for
  *     the flood rule and cleared with the submission. Advertising opt-out (Sec-GPC: 1, or ad_measurement=off
@@ -76,14 +89,16 @@
  *   CONTACT_ADMIN_TOKEN Enables GET ?metrics=1 (Secret).
  *   CONTACT_INTERNAL_IPS  Comma-separated office IPs whose submissions are marked [TEST].
  *   CONTACT_IP_HOUR_MAX / CONTACT_MAIL_DAY_MAX / CONTACT_STORE_DAY_MAX  Override the abuse limits (tests).
- *   CONTACT_CONFIRM     "off" stops visitor confirmation emails (operator switch for a bot wave that types
- *                       strangers' addresses); inquiries are still stored and delivered to info@ as usual.
+ *   CONTACT_CONFIRM     "on" turns visitor confirmation emails back on (default off since 2026-12-18; any other
+ *                       value, including the old "off", means off). Inquiries are stored and delivered either way.
+ *   CONTACT_SHADOW      "off" switches the observation-only pattern check off ("test-error" makes it fail:
+ *                       tests only).
  * TURNSTILE_SECRET_KEY is no longer read here, but the checkout (functions/api/checkout/start.js) still uses it:
  * never delete it.
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-16-v5.1"; // reported by GET /api/contact?health=1 (release checks)
+const VERSION = "2026-12-18-v5.2"; // reported by GET /api/contact?health=1 (release checks)
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -141,6 +156,7 @@ const CONFIRM_TEXT = {
   test: "tests are only confirmed to @prolinksystems.com addresses",
   held: "it was held during heavy traffic",
   "store-unavailable": "the database was unavailable, so the per-address limit could not be checked",
+  disabled: "visitor confirmation emails are turned off",
 };
 
 // Attribution fields the page adds (contact-form.js); ad click ids (+ Google's linker parameter) and URL fields.
@@ -395,13 +411,155 @@ function attribution(f, request) {
   return a;
 }
 
-function confirmPlan(f, kind, reach) {
+// Visitor confirmations are off unless CONTACT_CONFIRM is exactly "on" (2026-12-18).
+function confirmOn(env) { return String((env && env.CONTACT_CONFIRM) || "").trim().toLowerCase() === "on"; }
+
+function confirmPlan(f, kind, reach, env) {
+  if (!confirmOn(env)) return "skipped:disabled";
   if (!reach.emailOk) return "skipped:no-email";
   if (RESERVED.test(f.email.split("@").pop())) return "skipped:reserved-domain";
   if (kind === "suspected") return "skipped:suspected-spam";
   if ((kind === "staging" || kind === "test") && !/@prolinksystems\.com$/i.test(f.email)) return "skipped:" + kind;
   if (["first_name", "last_name", "company", "phone", "interest"].some((k) => LINKISH.test(String(f[k] || "")))) return "skipped:linkish";
   return "pending";
+}
+
+// ---------------------------------------------------------------- pattern check: OBSERVATION ONLY (2026-12-18)
+// Records what a stricter, multi-signal classifier WOULD say; nothing reads the verdict to decide anything.
+// Families of evidence: content (links, markup, spam or sales wording, verified campaign signatures), identity
+// pattern (bot-style names, placeholder company), origin (sent without the current form script, the old hidden
+// field) and behaviour (bursts, many identities from one network, one address under several names, the same text
+// from different senders). "likely-automated" = score >= 5 from at least two families, at least 2 of it from the
+// submission's own content or identity pattern. Never a signal on its own terms: location, IP reputation, VPN,
+// email provider, missing optional fields, short or blank message, unusual names alone, speed, privacy settings,
+// cookies, JavaScript, assistive technology, language.
+const SHADOW_V = 1;
+const SHADOW_LOOKUP_MS = 300;      // the one lookup; runs alongside the existing D1 checks
+const SHADOW_WINDOW = 86400;       // it reads at most the 100 most recent submissions of the last 24 hours
+const SHADOW_CAPS = { content: 4, identity: 3, origin: 1, behaviour: 4 };
+// Campaigns verified in the D1 records of 2026-12-16..18 (C:\Googleads\ads\BOT_MITIGATION_2026-12-18.md).
+const SIGNATURES = [
+  ["tefgm", (f) => /[a-z]TefGM$/.test(f.first_name) || /[a-z]TefGM$/.test(f.last_name)],
+  ["scam-service", (f) => /myxa\.cc|SCAM SERVICE 24\/7/i.test([f.first_name, f.last_name, f.company, f.message].join(" "))],
+];
+// Vendor-pitch wording only (prospects also write "I'm reaching out" or "would you be open to a call", so those
+// are deliberately not here).
+const SALES_PITCH = /\b(?:virtual assistants?|lead gen(?:eration)?|appointment setting|white[- ]label(?:ed)?|(?:are|is) (?:you|this) the right person|guest posts?|sponsored posts?|sending you a private message)\b/i;
+const MONEY_LURE = /\bproof of payment\b|\bearn \$\s?[\d,]{3,}|\$\s?[\d,]{7,}\s+(?:per|a)\s+(?:month|week|day)\b/i;
+const MARKUP_LINK = /\[url=|<a\s+href/i;
+const FILLER_COMPANY = /^(?:google|facebook|microsoft|amazon|apple|yahoo|gmail|youtube|instagram|tiktok)$/i;
+const BOT_NAME = /^[A-Za-z]{4,}[a-z][A-Z]{2,4}$/;       // "JesseTefGM", "ClintonwrithIZ" (not McDonald, DeShawn)
+const SHADOW_TEXT = { "likely-automated": "looks automated", possible: "some automated signs", none: "no automated signs",
+  unavailable: "not available this time" };
+// Each stored record keeps its own text fingerprint (payload.shadow.t), so this lookup reads no message text.
+const SQL_RECENT = "SELECT iph, json_extract(payload, '$.f.email') AS e, json_extract(payload, '$.f.phone') AS ph, " +
+  "json_extract(payload, '$.f.first_name') AS fn, json_extract(payload, '$.f.last_name') AS ln, " +
+  "json_extract(payload, '$.shadow.t') AS t FROM inquiry WHERE hostc = ?1 AND created > ?2 ORDER BY created DESC LIMIT 100";
+
+function shadowMode(env) { return String((env && env.CONTACT_SHADOW) || "").trim().toLowerCase(); }
+
+// The message without the dropdown line normalize() appends, links, addresses and digits; "" when too short to
+// be a template. Reads the first 600 characters only and uses only linear-time steps (word filters, no
+// backtracking patterns), so a hostile 20,000-character message costs microseconds.
+function textTemplate(m) {
+  const t = String(m || "").slice(0, 600).split("\n").filter((l) => !/^[ \t]*(?:Firm size|Type|IT challenge):/.test(l))
+    .join(" ").toLowerCase().split(/\s+/).filter((w) => w && !w.includes("@") && !/^(?:https?:|www\.)/.test(w)).join(" ")
+    .replace(/\d+/g, "#").replace(/[^a-z#\u00c0-\uffff]+/g, " ").trim().slice(0, 160);
+  return t.length >= 40 ? t : "";
+}
+
+// A short fingerprint (FNV-1a) of the template: compared, never reversed; purged with the payload after 7 days.
+function fingerprint(s) {
+  if (!s) return "";
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+
+function identityOf(email, phone) {
+  const e = String(email || "").trim().toLowerCase();
+  if (EMAIL_RE.test(e)) return "e:" + e;
+  const p = String(phone || "").replace(/\D/g, "");
+  return p.length >= 7 ? "p:" + p : "";
+}
+
+// Pure: f = the normalized fields; o = { ipCount, script, iph, recent (rows | null), lookup }.
+function shadowCheck(f, o) {
+  const fam = { content: 0, identity: 0, origin: 0, behaviour: 0 };
+  const reasons = [];
+  const add = (family, n, code) => { fam[family] += n; reasons.push(code); };
+  const msg = String(f.message || "");
+  const first = String(f.first_name || "").trim(), last = String(f.last_name || "").trim();
+
+  for (const [name, hit] of SIGNATURES) if (hit(f)) add("content", 3, "known-campaign:" + name);
+  const links = (msg.match(/https?:\/\/|www\./gi) || []).length;
+  if (links >= 3) add("content", 2, "3+-links"); else if (links) add("content", 1, "link");
+  if (MARKUP_LINK.test(msg)) add("content", 2, "markup-link");
+  if ([first, last, f.phone].some((v) => URLISH.test(v || "") || DOMAINISH.test(v || "")) || URLISH.test(f.company || "")) add("content", 2, "link-in-name");
+  const phrases = new Set((msg + " " + String(f.company || "")).toLowerCase().match(SPAM_PHRASES) || []);
+  if (phrases.size) add("content", Math.min(2, phrases.size), "spam-terms");
+  if (SALES_PITCH.test(msg)) add("content", 1, "sales-pitch");
+  if (MONEY_LURE.test(msg)) add("content", 1, "money-lure");
+  const rnd = ["first_name", "last_name", "company", "message"].filter((k) => randomish(f[k])).length;
+  if (rnd) add("content", Math.min(2, rnd), "random-text");
+
+  if (first.length >= 4 && !/\s/.test(first) && first.toLowerCase() === last.toLowerCase()) add("identity", 1, "same-first-last");
+  if (BOT_NAME.test(first) || BOT_NAME.test(last)) add("identity", 1, "bot-style-name");
+  if (FILLER_COMPANY.test(String(f.company || "").trim())) add("identity", 1, "placeholder-company");
+
+  if (!o.script) add("origin", 1, "no-form-script");
+  if (f.botcheck) add("origin", 1, "hidden-field");
+
+  const n = Number(o.ipCount) || 0;
+  if (n >= 6) add("behaviour", 2, "burst-6+/h"); else if (n >= 3) add("behaviour", 1, "burst-3+/h");
+  const t = fingerprint(textTemplate(msg));
+  if (Array.isArray(o.recent)) {
+    const me = identityOf(f.email, f.phone);
+    const myName = (first + " " + last).trim().toLowerCase().slice(0, 200);
+    const ids = new Set(me ? [me] : []);
+    let otherName = false, sameText = false;
+    for (const r of o.recent) {
+      const id = identityOf(String(r.e || "").slice(0, 254), String(r.ph || "").slice(0, 60));
+      if (o.iph && r.iph === o.iph && id) ids.add(id);
+      const name = (String(r.fn || "").slice(0, 100) + " " + String(r.ln || "").slice(0, 100)).trim().toLowerCase();
+      if (me && id === me && myName && name && name !== myName) otherName = true;
+      if (t && r.t === t && id !== me) sameText = true;
+    }
+    if (ids.size >= 3) add("behaviour", 2, "many-identities-one-network");
+    if (otherName) add("behaviour", 2, "one-address-several-names");
+    if (sameText) add("behaviour", 2, "same-text-other-senders");
+  }
+
+  let score = 0, kinds = 0;
+  const capped = {};
+  for (const k of Object.keys(fam)) { capped[k] = Math.min(fam[k], SHADOW_CAPS[k]); score += capped[k]; if (capped[k]) kinds++; }
+  // "likely-automated" also needs evidence in the submission itself (its content or identity pattern), so how it
+  // was sent and the sending network (no JavaScript, a shared office, a VPN or Tor exit) can never decide it alone.
+  const verdict = score >= 5 && kinds >= 2 && capped.content + capped.identity >= 2 ? "likely-automated"
+    : score >= 2 ? "possible" : "none";
+  return { v: SHADOW_V, verdict, score, kinds, reasons, lookup: o.lookup, t };
+}
+
+// The recent-submissions lookup. Never rejects: null on any error, or after SHADOW_LOOKUP_MS.
+function shadowLookup(env, d, s) {
+  if (!d || shadowMode(env) === "off") return Promise.resolve(null);
+  try {
+    return inTime(d.prepare(SQL_RECENT).bind(s.hostc, s.now - SHADOW_WINDOW).all(), env, SHADOW_LOOKUP_MS)
+      .then((r) => (r && Array.isArray(r.results) ? r.results : null), () => null);
+  } catch (e) { return Promise.resolve(null); }
+}
+
+// The verdict for one submission, or null when switched off. Never throws.
+async function shadowFor(env, s, ipCount, look) {
+  const mode = shadowMode(env);
+  if (mode === "off") return null;
+  try {
+    if (mode === "test-error") throw new Error("simulated pattern-check failure");
+    const recent = look ? await look : null;
+    return shadowCheck(s.f, { ipCount, script: s.script, iph: s.iph, recent, lookup: !look ? "none" : recent ? "ok" : "unavailable" });
+  } catch (e) {
+    return { v: SHADOW_V, verdict: "unavailable", score: 0, kinds: 0, reasons: ["error"], lookup: "error" };
+  }
 }
 
 // ---------------------------------------------------------------- D1
@@ -532,11 +690,14 @@ function notifyHtml(r, p, now) {
     b.push(banner("blue", `<strong>Delayed delivery</strong>: received ${esc(pt(r.created))}, delivered after ${esc(r.attempts)} attempts because sending email was failing. Please reply soon.`));
   }
   if (!p.reach || !p.reach.emailOk) b.push(banner("amber", `<strong>No usable email address</strong> was given${f.email ? ` (they typed "${esc(clip(f.email, 80))}")` : ""} — call them: <strong>${esc(f.phone)}</strong>.`));
-  else if (r.kind === "lead" && String(p.confirm || "").startsWith("skipped:")) {
+  else if (r.kind === "lead" && String(p.confirm || "").startsWith("skipped:") && p.confirm !== "skipped:disabled") {
     const why = String(p.confirm).slice(8);
     b.push(banner("amber", `<strong>No confirmation email was sent to this visitor</strong> (${esc(CONFIRM_TEXT[why] || why)}), so reply personally.`));
   }
   if (p.repeatOf) b.push(banner("grey", `The same message was sent earlier as Ref ${esc(p.repeatOf)}.`));
+  const sh = p.shadow && typeof p.shadow === "object" ? p.shadow : null;
+  const shadowLine = sh ? `<p style="margin-top:10px;color:#888;font-size:12px">Pattern check (observation only, it changes nothing): ` +
+    `${esc(SHADOW_TEXT[sh.verdict] || sh.verdict)}${Array.isArray(sh.reasons) && sh.reasons.length ? " · " + esc(sh.reasons.join(", ")) : ""}</p>` : "";
   if (p.cut) b.push(banner("grey", "Part of the message was longer than the form allows and was shortened (marked …[shortened])."));
   const others = otherFields(f);
   const name = (f.first_name + " " + f.last_name).trim();
@@ -552,7 +713,7 @@ ${others.length ? `<p style="margin:16px 0 4px;color:#666">Other fields</p>
 <p style="margin:16px 0 4px;color:#666">How they found us</p>
 <table>${row("Channel", a.channel || "unknown")}${a.landing_page ? row("Landed on", a.landing_page) : ""}${a.first_referrer ? row("Came from", a.first_referrer) : ""}${row("Form page", a.page_url || p.page || "")}${utm ? row("Campaign", utm) : ""}${a.gclid ? row("Google click id (gclid)", a.gclid) : ""}${a.gbraid ? row("Google click id (gbraid)", a.gbraid) : ""}${a.wbraid ? row("Google click id (wbraid)", a.wbraid) : ""}${a.msclkid ? row("Microsoft click id (msclkid)", a.msclkid) : ""}${a.ads_off ? row("Ad click id", "not kept: the visitor turned off advertising measurement (privacy choice or Global Privacy Control)") : ""}${a.location ? row("Location (approx.)", a.location) : ""}${row("Device", a.device || "")}</table>
 ${(a.gclid || a.gbraid || a.wbraid) && r.kind === "lead" ? `<p style="margin-top:10px;color:#666;font-size:12px">Ads lead-quality loop: when this lead qualifies (or becomes a client), record it with this click id in the war room <em>ads/lead_ledger.csv</em> (or tell Claude) so Google Ads learns which clicks produce real business.</p>` : ""}
-<p style="margin-top:16px;color:#666;font-size:12px">${p.reach && p.reach.emailOk ? `Reply directly to reach the sender (${esc(f.email)}).` : "There is no address to reply to: use the phone number."}</p></div>`;
+${shadowLine}<p style="margin-top:16px;color:#666;font-size:12px">${p.reach && p.reach.emailOk ? `Reply directly to reach the sender (${esc(f.email)}).` : "There is no address to reply to: use the phone number."}</p></div>`;
 }
 
 function notificationMessage(env, r, p, now, opts) {
@@ -635,7 +796,7 @@ async function deliverRow(env, d, r) {
   // Visitor confirmation: best-effort; the lead is already with the team.
   if (p.confirm === "pending") {
     let outcome = "sent";
-    if (String(env.CONTACT_CONFIRM || "").trim().toLowerCase() === "off") outcome = "skipped:disabled";
+    if (!confirmOn(env)) outcome = "skipped:disabled";     // e.g. stored while on, delivered after it was turned off
     else if (now - r.created > CONFIRM_LATE) outcome = "skipped:late";
     else if (d) {
       try {
@@ -721,7 +882,8 @@ async function digest(env, d, hostc, now) {
     let p = null;
     try { p = JSON.parse(r.payload || "null"); } catch (e) {}
     const f = (p && p.f) || {};
-    const flags = [r.kind !== "lead" ? r.kind : "", Number(r.spam) >= 3 ? "possible spam: " + String(r.reasons || "").replace(/,/g, ", ") : ""].filter(Boolean).join(" · ");
+    const flags = [r.kind !== "lead" ? r.kind : "", Number(r.spam) >= 3 ? "possible spam: " + String(r.reasons || "").replace(/,/g, ", ") : "",
+      p && p.shadow && p.shadow.verdict === "likely-automated" ? "pattern check (observation only): looks automated" : ""].filter(Boolean).join(" · ");
     return `<tr><td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top;white-space:nowrap">${esc(r.ref)}<br><span style="color:#666">${esc(pt(r.created))}</span></td>` +
       `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc((f.first_name + " " + f.last_name).trim() || "(no name)")}</strong>` +
       `${f.company ? " · " + esc(f.company) : ""}<br>${esc(f.email || "")}${f.phone ? " · " + esc(f.phone) : ""}<br><span style="color:#666">${esc(p && p.page)}${flags ? " · " + esc(flags) : ""}</span>` +
@@ -857,6 +1019,9 @@ export async function onRequestPost(context) {
     idem: /^[A-Za-z0-9_-]{8,64}$/.test(String(f.submission_id || "")) ? "u:" + (await sha("sid:" + f.submission_id)) : null,
     chash: await sha("c:" + contentKey(f)),
     test: internalTest(f, ipId, env),
+    // Sent by the current form script (it adds form_version and a submission_id); a pattern-check signal only.
+    script: !!(String(f.form_version || "").trim() || /^[A-Za-z0-9_-]{8,64}$/.test(String(f.submission_id || ""))),
+    v5client: /^\d{8}/.test(String(f.form_version || "")) && String(f.form_version).slice(0, 8) >= "20261215",
   };
 
   let out = null;
@@ -890,8 +1055,7 @@ export async function onRequestPost(context) {
     return new Response(null, { status: 303, headers: { Location: `/api/contact?received=${out.ref}&back=${encodeURIComponent(safeBack(f.page_url || back))}`,
       "Cache-Control": "no-store" } });
   }
-  const v5client = /^\d{8}/.test(String(f.form_version || "")) && String(f.form_version).slice(0, 8) >= "20261215";
-  return json(200, receivedBody(out.ref, out.kind, out.confirm, v5client));
+  return json(200, receivedBody(out.ref, out.kind, out.confirm, s.v5client));
 }
 
 // Stores the submission. Returns { ref, kind, confirm, row } (row = what to deliver now; none for a duplicate or a
@@ -901,6 +1065,7 @@ async function acceptDurable(ctx, d, s) {
   const { env } = ctx;
   await inTime(ready(d), env);
   const day = Math.floor(s.now / 86400);
+  const look = shadowLookup(env, d, s);       // observation only; runs alongside, never rejects
   const res = await inTime(d.batch([
     d.prepare("SELECT ref, kind, confirm FROM inquiry WHERE idem = ?1").bind(s.idem || "-"),
     d.prepare("SELECT ref, kind, confirm, created FROM inquiry WHERE chash = ?1 AND hostc = ?2 AND created > ?3 ORDER BY created DESC LIMIT 1")
@@ -932,10 +1097,12 @@ async function acceptDurable(ctx, d, s) {
   const kind = s.hostc !== "prod" ? "staging" : s.test ? "test" : spam.suspected ? "suspected" : "lead";
   const hold = ipCount >= envNum(env, "CONTACT_IP_HOUR_MAX", GOV.ipHour) ? "ip-flood"
     : (counts.mailed || 0) >= envNum(env, "CONTACT_MAIL_DAY_MAX", GOV.mailDay) ? "daily-email-cap" : "";
-  const confirm = hold ? "skipped:held" : confirmPlan(s.f, kind, s.reach);
+  const confirm = hold ? "skipped:held" : confirmPlan(s.f, kind, s.reach, env);
   const repeatOf = byContent ? byContent.ref : "";
   const ref = makeRef();
-  const payload = { f: s.f, attr: s.attr, page: s.page, reach: s.reach, test: s.test, repeatOf, confirm, host: s.host, cut: !!s.f.__cut };
+  const shadow = await shadowFor(env, s, ipCount, look);       // never throws; null when switched off
+  const payload = { f: s.f, attr: s.attr, page: s.page, reach: s.reach, test: s.test, repeatOf, confirm, host: s.host, cut: !!s.f.__cut,
+    ...(shadow ? { shadow } : {}) };
   delete payload.f.__message;
   const status = hold ? "held" : "sending";
   try {
@@ -956,6 +1123,7 @@ async function acceptDurable(ctx, d, s) {
     throw e;
   }
   log({ outcome: "accepted", kind, hold: hold || undefined, spam: spam.score || undefined, store: "d1", page: s.page, ref, channel: s.attr.channel });
+  if (shadow) metricLater(ctx, d, s.hostc, `s:shadow:${shadow.verdict}:${kind}`);   // separate, after storage
   const row = hold ? null
     : { ref, kind, created: s.now, attempts: 1, spam: spam.score, reasons: spam.reasons.join(","), hostc: s.hostc, payload: JSON.stringify(payload) };
   return { ref, kind, confirm, row };
@@ -983,10 +1151,12 @@ async function acceptDirect(ctx, s) {
   }
   const spam = spamCheck(s.f, 0);
   const kind = s.hostc !== "prod" ? "staging" : s.test ? "test" : spam.suspected ? "suspected" : "lead";
-  const plan = confirmPlan(s.f, kind, s.reach);
+  const plan = confirmPlan(s.f, kind, s.reach, env);
   const confirm = plan === "pending" ? "skipped:store-unavailable" : plan;   // the per-address cap needs D1
   const ref = makeRef();
-  const payload = { f: s.f, attr: s.attr, page: s.page, reach: s.reach, test: s.test, repeatOf: "", confirm, host: s.host, cut: !!s.f.__cut };
+  const shadow = await shadowFor(env, s, 0, null);             // no D1: content, identity and origin only
+  const payload = { f: s.f, attr: s.attr, page: s.page, reach: s.reach, test: s.test, repeatOf: "", confirm, host: s.host, cut: !!s.f.__cut,
+    ...(shadow ? { shadow } : {}) };
   delete payload.f.__message;
   const row = { ref, kind, created: s.now, attempts: 1, spam: spam.score, reasons: spam.reasons.join(","), hostc: s.hostc };
   for (let attempt = 1; attempt <= 2; attempt++) {

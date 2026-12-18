@@ -313,7 +313,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
   conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
   Everything else that was received fires GA4 `form_received_not_counted` only.
-- **Server: `functions/api/contact.js` (`VERSION` 2026-12-16-v5.1). Durable first:** every submission is written
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-18-v5.2). Durable first:** every submission is written
   to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
   Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
   30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
@@ -329,9 +329,22 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
 - **Duplicates:** the same `submission_id` → the same reference and one email; the same content within 10 min
   (two tabs, a no-JavaScript resend) → the same reference; later → a new inquiry whose notification names the
   earlier reference.
-- **Visitor confirmation** only for a lead on production with a usable email: never for a reserved/test domain,
-  a link in the name/company/phone, a third one to the same address that day, or a delivery more than 2 h late;
-  a staging host confirms only @prolinksystems.com addresses.
+- **Visitor confirmation emails are OFF by default since v5.2 (2026-12-18):** bots typed strangers' addresses
+  into the forms, so the site was emailing third parties. The reply says `confirmation:false`, so every page shows
+  its `data-noconfirm` wording (never "check your inbox"); the on-screen reference and the team's reply are the
+  receipt. The env var `CONTACT_CONFIRM=on` (exactly "on"; needs a new deployment) turns them back on with the
+  earlier rules: only a lead on production with a usable email; never for a reserved/test domain, a link in the
+  name/company/phone, a third one to the same address that day, or a delivery more than 2 h late; a staging host
+  confirms only @prolinksystems.com addresses. Changing this is an owner decision (production email behaviour).
+- **Pattern check, observation only (v5.2):** a stricter multi-signal check records what it *would* say
+  (`likely-automated` / `possible` / `none` / `unavailable` + reasons) in the stored row (`payload.shadow`), the
+  daily counter `s:shadow:<verdict>:<kind>` and a grey line in the notification. **It changes nothing**: acceptance,
+  storage, delivery, labels, holds, confirmations and conversions are decided exactly as before. "Likely automated"
+  needs two independent kinds of evidence, one of them in the submission itself (never location, IP, VPN, email
+  provider, missing optional fields, short messages, timing, cookies, JavaScript or language on their own). Its one
+  D1 lookup has a 300 ms limit; an error or delay records `unavailable` and the inquiry goes on as before.
+  `CONTACT_SHADOW=off` switches it off. Using its verdict for anything (e.g. routing to the digest) needs the
+  owner's approval after the observation period.
 - **Abuse safeguards (nothing is dropped):** more than 10 an hour from one network (IPv6 per /64) or more than
   200 notification emails a day (protects info@'s sending limits) → **held** and delivered in one `[HELD]` digest
   an hour (up to 100 each); more than 5,000 stored a day → 503 + one `[ALERT]`. Env overrides

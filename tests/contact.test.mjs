@@ -143,7 +143,7 @@ const fresh = (over = {}) => { const db = new FakeD1(); return { db, env: envWit
 const nextSweep = () => advance(21);
 
 // ================================================================= the one requirement: a way to reply
-test("a complete lead: stored, notified to info@ (unchanged subject), visitor confirmed, countable", async () => {
+test("a complete lead: stored, notified to info@ (unchanged subject), countable; no visitor email by default, and the reply says so", async () => {
   resetWorld();
   const f = fields();
   const r = await post(f);
@@ -151,7 +151,7 @@ test("a complete lead: stored, notified to info@ (unchanged subject), visitor co
   assert.equal(r.json.success, true);
   assert.equal(r.json.received, true);
   assert.equal(r.json.countable, true);
-  assert.equal(r.json.confirmation, true);
+  assert.equal(r.json.confirmation, false, "the page must not promise an email (it swaps in its data-noconfirm wording)");
   assert.match(r.json.refNumber, /^PLS-[A-Z0-9]{6}$/);
   const n = notifications();
   assert.equal(n.length, 1);
@@ -160,14 +160,29 @@ test("a complete lead: stored, notified to info@ (unchanged subject), visitor co
   assert.deepEqual(n[0].replyTo, [f.email]);
   assert.match(n[0].html, /New website inquiry — Dana Rivera/);
   assert.match(n[0].html, /How they found us/);
-  assert.equal(confirmations().length, 1);
-  assert.equal(confirmations()[0].to, f.email);
-  assert.doesNotMatch(confirmations()[0].html, /Microsoft 365 \(/, "the confirmation never repeats the message");
+  assert.doesNotMatch(n[0].html, /No confirmation email was sent/, "no banner on every lead while confirmations are off");
+  assert.match(n[0].html, /Pattern check \(observation only, it changes nothing\): no automated signs/);
+  assert.equal(confirmations().length, 0, "no email to the address the visitor typed");
+  assert.equal(sent.length, 1, "exactly one email: the internal notification");
   const stored = row(DB, r.json.refNumber);
   assert.equal(stored.status, "sent");
   assert.equal(stored.kind, "lead");
-  assert.equal(stored.confirm, "sent");
+  assert.equal(stored.confirm, "skipped:disabled");
   assert.ok(!calls.some((u) => /challenges\.cloudflare\.com/.test(u)), "Turnstile is never called");
+});
+
+test("CONTACT_CONFIRM=on: the visitor gets the confirmation email again (pre-2026-12-18 behaviour); it never repeats the message", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
+  const f = fields();
+  const r = await post(f, { env });
+  assert.equal(r.json.success, true);
+  assert.equal(r.json.confirmation, true);
+  assert.equal(notifications().length, 1);
+  assert.equal(confirmations().length, 1);
+  assert.equal(confirmations()[0].to, f.email);
+  assert.doesNotMatch(confirmations()[0].html, /Microsoft 365 \(/, "the confirmation never repeats the message");
+  assert.equal(row(db, r.json.refNumber).confirm, "sent");
 });
 
 test("no robot check: no token, a junk token or an old page's Turnstile field are all accepted the same way", async () => {
@@ -192,7 +207,8 @@ test("a page opened before v5 (old script, no form_version): delivered as a norm
   assert.equal(r.json.countable, true, "still a real lead for reporting");
   assert.equal(notifications().length, 1);
   assert.equal(notifications()[0].subject, `New Contact Form Submission — Pro Link Systems Website [${r.json.refNumber}]`);
-  assert.equal(confirmations().length, 1);
+  assert.equal(r.json.confirmation, false);
+  assert.equal(confirmations().length, 0, "confirmations are off by default");
   for (const v of ["20261208b", "", "x", "2026121"]) {
     const r2 = await post(fields({ form_version: v }));
     assert.equal(r2.json.success, false, "form_version " + JSON.stringify(v));
@@ -267,7 +283,7 @@ test("an Ads-page form that sends 'name' (one field) is split into first and las
 // ================================================================= durability
 test("Graph send failing: the visitor is still told it was received (it is stored), and nothing is lost", async () => {
   resetWorld();
-  const { db, env } = fresh();
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
   world.sendStatus = 503;
   const r = await post(fields(), { env });
   assert.equal(r.status, 200);
@@ -281,7 +297,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-16-v5.1");
+  assert.equal(h.json.version, "2026-12-18-v5.2");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
@@ -290,7 +306,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
 
 test("Graph login failing for hours: health red at once (mail-login-rejected); delivery resumes with a Delayed banner; no late confirmation", async () => {
   resetWorld();
-  const { db, env } = fresh();
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
   world.tokenStatus = 401;
   const r = await post(fields(), { env });
   assert.equal(r.json.received, true);
@@ -464,7 +480,7 @@ test("a delivery attempt that died mid-way (lease expired) is taken over by a la
 
 test("D1 down: the notification is sent directly (received, no confirmation); D1 AND Microsoft down: a clear 503", async () => {
   resetWorld();
-  const { db, env } = fresh();
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
   db.fail = true;
   const r = await post(fields(), { env });
   assert.equal(r.status, 200);
@@ -535,9 +551,10 @@ test("mail settings missing but D1 bound: the submission is stored (received) an
 // ================================================================= duplicates
 test("the same submission_id again (a retry after a network error): same reference, one notification", async () => {
   resetWorld();
+  const { env } = fresh({ CONTACT_CONFIRM: "on" });
   const f = fields();
-  const a = await post(f);
-  const b = await post(Object.assign({}, f, { message: f.message }));
+  const a = await post(f, { env });
+  const b = await post(Object.assign({}, f, { message: f.message }), { env });
   assert.equal(b.status, 200);
   assert.equal(b.json.refNumber, a.json.refNumber);
   assert.equal(b.json.success, true);
@@ -602,7 +619,8 @@ test("random-string bot fields are labeled; names like McDonald or DeShawn are n
 
 test("a link in the name or phone field: no confirmation is sent (it would carry the link), still a delivered lead", async () => {
   resetWorld();
-  const r = await post(fields({ company: "Visit www.cheap-deals.example now" }));
+  const { env } = fresh({ CONTACT_CONFIRM: "on" });
+  const r = await post(fields({ company: "Visit www.cheap-deals.example now" }), { env });
   assert.equal(r.json.received, true);
   assert.equal(r.json.confirmation, false);
   assert.equal(notifications().length, 1);
@@ -610,14 +628,225 @@ test("a link in the name or phone field: no confirmation is sent (it would carry
   assert.equal(confirmations().length, 0);
 });
 
+// ================================================================= pattern check: OBSERVATION ONLY (2026-12-18)
+// Synthetic look-alikes of the campaigns seen 2026-12-16..18 (no real addresses: every domain is fictional).
+const shadowOf = (db, ref) => (JSON.parse(row(db, ref).payload || "{}").shadow || null);
+const BOT_TEXT = ["Hola, quería saber su precio", "Hallo, ich wollte Ihren Preis wissen", "Ciao, volevo sapere il vostro prezzo",
+  "Bonjour, je voulais connaître votre prix", "Hej, jeg ville gerne vide jeres pris"];
+// A direct POST (no form script: no form_version, no submission_id) like the 12/18 wave.
+// Like the real wave: a handful of addresses reused under different made-up names.
+function tefgm(i, over = {}) {
+  const n = ["Jesse", "Clinton", "Marvin", "Dwayne", "Roberta"][i % 5];
+  return Object.assign({ first_name: n + "TefGM", last_name: n + "TefGM", email: `user${i % 4}@mail${i % 4}.fictional-isp.net`,
+    company: "google", message: BOT_TEXT[i % BOT_TEXT.length], firm_size: "1-10", source_page: "contact",
+    page_url: "https://prolinksystems.com/contact" }, over);
+}
+const strip = (j) => JSON.stringify(j).replace(/PLS-[A-Z0-9]{6}/g, "REF");
+
+test("pattern check: a TefGM-style burst is recorded as likely-automated, yet stored, delivered, held and answered EXACTLY as with the check off", async () => {
+  const runs = {};
+  for (const mode of ["on", "off"]) {
+    resetWorld();
+    const { db, env } = fresh(mode === "off" ? { CONTACT_SHADOW: "off" } : {});
+    const out = [];
+    for (let i = 0; i < 14; i++) { out.push((await post(tefgm(i), { ip: "203.0.113.90", env })).json); advance(60); }
+    runs[mode] = { db, out, mails: sent.map((m) => m.subject.replace(/PLS-[A-Z0-9]{6}/g, "REF")),
+      rows: db.rows().map((r) => [r.kind, r.status, r.confirm, r.spam, r.reasons].join("|")) };
+  }
+  // Observation only: the replies, stored labels, holds, confirmations and emails are identical.
+  assert.deepEqual(runs.on.out.map(strip), runs.off.out.map(strip));
+  assert.deepEqual(runs.on.rows, runs.off.rows);
+  assert.deepEqual(runs.on.mails, runs.off.mails);
+  assert.ok(runs.on.out.every((j) => j.received === true));
+  assert.equal(runs.on.db.rows().filter((r) => r.confirm === "skipped:held").length, 4, "the existing flood rule still holds #11-#14");
+  // ...but the stored record says what a stricter check would have said, from the very first one.
+  const verdicts = runs.on.out.map((j) => shadowOf(runs.on.db, j.refNumber));
+  assert.ok(verdicts.every((v) => v.verdict === "likely-automated"), JSON.stringify(verdicts.map((v) => v.verdict)));
+  assert.ok(verdicts[0].reasons.includes("known-campaign:tefgm"));
+  assert.ok(verdicts[0].reasons.includes("no-form-script"));
+  assert.ok(verdicts[13].reasons.includes("many-identities-one-network"));
+  assert.ok(verdicts[13].reasons.includes("one-address-several-names"));
+  assert.ok(verdicts[13].reasons.includes("burst-6+/h"));
+  assert.deepEqual(Object.keys(verdicts[0]).sort(), ["kinds", "lookup", "reasons", "score", "t", "v", "verdict"], "no personal data in the record");
+  assert.equal(verdicts[0].t, "", "a message too short to be a template gets no fingerprint");
+  assert.equal(runs.off.out.map((j) => shadowOf(runs.off.db, j.refNumber)).filter(Boolean).length, 0, "CONTACT_SHADOW=off records nothing");
+  const m = runs.on.db.rows("SELECT k, n FROM contact_metric WHERE k LIKE 'prod:s:shadow:%'");
+  assert.deepEqual(m.map((r) => [r.k, r.n]), [["prod:s:shadow:likely-automated:lead", 14]]);
+  const fp = shadowOf(runs.on.db, (await post(fields({ message: "We are looking for a managed IT provider for our 25-person accounting office." }),
+    { env: envWith(runs.on.db) })).json.refNumber).t;
+  assert.match(fp, /^[0-9a-z]{1,7}$/, "only a short text fingerprint, never the text");
+});
+
+test("pattern check: the other 12/16-18 campaigns (link spam, 'scam service' links in the name) are flagged too", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  // link spam: one copy is only "possible" (links + a spam word + no form script = 4 < 5); the same text from other
+  // senders and networks makes it a campaign
+  const spamText = "Лучшие предложения недели для вашего бизнеса, скидки до 70% https://a.fictional.ru/1 https://b.fictional.ru/2 " +
+    "https://c.fictional.ru/3 casino bonus";
+  const linkSpam = [];
+  for (let i = 0; i < 3; i++) {
+    linkSpam.push(await post({ first_name: ["Ivan", "Oleg", "Pavel"][i], email: `promo${i}@fictional-mailer${i}.net`, source_page: "contact",
+      message: spamText }, { env }));
+    advance(700);                                               // past the 10-minute duplicate window
+  }
+  assert.deepEqual(linkSpam.map((r) => shadowOf(db, r.json.refNumber).verdict), ["possible", "likely-automated", "likely-automated"]);
+  assert.ok(shadowOf(db, linkSpam[2].json.refNumber).reasons.includes("same-text-other-senders"));
+  const scam = await post({ first_name: "SCAM SERVICE 24/7 https://myxa.cc", last_name: "myxa", email: "x1@fictional-temp.net",
+    source_page: "contact", message: "Contact us" }, { env });
+  assert.equal(shadowOf(db, scam.json.refNumber).verdict, "likely-automated");
+  // the same "scam service" text sent through the real form script is only "possible" (one family of evidence)
+  const viaForm = await post(fields({ first_name: "SCAM SERVICE 24/7 https://myxa.cc", last_name: "", message: "Contact us" }), { env });
+  assert.equal(shadowOf(db, viaForm.json.refNumber).verdict, "possible");
+  assert.ok([...linkSpam, scam, viaForm].every((r) => r.json.received === true));
+});
+
+test("pattern check: real-looking inquiries are never 'likely-automated' (personal email, phone only, blank fields, no JavaScript, shared office, VPN, other languages, unusual names)", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const refs = [];
+  const add = async (body, opts) => { const r = await post(body, Object.assign({ env }, opts)); assert.equal(r.json.received, true); refs.push(r.json.refNumber); return r; };
+  await add(fields({ first_name: "", last_name: "", company: "", message: "", interest: "", email: `pat.${uniq()}@gmail.com` }));
+  await add(fields({ email: "", phone: "(818) 555-0142" }));                                   // phone only
+  await add(fields({ message: "help" }));                                                          // very short
+  await add(fields({ message: "Necesitamos soporte de TI para nuestra oficina en Glendale, 12 empleados." }));
+  await add(fields({ first_name: "DeShawn", last_name: "McDonald", company: "MacKenzie LLP" }));
+  await add(fields({ first_name: "Nguyễn", last_name: "Thị Minh Khai", company: "Ánh Dương Dental" }));
+  await add(fields({ message: "Our server keeps crashing, see https://riveradental.net/locations for our offices." }));
+  const noJs = fields(); delete noJs.form_version; delete noJs.submission_id;                       // JavaScript off
+  await add(noJs);
+  // five colleagues from one office network within the hour, JavaScript off (worst case for network signals)
+  for (let i = 0; i < 5; i++) {
+    const f = fields({ first_name: ["Ana", "Ben", "Cy", "Dee", "Eli"][i], email: `${i}.${uniq()}@sameoffice-law.com` });
+    delete f.form_version; delete f.submission_id;
+    await add(f, { ip: "192.0.2.50" }); advance(30);
+  }
+  // a VPN / Tor exit that a bot burst is also using: the person's own submission still needs evidence in itself
+  for (let i = 0; i < 8; i++) { await post(tefgm(i), { ip: "192.0.2.99", env }); advance(20); }
+  const vpn = fields({ message: "We need a quote for 20 laptops and Microsoft 365." }); delete vpn.form_version; delete vpn.submission_id;
+  await add(vpn, { ip: "192.0.2.99" });
+  // the same person sends again under a shorter name
+  const email = `jo.${uniq()}@outlook.com`;
+  await add(fields({ first_name: "Josephine", last_name: "Park", email }));
+  await add(fields({ first_name: "Jo", last_name: "Park", email, message: "Following up on my earlier message." }));
+  const verdicts = refs.map((r) => shadowOf(db, r));
+  assert.equal(verdicts.filter((v) => v.verdict === "likely-automated").length, 0, JSON.stringify(verdicts));
+  assert.equal(verdicts.slice(0, 7).filter((v) => v.verdict !== "none").length, 0, "plain inquiries: no signals at all");
+  assert.equal(shadowOf(db, refs[refs.length - 3]).verdict, "possible", "the VPN case is visible as 'possible' for review, never more");
+});
+
+test("pattern check failure, error or timeout never affects the submission (fails open, records 'unavailable')", async () => {
+  // 1) the classifier itself throws
+  resetWorld();
+  let { db, env } = fresh({ CONTACT_SHADOW: "test-error" });
+  let r = await post(fields(), { env });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.success, true);
+  assert.equal(notifications().length, 1);
+  assert.equal(shadowOf(db, r.json.refNumber).verdict, "unavailable");
+  assert.match(notifications()[0].html, /Pattern check \(observation only, it changes nothing\): not available this time/);
+  // 2) its D1 lookup fails, or 3) never answers: the reply is not delayed beyond the 300 ms limit
+  for (const mode of ["throw", "hang"]) {
+    resetWorld();
+    class LookupTrouble extends FakeD1 {
+      prepare(sql) {
+        if (!/AS fn, json_extract/.test(sql)) return super.prepare(sql);
+        const bad = { bind: () => bad, async all() { if (mode === "hang") await new Promise(() => {}); throw new Error("D1_ERROR: simulated"); } };
+        return bad;
+      }
+    }
+    const db2 = new LookupTrouble();
+    const env2 = envWith(db2);
+    const t0 = realNow();
+    const r2 = await post(tefgm(1), { env: env2 });
+    const ms = realNow() - t0;
+    assert.equal(r2.status, 200, mode);
+    assert.equal(r2.json.received, true);
+    assert.equal(notifications().length, 1);
+    assert.equal(row(db2, r2.json.refNumber).status, "sent");
+    const v = shadowOf(db2, r2.json.refNumber);
+    assert.equal(v.lookup, "unavailable", mode);
+    assert.equal(v.verdict, "likely-automated", "content + identity + origin still work without the lookup");
+    assert.ok(ms < 1500, `${mode}: ${ms} ms`);
+  }
+  // 4) D1 down: delivered directly; the check runs without history
+  resetWorld();
+  ({ db, env } = fresh());
+  db.fail = true;
+  r = await post(fields(), { env });
+  assert.equal(r.json.received, true);
+  assert.match(notifications()[0].html, /Pattern check \(observation only, it changes nothing\): no automated signs/);
+});
+
+test("SIMULATION: a genuine inquiry arriving mid-flood is stored and notified at once, individually; the flood goes to the hourly digest; nothing is lost", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const bots = [];
+  for (let i = 0; i < 15; i++) { bots.push((await post(tefgm(i), { ip: "203.0.113.66", env })).json); advance(40); }
+  const before = notifications().length;
+  const t0 = realNow();
+  const genuine = await post(fields({ first_name: "Maria", last_name: "Lopez", company: "Lopez CPA", message: "Our email is down, can someone call me?" }),
+    { ip: "198.18.0.25", env });
+  const ms = realNow() - t0;
+  assert.equal(genuine.json.success, true);
+  assert.equal(genuine.json.confirmation, false);
+  const mine = notifications().slice(before).filter((m) => m.subject.includes(genuine.json.refNumber));
+  assert.equal(mine.length, 1, "its own notification, sent during its own request");
+  assert.doesNotMatch(mine[0].subject, /HELD|SUSPECTED/);
+  assert.equal(row(db, genuine.json.refNumber).status, "sent");
+  assert.equal(shadowOf(db, genuine.json.refNumber).verdict, "none");
+  assert.ok(ms < 1000, `answered in ${ms} ms`);
+  for (let i = 15; i < 30; i++) { bots.push((await post(tefgm(i), { ip: "203.0.113.66", env })).json); advance(40); }
+  // same network as the bots (a shared VPN exit): the EXISTING flood rule holds it, but it is stored whole and
+  // listed in the next hourly digest with its reference and contact details.
+  const sameNet = await post(fields({ first_name: "Sam", last_name: "Ortiz", message: "Need IT support for 8 people." }), { ip: "203.0.113.66", env });
+  assert.equal(sameNet.json.received, true);
+  assert.equal(row(db, sameNet.json.refNumber).status, "held");
+  assert.ok(JSON.parse(row(db, sameNet.json.refNumber).payload).f.email, "kept in full until delivered");
+  // The first held bot went out in a digest during the burst; at most one digest an hour, so the rest (and the
+  // person on the bots' network) arrive in the next one: the longest wait is about an hour.
+  let digests = sent.filter((m) => /^\[HELD\]/.test(m.subject));
+  assert.equal(digests.length, 1);
+  advance(3601);
+  await get("/api/contact?health=1", { env });
+  digests = sent.filter((m) => /^\[HELD\]/.test(m.subject));
+  assert.equal(digests.length, 2, "two digest emails for a 30-submission flood");
+  assert.match(digests[1].html, new RegExp(sameNet.json.refNumber));
+  assert.match(digests[1].html, /Sam Ortiz/);
+  assert.match(digests[1].html, /pattern check \(observation only\): looks automated/);
+  const samLine = digests[1].html.split("<tr>").find((t) => t.includes(sameNet.json.refNumber));
+  assert.doesNotMatch(samLine, /looks automated/, "the person is not flagged although they share the bots' network");
+  assert.equal(notifications().length, 10 + 1, "10 bot notifications (the first hour's allowance) + the genuine one");
+  assert.equal(db.rows().length, 32, "every submission stored");
+  assert.ok(db.rows().every((r) => r.status === "sent"), "all delivered, individually or in a digest");
+  assert.equal(confirmations().length, 0, "no email to any typed address");
+});
+
+test("pattern check cost: hostile 20,000-character texts and a full 100-row history keep each reply fast", async () => {
+  resetWorld();
+  const { env } = fresh({ CONTACT_IP_HOUR_MAX: "1000" });
+  const hostile = ["x".repeat(20000), "\n".repeat(19999) + "x", ("a@".repeat(5000)), (" \t".repeat(10000)),
+    "Firm size:".repeat(2000), "https://".repeat(2500), "aA".repeat(10000)];
+  for (let i = 0; i < 100; i++) await post(fields({ message: hostile[i % hostile.length] + i }), { env, ip: "192.0.2." + (i % 3 + 1) });
+  let worst = 0;
+  for (const m of hostile) {
+    const t0 = realNow();
+    const r = await post(fields({ message: m }), { env, ip: "192.0.2.1" });
+    worst = Math.max(worst, realNow() - t0);
+    assert.equal(r.json.received, true);
+  }
+  assert.ok(worst < 400, `worst reply ${worst} ms`);
+});
+
 // ================================================================= tests and staging
 test("an @prolinksystems.com sender is an internal [TEST]: delivered, confirmed to that address, not countable", async () => {
   resetWorld();
-  const r = await post(fields({ email: "staff.test@prolinksystems.com" }));
+  const { env } = fresh({ CONTACT_CONFIRM: "on" });
+  const r = await post(fields({ email: "staff.test@prolinksystems.com" }), { env });
   assert.equal(r.json.countable, false);
   assert.match(notifications()[0].subject, /^\[TEST\] /);
   assert.equal(confirmations().length, 1);
-  const r2 = await post(fields({ test: "1" }));
+  const r2 = await post(fields({ test: "1" }), { env });
   assert.equal(r2.json.countable, false);
   assert.match(notifications()[1].html, /pls_test=1/);
   assert.equal(confirmations().length, 1, "a test to an outside address gets no confirmation");
@@ -625,7 +854,7 @@ test("an @prolinksystems.com sender is an internal [TEST]: delivered, confirmed 
 
 test("a preview / staging host: [STAGING], never countable, confirmations only to @prolinksystems.com, never to reserved domains", async () => {
   resetWorld();
-  const { db, env } = fresh();
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
   const a = await post(fields({ email: `synthetic.${uniq()}@example.com` }), { host: "lead-forms-v5.plsmain.pages.dev", env });
   assert.equal(a.json.countable, false);
   assert.equal(a.json.success, false);
@@ -649,25 +878,50 @@ test("a reserved test domain on production is accepted and delivered but never m
 // ================================================================= confirmations
 test("at most 2 confirmations per address per day; the third inquiry is still delivered", async () => {
   resetWorld();
+  const { env } = fresh({ CONTACT_CONFIRM: "on" });
   const email = `repeat.${uniq()}@riveradental.net`;
-  for (let i = 0; i < 3; i++) await post(fields({ email }));
+  for (let i = 0; i < 3; i++) await post(fields({ email }), { env });
   assert.equal(notifications().length, 3);
   assert.equal(confirmations().length, 2);
 });
 
 // ================================================================= abuse (extreme only)
-test("CONTACT_CONFIRM=off (operator switch): no visitor confirmations, inquiries still delivered", async () => {
+test("confirmations are on ONLY for CONTACT_CONFIRM=on: unset, off, OFF, yes, true, 1 all mean off; the reply never promises an email then", async () => {
+  for (const v of [undefined, "", "off", "OFF", "yes", "true", "1", "onn"]) {
+    resetWorld();
+    const { db, env } = fresh(v === undefined ? {} : { CONTACT_CONFIRM: v });
+    const r = await post(fields(), { env });
+    assert.equal(r.json.received, true, String(v));
+    assert.equal(r.json.success, true, String(v));
+    assert.equal(r.json.confirmation, false, `CONTACT_CONFIRM=${v}: no "check your inbox" on the page`);
+    assert.equal(notifications().length, 1);
+    assert.equal(confirmations().length, 0);
+    assert.equal(row(db, r.json.refNumber).confirm, "skipped:disabled");
+  }
   resetWorld();
-  const { env } = fresh({ CONTACT_CONFIRM: "off" });
+  const { env } = fresh({ CONTACT_CONFIRM: " On " });
+  assert.equal((await post(fields(), { env })).json.confirmation, true, "trimmed, case-insensitive 'on'");
+  assert.equal(confirmations().length, 1);
+});
+
+test("switched off between storing and delivering: a stored 'pending' confirmation is not sent", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
+  world.sendStatus = 503;                                   // stored while on, delivery fails
   const r = await post(fields(), { env });
-  assert.equal(r.json.received, true);
+  assert.equal(row(db, r.json.refNumber).confirm, "pending");
+  world.sendStatus = 202;
+  delete env.CONTACT_CONFIRM;                               // the operator turns confirmations off
+  advance(31);
+  await get("/api/contact?health=1", { env });
   assert.equal(notifications().length, 1);
   assert.equal(confirmations().length, 0);
+  assert.equal(row(db, r.json.refNumber).confirm, "skipped:disabled");
 });
 
 test("more than 10 an hour from one IP: the extra ones are held and sent as ONE digest; nothing is discarded", async () => {
   resetWorld();
-  const { db, env } = fresh();
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
   const ip = "203.0.113.77";
   const refs = [];
   for (let i = 0; i < 12; i++) refs.push((await post(fields(), { ip, env })).json);
