@@ -177,9 +177,7 @@ test("a complete lead: stored, notified to info@ (unchanged subject), countable;
   assert.match(n[0].html, /New website inquiry — Dana Rivera/);
   assert.match(n[0].html, /How they found us/);
   assert.doesNotMatch(n[0].html, /No confirmation email was sent/, "no banner on every lead while confirmations are off");
-  // campaign routing is on by default since REL-20261218-E: the grey line says what the check is used for
-  assert.match(n[0].html, /Pattern check \(used only to send clear automated campaigns to the separate digest; this one was delivered individually\): no automated signs/);
-  assert.equal(payloadOf(DB, r.json.refNumber).cat, "B");
+  assert.match(n[0].html, /Pattern check \(observation only, it changes nothing\): no automated signs/);
   assert.equal(confirmations().length, 0, "no email to the address the visitor typed");
   assert.equal(sent.length, 1, "exactly one email: the internal notification");
   const stored = row(DB, r.json.refNumber);
@@ -661,13 +659,11 @@ function tefgm(i, over = {}) {
 }
 const strip = (j) => JSON.stringify(j).replace(/PLS-[A-Z0-9]{6}/g, "REF");
 
-test("pattern check, with CONTACT_ROUTE=off: a TefGM-style burst is recorded as likely-automated, yet stored, delivered, held and answered EXACTLY as with the check off", async () => {
-  // (With routing on, the default since REL-20261218-E, the same burst goes to the suspected-automated digest:
-  // see the CONTACT_ROUTE=signature tests. Here routing is off, so the check is observation only.)
+test("pattern check: a TefGM-style burst is recorded as likely-automated, yet stored, delivered, held and answered EXACTLY as with the check off", async () => {
   const runs = {};
   for (const mode of ["on", "off"]) {
     resetWorld();
-    const { db, env } = fresh(mode === "off" ? { CONTACT_SHADOW: "off", CONTACT_ROUTE: "off" } : { CONTACT_ROUTE: "off" });
+    const { db, env } = fresh(mode === "off" ? { CONTACT_SHADOW: "off" } : {});
     const out = [];
     for (let i = 0; i < 14; i++) { out.push((await post(tefgm(i), { ip: "203.0.113.90", env })).json); advance(60); }
     runs[mode] = { db, out, mails: sent.map((m) => m.subject.replace(/PLS-[A-Z0-9]{6}/g, "REF")),
@@ -764,35 +760,30 @@ test("pattern check failure, error or timeout never affects the submission (fail
   assert.equal(r.json.success, true);
   assert.equal(notifications().length, 1);
   assert.equal(shadowOf(db, r.json.refNumber).verdict, "unavailable");
-  assert.match(notifications()[0].html, /Pattern check \([^)]*\): not available this time/);
-  assert.equal(payloadOf(db, r.json.refNumber).cat, "B", "no verdict, no routing");
+  assert.match(notifications()[0].html, /Pattern check \(observation only, it changes nothing\): not available this time/);
   // 2) its D1 lookup fails, or 3) never answers: the reply is not delayed beyond the 300 ms limit
   for (const mode of ["throw", "hang"]) {
-    for (const route of ["off", undefined]) {
-      resetWorld();
-      class LookupTrouble extends FakeD1 {
-        prepare(sql) {
-          if (!/AS fn, json_extract/.test(sql)) return super.prepare(sql);
-          const bad = { bind: () => bad, async all() { if (mode === "hang") await new Promise(() => {}); throw new Error("D1_ERROR: simulated"); } };
-          return bad;
-        }
+    resetWorld();
+    class LookupTrouble extends FakeD1 {
+      prepare(sql) {
+        if (!/AS fn, json_extract/.test(sql)) return super.prepare(sql);
+        const bad = { bind: () => bad, async all() { if (mode === "hang") await new Promise(() => {}); throw new Error("D1_ERROR: simulated"); } };
+        return bad;
       }
-      const db2 = new LookupTrouble();
-      const env2 = envWith(db2, route ? { CONTACT_ROUTE: route } : {});
-      const t0 = realNow();
-      const r2 = await post(tefgm(1), { env: env2 });
-      const ms = realNow() - t0;
-      assert.equal(r2.status, 200, mode);
-      assert.equal(r2.json.received, true);
-      const v = shadowOf(db2, r2.json.refNumber);
-      assert.equal(v.lookup, "unavailable", mode);
-      assert.equal(v.verdict, "likely-automated", "content + identity + origin still work without the lookup");
-      assert.ok(ms < 1500, `${mode}: ${ms} ms`);
-      if (route === "off") {
-        assert.equal(notifications().length, 1);
-        assert.equal(row(db2, r2.json.refNumber).status, "sent");
-      } else assert.equal(payloadOf(db2, r2.json.refNumber).cat, "C", "a signature needs no lookup: the campaign is still routed (default)");
     }
+    const db2 = new LookupTrouble();
+    const env2 = envWith(db2);
+    const t0 = realNow();
+    const r2 = await post(tefgm(1), { env: env2 });
+    const ms = realNow() - t0;
+    assert.equal(r2.status, 200, mode);
+    assert.equal(r2.json.received, true);
+    assert.equal(notifications().length, 1);
+    assert.equal(row(db2, r2.json.refNumber).status, "sent");
+    const v = shadowOf(db2, r2.json.refNumber);
+    assert.equal(v.lookup, "unavailable", mode);
+    assert.equal(v.verdict, "likely-automated", "content + identity + origin still work without the lookup");
+    assert.ok(ms < 1500, `${mode}: ${ms} ms`);
   }
   // 4) D1 down: delivered directly; the check runs without history
   resetWorld();
@@ -800,14 +791,12 @@ test("pattern check failure, error or timeout never affects the submission (fail
   db.fail = true;
   r = await post(fields(), { env });
   assert.equal(r.json.received, true);
-  assert.match(notifications()[0].html, /Pattern check \([^)]*\): no automated signs/);
+  assert.match(notifications()[0].html, /Pattern check \(observation only, it changes nothing\): no automated signs/);
 });
 
-test("SIMULATION (CONTACT_ROUTE=off, the v5.2 flood rule): a genuine inquiry arriving mid-flood is stored and notified at once, individually; the flood goes to the hourly digest; nothing is lost", async () => {
-  // With routing on (the default since REL-20261218-E) a signature flood goes to the suspected-automated digest
-  // instead and does not count towards the network's flood rule: FALSE-POSITIVE VALIDATION, cases S11 and S12.
+test("SIMULATION: a genuine inquiry arriving mid-flood is stored and notified at once, individually; the flood goes to the hourly digest; nothing is lost", async () => {
   resetWorld();
-  const { db, env } = fresh({ CONTACT_ROUTE: "off" });
+  const { db, env } = fresh();
   const bots = [];
   for (let i = 0; i < 15; i++) { bots.push((await post(tefgm(i), { ip: "203.0.113.66", env })).json); advance(40); }
   const before = notifications().length;
@@ -1297,10 +1286,10 @@ test("Turnstile host check: the www and bare domains are one site; Cloudflare's 
   assert.equal(payloadOf(db, r.json.refNumber).ts.s, "verified");
 });
 
-test("every new switch off (Turnstile and confirmations by default, CONTACT_ROUTE=off) = v5.2: a token is ignored, Cloudflare is never called, nothing new in the email or the health check", async () => {
+test("all new switches off (the default) = v5.2: a token is ignored, Cloudflare is never called, nothing new in the email or the health check", async () => {
   resetWorld();
   world.ts = TS_PASS;
-  const { db, env } = fresh({ CONTACT_ROUTE: "off" });
+  const { db, env } = fresh();
   const r = await post(fields({ "cf-turnstile-response": "TOKEN-ignored" }), { env });
   assert.equal(world.tsSeen.length, 0);
   assert.equal(payloadOf(db, r.json.refNumber).ts.s, "off");
@@ -1308,23 +1297,10 @@ test("every new switch off (Turnstile and confirmations by default, CONTACT_ROUT
   assert.match(notifications()[0].html, /Pattern check \(observation only, it changes nothing\)/);
   const h = await get("/api/contact?health=1", { env });
   assert.deepEqual(Object.keys(h.json.queue).sort(), ["failed", "held", "oldest_held_min", "oldest_pending_min", "pending"]);
-  // The default since REL-20261218-E (routing on): the same, plus the digest queue in the health check.
-  resetWorld();
-  world.ts = TS_PASS;
-  const dflt = fresh();
-  const r2 = await post(fields({ "cf-turnstile-response": "TOKEN-ignored" }), { env: dflt.env });
-  assert.equal(world.tsSeen.length, 0, "Turnstile stays off");
-  assert.equal(payloadOf(dflt.db, r2.json.refNumber).ts.s, "off");
-  assert.equal(payloadOf(dflt.db, r2.json.refNumber).routeMode, "signature");
-  const h2 = await get("/api/contact?health=1", { env: dflt.env });
-  assert.equal(h2.status, 200);
-  assert.deepEqual(Object.keys(h2.json.queue).sort(),
-    ["failed", "held", "oldest_held_min", "oldest_pending_min", "oldest_spam_digest_min", "pending", "spam_digest"]);
-  assert.equal(h2.json.queue.spam_digest, 0);
 });
 
 // The code default for CONTACT_ROUTE (ROUTE_DEFAULT in contact.js), as released.
-const ROUTE_DEFAULT_EXPECTED = "signature";
+const ROUTE_DEFAULT_EXPECTED = "off";
 test("CONTACT_ROUTE: every plain 'off' stops routing; 'signature' and the retired 'on' route campaigns; unset or anything else = the code default", async () => {
   const routed = async (v) => {
     resetWorld();
@@ -1348,7 +1324,7 @@ test("CONTACT_ROUTE: every plain 'off' stops routing; 'signature' and the retire
 test("CONTACT_ROUTE=signature (with or without Turnstile): a known campaign goes to the suspected-automated digest, at most every 4 hours; stored, listed in full, never confirmed; everything else is individual", async () => {
   // The bot's reply is exactly what it would get with routing off (nothing to tune a bot against).
   resetWorld();
-  const plain = fresh({ CONTACT_ROUTE: "off" });
+  const plain = fresh();
   const without = strip((await post(tefgm(9), { env: plain.env })).json);
   resetWorld();
   const { db, env } = fresh({ CONTACT_ROUTE: "signature", CONTACT_CONFIRM: "on" });
@@ -1731,8 +1707,7 @@ test("CONTACT_CONFIRM=verified: only a Turnstile-verified visitor with no automa
 
 test("CONTACT_CONFIRM=script (no third party): only a submission sent by the page's own current script, with no automated signs, gets a confirmation; direct posts (the December campaign), no JavaScript and old pages never do; the strict safeguards apply", async () => {
   resetWorld();
-  // routing off here, to test the script rule itself (with routing on, the campaign never reaches it: spam digest)
-  let { db, env } = fresh({ CONTACT_CONFIRM: "script", CONTACT_ROUTE: "off" });
+  let { db, env } = fresh({ CONTACT_CONFIRM: "script" });
   const email = `script.${uniq()}@riveradental.net`;
   const ok = await post(fields({ email }), { env });
   assert.equal(ok.json.confirmation, true);
