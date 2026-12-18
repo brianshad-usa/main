@@ -19,7 +19,10 @@
  *     2 minutes) and sends then. The fields are never cleared on an error.
  *   - A reply that isn't JSON (a proxy or Cloudflare error page): the form is sent the classic way (a normal
  *     POST to /api/contact, which answers with a thank-you page), with the attribution fields added.
- *   - Success is shown only when /api/contact confirms it stored the message ({received:true}).
+ *   - Success is shown only when /api/contact confirms it stored the message ({received:true}). Every visitor sees
+ *     their reference (2026-12-18: 53 of the 56 success panels have no slot for it, so a line is added before the
+ *     phone button). A panel mentions a confirmation email only when the reply says one was actually sent
+ *     ({confirmation:true}); the three panels with email wording swap it via data-noconfirm otherwise.
  *   - Ads conversions (Google Ads, Microsoft UET) and GA4 generate_lead fire only for a countable lead
  *     ({success:true}: not suspected spam, not a test, not staging) and only on prolinksystems.com, with the
  *     reference as Google's transaction_id (one conversion per inquiry). Nothing personal is ever sent to Google:
@@ -34,7 +37,7 @@
  */
 (function () {
   "use strict";
-  var VERSION = "20261215v5";
+  var VERSION = "20261218r";
   var ENDPOINT = "/api/contact";
   var PROD = /^(www\.)?prolinksystems\.com$/i;
   var FT_KEY = "pls_first_touch";
@@ -270,6 +273,20 @@
     return { ok: null, body: null };
   }
 
+  // A line added to a success panel that has no place for it (most pages): before the phone button, else at the end.
+  function panelLine(ok, cls, label, strong) {
+    var p = ok.querySelector("." + cls);
+    if (!p) {
+      p = document.createElement("p");
+      p.className = cls;
+      var cta = ok.querySelector(".success-cta-phone");
+      if (cta && cta.parentNode) cta.parentNode.insertBefore(p, cta); else ok.appendChild(p);
+    }
+    p.textContent = label;
+    if (strong) { var b = document.createElement("strong"); b.textContent = strong; p.appendChild(b); }
+    return p;
+  }
+
   function showSuccess(form, j, firstName) {
     var parts = successParts(form), ok = parts.ok;
     var scope = ok || document;
@@ -281,6 +298,16 @@
       // No confirmation email is on its way (phone only, a test address, ...): don't tell them to look for one.
       var alt = ok.querySelectorAll("[data-noconfirm]");
       for (var i = 0; i < alt.length; i++) alt[i].innerHTML = alt[i].getAttribute("data-noconfirm");
+    }
+    if (ok) {
+      // Every visitor sees their reference (2026-12-18: 53 of the 56 panels had no place for it). The email line
+      // appears only when /api/contact says a confirmation was actually sent; those panels never mention one otherwise.
+      var line = ok.querySelector(".pls-success-confirm");
+      if (j.confirmation === true && !ok.querySelector("[data-noconfirm]")) {
+        line = panelLine(ok, "pls-success-confirm", "We have also sent a confirmation to your email address.");
+        line.hidden = false;
+      } else if (line) line.hidden = true;
+      if (!refEl && j.refNumber) panelLine(ok, "pls-success-ref", "Your reference: ", j.refNumber);
     }
     hideAlert(form);
     if (ok) {
@@ -294,7 +321,8 @@
       done.className = "pls-form-done";
       done.setAttribute("role", "status");
       done.setAttribute("style", ALERT_STYLE.info);
-      done.textContent = "Thank you — your message has been received (Ref " + j.refNumber + "). We'll be in touch within one business day.";
+      done.textContent = "Thank you — your message has been received (Ref " + j.refNumber + "). " +
+        (j.confirmation === true ? "We have also sent a confirmation to your email address. " : "") + "We'll be in touch within one business day.";
       form.parentNode.insertBefore(done, form);
       form.hidden = true;
     }

@@ -100,6 +100,8 @@ class El {
 class Doc {
   constructor() { this.listeners = {}; this.activeElement = null; this.nativeSubmits = []; this.referrer = "https://www.google.com/"; }
   createElement(tag) { return new El(this, tag); }
+  querySelector(sel) { return this.root ? this.root.querySelector(sel) : null; }
+  querySelectorAll(sel) { return this.root ? this.root.querySelectorAll(sel) : []; }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   fire(type, target) {
     const ev = { type, target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopImmediatePropagation() {} };
@@ -132,14 +134,21 @@ function buildPage(doc, o = {}) {
     : { action: "/api/contact", method: "post", id: "cityForm", novalidate: "", "data-lead-form": "" };
   const form = E("form", formAttrs, fields);
   const body = E("div", { class: "form-body", id: "formBody" }, [...(o.lfAlert ? [E("div", { class: "lf-alert", role: "alert", hidden: "" })] : []), form]);
-  const ok = E("div", { class: "form-success", id: "formSuccess" }, [
+  // plainPanel = the success panel of 53 of the 56 pages (no reference slot, no email wording); noPanel = none at all.
+  const ok = o.plainPanel ? E("div", { class: "form-success", id: "formSuccess" }, [
+    E("div", { class: "success-pill", text: "Request Received" }),
+    E("h3", { text: "Thank you for contacting us." }),
+    E("p", { text: "A Pro Link Systems engineer will reach out within one business day to schedule your technology consultation." }),
+    E("a", { href: "tel:18008906133", class: "success-cta-phone", text: "Call 1-800-890-6133" }),
+  ]) : E("div", { class: "form-success", id: "formSuccess" }, [
     E("h3", { text: "Thank you." }),
     E("p", { class: "success-greeting" }, [E("strong", { id: "successName", text: "for reaching out" }),
       E("span", { "data-noconfirm": " and will reply to you personally", text: " and sent a confirmation to your email" })]),
     E("div", { class: "success-ref" }, [E("strong", { id: "successRef", text: "PLS-——" })]),
   ]);
-  const card = E("div", { class: "form-card" }, [body, ok]);
+  const card = E("div", { class: "form-card" }, o.noPanel ? [body] : [body, ok]);
   const root = E("main", {}, [card]);
+  doc.root = root;
   return { form, body, ok, card, root };
 }
 
@@ -263,6 +272,67 @@ test("received but not countable (suspected spam / test): thank-you shown, no co
   assert.equal(gtagEvents(t.out, "form_received_not_counted").length, 1);
   // confirmation:false: the panel stops promising a confirmation email
   assert.equal(t.page.ok.querySelector("[data-noconfirm]").innerHTML, " and will reply to you personally");
+});
+
+test("panels without a reference slot (53 of the 56 pages) show the reference; no email line unless one was sent", async () => {
+  const t = load({ page: { plainPanel: true }, replies: [received("PLS-REF123", { confirmation: false })] });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  const ok = t.page.ok;
+  assert.ok(ok.classList.contains("show"));
+  const ref = ok.querySelector(".pls-success-ref");
+  assert.ok(ref, "a reference line is added");
+  assert.equal(ref.textContent, "Your reference: PLS-REF123");
+  assert.equal(ref.querySelector("strong").textContent, "PLS-REF123");
+  const cta = ok.querySelector(".success-cta-phone");
+  assert.ok(ok.children.indexOf(ref) === ok.children.indexOf(cta) - 1, "placed just before the phone button");
+  assert.equal(ok.querySelector(".pls-success-confirm"), null, "no email line when no confirmation was sent");
+  assert.ok(!/confirmation|inbox/i.test(ok.textContent), "the panel never mentions an email that was not sent");
+  assert.match(ok.textContent, /within one business day/);
+});
+
+test("a panel without email wording gets one line when a confirmation WAS sent; lines are never duplicated", async () => {
+  const t = load({ page: { plainPanel: true }, replies: [received("PLS-ONE111", { confirmation: true }), received("PLS-TWO222", { confirmation: false })] });
+  t.fill(VALID);
+  t.submit();
+  await settle();
+  const ok = t.page.ok;
+  const line = ok.querySelector(".pls-success-confirm");
+  assert.equal(line.textContent, "We have also sent a confirmation to your email address.");
+  assert.ok(ok.children.indexOf(line) < ok.children.indexOf(ok.querySelector(".pls-success-ref")));
+  t.fill(VALID);
+  t.submit();                                           // a deliberate second inquiry on the same page
+  await settle();
+  assert.equal(ok.querySelectorAll(".pls-success-ref").length, 1);
+  assert.equal(ok.querySelector(".pls-success-ref").textContent, "Your reference: PLS-TWO222");
+  assert.equal(ok.querySelectorAll(".pls-success-confirm").length, 1);
+  assert.equal(line.hidden, true, "the second inquiry got no confirmation, so the line is hidden again");
+});
+
+test("panels that already show the reference and swap their email wording are left as they are", async () => {
+  for (const confirmation of [true, false]) {
+    const t = load({ replies: [received("PLS-REF456", { confirmation })] });
+    t.fill(VALID);
+    t.submit();
+    await settle();
+    assert.equal(t.page.ok.querySelector("#successRef").textContent, "PLS-REF456");
+    assert.equal(t.page.ok.querySelector(".pls-success-ref"), null);
+    assert.equal(t.page.ok.querySelector(".pls-success-confirm"), null);
+  }
+});
+
+test("no success panel at all: the inline thank-you carries the reference, and the email line only when one was sent", async () => {
+  for (const confirmation of [false, true]) {
+    const t = load({ page: { noPanel: true }, replies: [received("PLS-NOPNL1", { confirmation })] });
+    t.fill(VALID);
+    t.submit();
+    await settle();
+    const done = t.page.card.querySelector(".pls-form-done");
+    assert.match(done.textContent, /\(Ref PLS-NOPNL1\)/);
+    assert.equal(/sent a confirmation/.test(done.textContent), confirmation);
+    assert.equal(t.page.form.hidden, true);
+  }
 });
 
 test("a preview/staging host never fires conversions and sends nothing to the live GA4 property", async () => {
