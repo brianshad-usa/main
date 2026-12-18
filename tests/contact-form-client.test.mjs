@@ -699,25 +699,26 @@ test("Turnstile script blocked (ad blocker, privacy tools, offline) or its setti
   }
 });
 
-test("Turnstile on: once the page has fully loaded, a form that comes into view (25% visible) starts loading it without any interaction", async () => {
-  const t = load({ cfg: TS_ON, io: true });
-  assert.equal(t.out.io, undefined, "nothing is watched before the page's load event (Cloudflare never competes with the page)");
-  t.fireWindow("load");
-  assert.equal(t.out.io.opts.threshold, 0.25);
-  assert.deepEqual(t.out.io.observed, [t.page.form]);
-  assert.equal(t.out.fetches.length, 0, "nothing loaded before the form is seen");
-  t.out.io.cb([{ isIntersecting: true }]);
+test("Turnstile: nothing is asked or loaded until a visitor starts using a form (no request on page view, load or scroll)", async () => {
+  for (const readyState of [undefined, "complete"]) {
+    const t = load({ cfg: TS_ON, io: true, readyState });
+    t.fireWindow("load");
+    await settle();
+    assert.equal(t.out.io, undefined, "no form is watched for coming into view");
+    assert.equal(t.out.fetches.length, 0, "a page view without a form interaction makes no extra request");
+    assert.equal(t.doc.head.children.length, 0);
+    // the first focus on a form field asks the server (one same-origin request), and only then loads Cloudflare
+    t.doc.fire("focusin", t.page.form.querySelector('[name="email"]'));
+    await settle();
+    assert.deepEqual(t.out.fetches.map((f) => f.url), ["/api/contact?cfg=1"]);
+    assert.equal(t.doc.head.children.length, 1);
+  }
+  // switched off on the server (the default): one tiny same-origin answer, nothing from Cloudflare
+  const off = load({ io: true });
+  off.doc.fire("focusin", off.page.form.querySelector('[name="email"]'));
   await settle();
-  assert.equal(t.out.io.disconnected, true);
-  assert.equal(t.doc.head.children.length, 1);
-  // the script running after the page had already loaded (e.g. from the cache): watched at once
-  const late = load({ cfg: TS_ON, io: true, readyState: "complete" });
-  assert.deepEqual(late.out.io.observed, [late.page.form]);
-  // typing into a form before the page finished loading starts it at once
-  const early = load({ cfg: TS_ON, io: true });
-  early.doc.fire("focusin", early.page.form.querySelector('[name="email"]'));
-  await settle();
-  assert.ok(early.out.fetches.some((f) => f.url.includes("?cfg=1")), "first use starts it without waiting for the load event");
+  assert.deepEqual(off.out.fetches.map((f) => f.url), ["/api/contact?cfg=1"]);
+  assert.equal(off.doc.head.children.length, 0, "no Cloudflare script while Turnstile is off");
 });
 
 // ------------------------------------------------------------------ the pages themselves

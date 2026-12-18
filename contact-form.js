@@ -40,7 +40,7 @@
  */
 (function () {
   "use strict";
-  var VERSION = "20261218ts";
+  var VERSION = "20261218v53";
   var ENDPOINT = "/api/contact";
   var PROD = /^(www\.)?prolinksystems\.com$/i;
   var FT_KEY = "pls_first_touch";
@@ -514,15 +514,14 @@
 
   // ---------------------------------------------------------------- Cloudflare Turnstile: FAIL-OPEN (v5.3)
   // Only when GET /api/contact?cfg=1 returns a site key (CONTACT_TURNSTILE=on on the server); otherwise nothing is
-  // loaded from Cloudflare. Loaded when a form first comes into view or is first used. Never waited for: a token is
-  // added to the submission if one is ready, and a submission without one is accepted exactly the same way (the
-  // server uses it only as a confidence signal). What the visitor sees is the widget's own Cloudflare setting (an
-  // Invisible widget shows nothing; a Non-interactive one a small box, or nothing with appearance "interaction-only");
-  // it goes below the Send button, so appearing never moves the button. This script never hides a working widget;
-  // only if Cloudflare ever asks for an interaction (a checkbox: a wrongly set-up widget) is it hidden, and the visitor
-  // is then simply not verified. On view it starts only after the page has fully loaded (the ad landing pages have the
-  // form in the first screen, and ~330 KB from Cloudflare must never compete with the page itself); typing into a
-  // form starts it at once.
+  // loaded from Cloudflare. Asked only when a visitor starts using a form (first focus or typing), so a page view
+  // without a form interaction makes no extra request at all, and nothing competes with the page loading. Never waited
+  // for: a token is added to the submission if one is ready, and a submission without one is accepted exactly the same
+  // way (the server uses it only as a confidence signal). What the visitor sees is the widget's own Cloudflare setting
+  // (an Invisible widget shows nothing; a Non-interactive one a small box, or nothing with appearance
+  // "interaction-only"); it goes below the Send button, so appearing never moves the button. This script never hides a
+  // working widget; only if Cloudflare ever asks for an interaction (a checkbox: a wrongly set-up widget) is it hidden,
+  // and the visitor is then simply not verified.
   var TS_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   var ts = { state: "idle", cfg: null };            // idle | loading | ready | off | failed
 
@@ -577,18 +576,6 @@
     st.ts = "";
     try { if (st.tsId != null && window.turnstile) window.turnstile.reset(st.tsId); } catch (e) {}
   }
-
-  function tsWatch() {
-    if (!window.IntersectionObserver || !window.fetch || !document.querySelectorAll) return;
-    try {
-      var io = new window.IntersectionObserver(function (entries) {
-        for (var i = 0; i < entries.length; i++) if (entries[i].isIntersecting) { io.disconnect(); tsPrepare(); return; }
-      }, { threshold: 0.25 });
-      var forms = document.querySelectorAll("form");
-      for (var j = 0; j < forms.length; j++) if (isLeadForm(forms[j])) io.observe(forms[j]);
-    } catch (e) {}
-  }
-  if (document.readyState === "complete") tsWatch(); else window.addEventListener("load", tsWatch);
 
   // Once a message is showing, re-check as the visitor types (a phone number typed after an email message counts too).
   document.addEventListener("input", function (e) {
