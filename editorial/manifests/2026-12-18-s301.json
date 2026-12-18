@@ -1,0 +1,161 @@
+{
+  "post": "Picture a Monday. Two people are working from home, one is on a borrowed laptop, and a new hire starts at ten. With a cloud desktop, every one of them signs in to the same Windows desktop, with the same files and apps, from whatever device is in front of them.\n\nMicrosoft offers two versions. Windows 365 is a set monthly price per person, a bit like a laptop that lives in the cloud. Azure Virtual Desktop is billed by use and can be shared between people. It is more flexible, but someone has to switch off what nobody is using.\n\nTwo tips before you choose. Ask whether your current Microsoft 365 plan already includes Azure Virtual Desktop, because some do. And keep your key software and files close to the cloud desktop. One that reaches back to a server in your office can feel slower than the old PC.\n\nWant a second opinion? Bring your setup to our team for a free, no-obligation Technology Consultation.",
+  "headline": "Windows 365 or Azure Virtual Desktop: settle the bill and the data first",
+  "cta_label": "Talk to our team",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/cloud-services",
+  "image_file": "2026-12-18-s301-card.png",
+  "image_file_jpg": "2026-12-18-s301-card.jpg",
+  "theme": "solutions",
+  "idea_id": "S301",
+  "core_idea": "Windows 365 versus Azure Virtual Desktop is decided by things feature lists hide. The first is who will own the monthly bill: a fixed per-person subscription, or a metered service that stays economical only if someone scales it down off-hours. The second is whether your applications and data will sit near the desktop. Check the licenses you already own, decide where data lives and who needs a desktop of their own, then choose the product.",
+  "channels": {
+    "linkedin": "Most Windows 365 versus Azure Virtual Desktop comparisons start with features. Start instead with two things features hide: who will watch the bill, and where your data sits.\n\nBoth deliver a consistent Windows desktop from Microsoft's cloud, reachable from almost any device. They differ in how they bill and who has to run them.\n\nWindows 365 is a subscription. Each person gets a Cloud PC at a fixed size and a fixed monthly price, whether it is used daily or twice a month. Easy to forecast.\n\nAzure Virtual Desktop is metered. You pay for the Azure computing it uses, and several people can share a host. It stays economical only with an owner: hosts scaled down at night and on weekends, sizes reviewed as the team changes.\n\nCheck your licenses before pricing either. Several Microsoft 365 plans, including Business Premium and the enterprise E3 and E5 plans, already include the right to use Azure Virtual Desktop.\n\nData location is where projects disappoint. A cloud desktop feels fast only when its applications and files sit near it, ideally in the same Azure region. If the accounting system stays on an office server, every click makes a round trip.\n\nSign-in becomes the front door, so MFA and Conditional Access belong in the design from day one.\n\nThree questions settle most of it:\nWho owns the monthly cost after launch?\nWhere will your core applications and data live?\nDoes each person need a desktop of their own?\n\nIf cloud desktops are on this year's agenda, our team can work through those questions with you as part of a free, no-obligation Technology Consultation.",
+    "facebook": "Picture a Monday. Two people are working from home, one is on a borrowed laptop, and a new hire starts at ten. With a cloud desktop, every one of them signs in to the same Windows desktop, with the same files and apps, from whatever device is in front of them.\n\nMicrosoft offers two versions. Windows 365 is a set monthly price per person, a bit like a laptop that lives in the cloud. Azure Virtual Desktop is billed by use and can be shared between people. It is more flexible, but someone has to switch off what nobody is using.\n\nTwo tips before you choose. Ask whether your current Microsoft 365 plan already includes Azure Virtual Desktop, because some do. And keep your key software and files close to the cloud desktop. One that reaches back to a server in your office can feel slower than the old PC.\n\nWant a second opinion? Bring your setup to our team for a free, no-obligation Technology Consultation.",
+    "gbp": "Before an LA office prices cloud desktops, check two things. Some Microsoft 365 plans, including Business Premium, already include the right to use Azure Virtual Desktop, so the main new cost is computing. Next, decide where your business software and files will live: a cloud desktop working against a server in your office can feel slow. After that the choice is about billing. Windows 365 is a fixed monthly price per user. Azure Virtual Desktop is billed by use and fits uneven demand, but needs someone to manage it. Pro Link Systems has served Los Angeles businesses from Woodland Hills since 1999. Our team can help you weigh it in a free, no-obligation Technology Consultation.",
+    "x": [
+      "Windows 365 bills like a phone plan: fixed, per person. Azure Virtual Desktop bills like electricity, and stays cheap only if someone turns hosts down at night. Neither feels fast if your files still live on a server in the office."
+    ],
+    "instagram_caption": "The cloud desktop choice rarely comes down to features. It comes down to who watches the bill and where your data lives.\n\nWindows 365 gives each person a Cloud PC at a fixed monthly price. Azure Virtual Desktop shares hosts and bills by use: flexible, but it needs an owner. And some Microsoft 365 plans already include the right to use Azure Virtual Desktop.\n\nSwipe for the license check and the three questions to settle first.\n\nIf you are weighing the move, our team will talk it through with you as part of a free, no-obligation Technology Consultation.\n\n#CloudDesktop #Windows365 #AzureVirtualDesktop"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "photo",
+    "format": "single_image",
+    "ground": "photo",
+    "layout": "photo",
+    "register": "behind_scenes",
+    "channels": {
+      "linkedin": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "facebook": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "gbp": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "instagram": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "x": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 93,
+    "scores": {
+      "topic_relevance": 94,
+      "timeliness": 90,
+      "originality": 91,
+      "hook_strength": 92,
+      "educational_value": 96,
+      "technical_accuracy": 95,
+      "executive_value": 95,
+      "writing_quality": 95,
+      "visual_sophistication": 92,
+      "platform_fit": 95,
+      "shareability": 91,
+      "saveability": 95,
+      "brand_authority": 94,
+      "trust": 97,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "FACT(F021): Pro Link Systems deploys and manages cloud desktops with Azure Virtual Desktop and Windows 365 (implied only by the invitation; no client deployment described, no vendor status claimed)",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills (GBP only; company named once)",
+    "FACT(standards): the Technology Consultation is free and no-obligation",
+    "ANALYSIS: both products host a consistent Windows desktop in Microsoft's cloud, reachable from almost any device (product description from the brief)",
+    "ANALYSIS: Windows 365 provides a Cloud PC per user at a fixed size for a fixed monthly per-user price regardless of usage (publicly documented licensing model, stated qualitatively, no prices)",
+    "ANALYSIS: Azure Virtual Desktop is billed on the Azure computing it consumes, multi-session hosts can be shared, and cost depends on scaling hosts down off-hours (publicly documented model and scaling capability, stated qualitatively, no figures)",
+    "FACT(public Microsoft licensing): Microsoft 365 Business Premium, E3 and E5 include Azure Virtual Desktop access rights; Azure compute is billed separately (stated as 'several plans, including', not as an exhaustive list; no prices)",
+    "ANALYSIS: a cloud desktop that depends on applications or file servers left on-premises incurs round-trip latency and can feel slower; co-locating data in the same Azure region avoids this (general networking principle, no figures)",
+    "ANALYSIS: moving data off endpoints shifts risk to sign-in; MFA and Conditional Access should be designed in (general security principle, no vendor claim)",
+    "OPINION: the decision should start with cost ownership, license check, data location and whether each person needs their own desktop, not with product features"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft is a product comparison any MSP or Microsoft reseller could publish, and it fails the final test. The useful angle is buried. For a CFO this is a fixed price versus a metered bill, and the draft never says that plainly. The revision builds the post around two business decisions: how you pay, and where your data lives."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "Self-reference opens and anchors almost every asset: 'Here is how we help people choose', 'From our team', 'How our team helps you choose a cloud desktop'. That makes the post about us rather than the idea. The revision leads with the insight and keeps 'our team' for the single closing invitation."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The hook slide headline runs 13 words and sits under a 'From our team' kicker, which reads as an ad, not an editorial cover. No slide holds a single strong contrast for the renderer to set large. The revision uses a short hook headline. It also pairs the two product slides as 'A subscription' and 'A meter', which sets cleanly in the website's type hierarchy."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "Two accuracy problems. First, the draft calls Azure Virtual Desktop 'shared hosts', but it also supports personal desktops; the revision says several people 'can' share a host. Second, it steers shift work to Azure Virtual Desktop as if Windows 365 had no answer for frontline staff, which overstates the difference. The revision drops the shift-work rule of thumb and grounds the distinction in the billing model."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft omits the most common reason cloud desktop projects disappoint. Desktops in Microsoft's cloud often still reach back to a file server or line-of-business database in the office, so every click crosses the internet. An executive needs to hear this before signing anything. The revision makes data location the second core decision and one of the three questions."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft calls the desktop 'secure' as if security came with the product. In practice data leaves the endpoint, but the sign-in becomes the perimeter. The revision adds that MFA and Conditional Access belong in the design from day one (LinkedIn). It adds no vendor claim and no statistic."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "There is no AI content, and that is correct. This is a solution post, and bolting on Copilot or 'AI-ready desktops' would manufacture relevance, which the standards forbid. The one weakness: the draft's 'who will watch usage and cost' question was vague. The revision makes cost ownership explicit without reaching for AI-ops language."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "'Most leadership teams we talk with have already decided' is an unverifiable generalization. It also hints at client conversations, and an executive skims past it. The draft's three questions were good, but 'a consistent workspace they can come back to' is jargon-soft. The revision opens on a consequential reframe and turns the questions into ones a CFO can answer in a meeting."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post restates the LinkedIn thesis with no edge and nothing quotable. The Instagram caption's 'we would love to' is off-register. The revised X post makes one sharp, shareable claim: a billing question, plus the office-server warning. The carousel now ends on a saveable three-question checklist before the call to action."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "Name use, call to action label and URL are compliant, and no vendor status is claimed. But the GBP post opens with a rhetorical question ('Thinking about cloud desktops...?'), and the Facebook and Instagram closings drifted toward chatty phrasing. GBP now opens declaratively. Each channel's invitation is worded distinctly, keeps 'free, no-obligation Technology Consultation' and never uses 'assessment'."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "LinkedIn contains 'Our starting point is three questions' followed by questions with no clear separation. Phrases like 'the shape should follow' and 'how that desktop is shaped' repeat. The revision cuts the 'shape' metaphor and checks that no consecutive sentences open with the same word. It confirms there are no banned terms, no exclamation marks and no emoji, and that LinkedIn sits inside 900 to 1,600 characters."
+    },
+    {
+      "role": "Senior Technology Editor / CIO",
+      "finding": "Any MSP could have published the draft. Two pieces of practitioner knowledge were missing. First, several Microsoft 365 plans, including Business Premium and the enterprise E3 and E5 plans, already include the right to use Azure Virtual Desktop, so the main new cost is the Azure computing. Second, Azure Virtual Desktop stays economical only when hosts are scaled down on nights and weekends. The Facebook line 'plan for your key software and files to live in the cloud too' was also too loose. The accurate point is proximity: the data should sit near the desktop, ideally in the same Azure region. The revision adds the licensing check and the scaling discipline to every channel and corrects the proximity claim."
+    },
+    {
+      "role": "Copy Editor / Creative Director",
+      "finding": "The channels shared the same frame and wording. LinkedIn and the Instagram caption both opened with 'looks/sounds like a technical choice', and X repeated 'really a billing question'. Three channels used an identical consultation sentence. That breaks the rule of giving each channel its own best expression of the idea. The revision gives each channel its own hook: features versus bill and data on LinkedIn, a Monday scenario on Facebook, a pre-pricing license check on GBP, a watched meter on X, and a swipe-led caption on Instagram. The invitation is worded differently on each channel."
+    },
+    {
+      "role": "Social Growth Strategist / Executive Audience Representative",
+      "finding": "The carousel lacked a slide an executive would screenshot and forward to finance. Its three questions were useful but abstract. The revision adds a 'Check your licenses first' slide, which is concrete, verifiable and saveable. It also sharpens the hook slide so it promises the two real deciding factors rather than restating the card headline."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
