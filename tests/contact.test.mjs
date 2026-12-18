@@ -1299,14 +1299,26 @@ test("all new switches off (the default) = v5.2: a token is ignored, Cloudflare 
   assert.deepEqual(Object.keys(h.json.queue).sort(), ["failed", "held", "oldest_held_min", "oldest_pending_min", "pending"]);
 });
 
-test("CONTACT_ROUTE is off unless exactly 'signature' or 'on': unset, off, yes, true, 1 leave a campaign submission delivered individually", async () => {
-  for (const v of [undefined, "", "off", "yes", "true", "1", "signatures"]) {
+// The code default for CONTACT_ROUTE (ROUTE_DEFAULT in contact.js), as released.
+const ROUTE_DEFAULT_EXPECTED = "off";
+test("CONTACT_ROUTE: every plain 'off' stops routing; 'signature' and the retired 'on' route campaigns; unset or anything else = the code default", async () => {
+  const routed = async (v) => {
     resetWorld();
     const { db, env } = fresh(v === undefined ? {} : { CONTACT_ROUTE: v });
+    nextSweep();
     const j = (await post(tefgm(0), { env })).json;
-    assert.equal(row(db, j.refNumber).status, "sent", String(v));
-    assert.equal(notifications().length, 1, String(v));
+    const p = payloadOf(db, j.refNumber);
+    assert.equal(j.received, true, String(v));
+    return { cat: p.cat, mode: p.routeMode, individual: notifications().length === 1 };
+  };
+  for (const v of ["off", "OFF", " Off ", "0", "false", "no", "none", "disabled", "disable"]) {
+    assert.deepEqual(await routed(v), { cat: "B", mode: "off", individual: true }, `emergency stop "${v}"`);
   }
+  for (const v of ["signature", "SIGNATURE", "on", "On"]) {
+    assert.deepEqual(await routed(v), { cat: "C", mode: "signature", individual: false }, `"${v}"`);
+  }
+  const dflt = ROUTE_DEFAULT_EXPECTED === "off" ? { cat: "B", mode: "off", individual: true } : { cat: "C", mode: "signature", individual: false };
+  for (const v of [undefined, "", "yes", "true", "1", "signatures", "auto"]) assert.deepEqual(await routed(v), dflt, `default for "${v}"`);
 });
 
 test("CONTACT_ROUTE=signature (with or without Turnstile): a known campaign goes to the suspected-automated digest, at most every 4 hours; stored, listed in full, never confirmed; everything else is individual", async () => {
@@ -1357,7 +1369,7 @@ test("EMERGENCY STOP: switching CONTACT_ROUTE off sends whatever is queued at th
   for (let i = 0; i < 4; i++) { bots.push((await post(tefgm(i), { env })).json); advance(60); }
   assert.equal(spamDigests().length, 1, "the first digest went out at once");
   assert.deepEqual(bots.map((j) => row(db, j.refNumber).status), ["sent", "spamq", "spamq", "spamq"]);
-  delete env.CONTACT_ROUTE;                                        // switched off (+ redeploy), 3 minutes later
+  env.CONTACT_ROUTE = "off";                                       // switched off (+ redeploy), 3 minutes later
   nextSweep();
   await get("/api/contact?health=1", { env });
   const digests = spamDigests();
@@ -1416,7 +1428,7 @@ test("routing never sends a Turnstile-verified visitor, a staff test, a staging 
   }
 });
 
-test("CONTACT_ROUTE=on: also a likely-automated verdict with evidence in its own content, sent without the page script; real-looking inquiries never", async () => {
+test("the broader 'on' mode is RETIRED (= signature): a likely-automated verdict without a campaign signature is delivered individually, like every real-looking inquiry", async () => {
   resetWorld();
   const { db, env } = fresh({ CONTACT_ROUTE: "on" });
   const spamText = "Лучшие предложения недели для вашего бизнеса, скидки до 70% https://a.fictional.ru/1 https://b.fictional.ru/2 " +
@@ -1427,10 +1439,11 @@ test("CONTACT_ROUTE=on: also a likely-automated verdict with evidence in its own
       message: spamText }, { env })).json);
     advance(700);
   }
-  // (the first digest goes out at the next sweep, so a queued row may already read "sent": the category is what counts)
-  assert.deepEqual(out.map((j) => payloadOf(db, j.refNumber).cat), ["B", "C", "C"], "the first copy is only 'possible': individual");
-  assert.deepEqual(out.map((j) => row(db, j.refNumber).confirm).slice(1), ["skipped:spam-digest", "skipped:spam-digest"]);
-  assert.equal(notifications().length, 1);
+  // Until 2026-12-18 the 2nd and 3rd went to the digest. Now: recorded as likely-automated, still individual.
+  assert.deepEqual(out.map((j) => shadowOf(db, j.refNumber).verdict), ["possible", "likely-automated", "likely-automated"]);
+  assert.deepEqual(out.map((j) => payloadOf(db, j.refNumber).cat), ["B", "B", "B"]);
+  assert.deepEqual(out.map((j) => payloadOf(db, j.refNumber).routeMode), ["signature", "signature", "signature"]);
+  assert.equal(notifications().length, 3);
   const real = [fields({ message: "help" }), fields({ email: "", phone: "(818) 555-0142" }), noScript(fields()),
     noScript(fields({ message: "Our server keeps crashing, see https://riveradental.net/locations for our offices." })),
     noScript(fields({ first_name: "", last_name: "", company: "", message: "", email: `pat.${uniq()}@gmail.com` }))];
@@ -1439,7 +1452,7 @@ test("CONTACT_ROUTE=on: also a likely-automated verdict with evidence in its own
     assert.equal(j.received, true);
     assert.equal(payloadOf(db, j.refNumber).cat, "B", JSON.stringify(payloadOf(db, j.refNumber).shadow));
   }
-  assert.equal(notifications().length, 1 + real.length, "each real-looking one emailed individually");
+  assert.equal(notifications().length, 3 + real.length, "each one emailed individually");
 });
 
 // ================================================================= FALSE-POSITIVE VALIDATION (owner's v5.3 approval §3, 2026-12-18)
@@ -1449,9 +1462,11 @@ test("CONTACT_ROUTE=on: also a likely-automated verdict with evidence in its own
 // fields were filled, business or personal email, message length and layout, capitals, a web address typed into the
 // company field, overseas wording, a foreign phone format, the page). The 8 came through the old form service, so there
 // is no server-side record of their network or script: each is tried as a normal browser sends it today (the page
-// script's markers) AND in the worst case (no JavaScript, an old cached page). CONTACT_ROUTE=signature (the approved
-// mode) must deliver every one individually and at once; the broader "on" mode is only recorded (FP_REPORT=<file>
-// writes the table).
+// script's markers) AND in the worst case (no JavaScript, an old cached page). Every routing setting (the code default,
+// "signature", and "on", which is retired and now means "signature") must deliver every one individually and at once.
+// The first run of this validation (on the code of 91ef4b2^, when "on" still meant "any likely-automated verdict")
+// found 1 false positive in "signature" (fixed: case E3) and 3 in "on" (case S9 with I12's shape, no JavaScript):
+// that is why "on" was retired. FP_REPORT=<file> writes the table.
 const FP_URL = (page) => "https://prolinksystems.com/" + (page === "home" ? "" : page);
 const FP_RFP = ["Managed IT provider: requirements",
   "We are a Los Angeles nonprofit in behavioral health looking for a new managed IT services provider: a responsive, security-focused partner with nonprofit and HIPAA experience, mixed Mac and Windows devices, and Google Workspace.",
@@ -1529,7 +1544,7 @@ function fpScript(f, on) {
 }
 function fpRecord(db, j, extra) {
   const r = row(db, j.refNumber), p = payloadOf(db, j.refNumber);
-  const out = { ...extra, received: j.received === true, kind: r.kind, cat: p.cat, route: p.route, status: r.status,
+  const out = { ...extra, received: j.received === true, kind: r.kind, cat: p.cat, route: p.route, routeMode: p.routeMode, status: r.status,
     verdict: p.shadow ? p.shadow.verdict : null, score: p.shadow ? p.shadow.score : null, reasons: p.shadow ? p.shadow.reasons : [] };
   fpReport.push(out);
   return out;
@@ -1539,86 +1554,96 @@ function fpAssertIndividual(o, msg) {
   assert.notEqual(o.cat, "C", msg + ": never the suspected-automated digest");
   assert.equal(o.status, "sent", msg + ": delivered individually during the visitor's own request");
 }
+// undefined = CONTACT_ROUTE unset (the code default as released)
+const FP_MODES = [undefined, "signature", "on"];
+const fpEnv = (mode) => fresh(mode === undefined ? {} : { CONTACT_ROUTE: mode });
 
-test("FALSE-POSITIVE VALIDATION §3: with CONTACT_ROUTE=signature the shapes of the 8 genuine inquiries of Jul-Sep 2026 and every single-submission case are delivered individually at once, with or without the page script ('on' mode recorded only)", async () => {
-  for (const mode of ["signature", "on"]) {
+test("FALSE-POSITIVE VALIDATION §3: the shapes of the 8 genuine inquiries of Jul-Sep 2026 and every single-submission case are delivered individually at once, with or without the page script, in every routing setting", async () => {
+  for (const mode of FP_MODES) {
     for (const script of [true, false]) {
       for (const c of [...FP_HISTORICAL, ...FP_SINGLE]) {
         resetWorld();
-        const { db, env } = fresh({ CONTACT_ROUTE: mode });
+        const { db, env } = fpEnv(mode);
         const j = (await post(fpScript({ ...c.f, source_page: c.page, page_url: FP_URL(c.page) }, script), { env, ip: c.ip })).json;
-        const o = fpRecord(db, j, { id: c.id, mode, script });
-        if (mode === "signature") {
-          fpAssertIndividual(o, `${c.id} (script ${script})`);
-          assert.equal(notifications().length, 1, `${c.id}: one individual notification`);
-        }
+        const o = fpRecord(db, j, { id: c.id, mode: mode || "(default)", script });
+        fpAssertIndividual(o, `${c.id} (route ${mode}, script ${script})`);
+        assert.equal(notifications().length, 1, `${c.id}: one individual notification`);
       }
     }
   }
 });
 
-test("FALSE-POSITIVE VALIDATION §3: shared networks and repeats (corporate VPN, colleagues, a frustrated prospect) and genuine inquiries during a campaign flood are all delivered individually with CONTACT_ROUTE=signature", async () => {
-  for (const mode of ["signature", "on"]) {
+test("FALSE-POSITIVE VALIDATION §3: shared networks and repeats (corporate VPN, colleagues, a frustrated prospect, someone on a campaign's network) and genuine inquiries during a campaign flood are all delivered individually, in every routing setting", async () => {
+  for (const mode of FP_MODES) {
     for (const script of [true, false]) {
-      const label = (id) => ({ id, mode, script });
+      const label = (id) => ({ id, mode: mode || "(default)", script });
       // S7 corporate VPN: four people from different companies leave through one exit address within 40 minutes.
       resetWorld();
-      let { db, env } = fresh({ CONTACT_ROUTE: mode });
+      let { db, env } = fpEnv(mode);
       const vpn = [["Owen", "owen@northgateins.com", "Renewal quote for managed IT, 15 seats."], ["Lena", "lena.k@brightwaterlaw.com", "Our firm needs help desk support."],
         ["Raj", "raj@cedarcrestmfg.com", "Looking for network and firewall support."], ["Tess", "tess@silverlakedesign.co", "Do you support Macs?"]];
       for (const [n, e, m] of vpn) {
         const j = (await post(fpScript({ first_name: n, email: e, message: m, source_page: "contact", page_url: FP_URL("contact") }, script), { env, ip: "192.0.2.10" })).json;
-        const o = fpRecord(db, j, label("S7 corporate VPN: " + n));
-        if (mode === "signature") fpAssertIndividual(o, "S7 " + n);
+        fpAssertIndividual(fpRecord(db, j, label("S7 corporate VPN: " + n)), "S7 " + n);
         advance(600);
       }
       // S10 three colleagues of one organization, one office network, within 45 minutes.
       resetWorld();
-      ({ db, env } = fresh({ CONTACT_ROUTE: mode }));
+      ({ db, env } = fpEnv(mode));
       for (const [n, m] of [["Carla", "Our office needs a new IT provider."], ["Ben", "Following up for our office: we have 30 users."], ["Ivy", "I'm the office manager; please call me about IT support."]]) {
         const j = (await post(fpScript({ first_name: n, last_name: "Ng", email: `${n.toLowerCase()}@westsidepediatrics.org`, company: "Westside Pediatrics",
           message: m, source_page: "healthcare-it-services", page_url: FP_URL("healthcare-it-services") }, script), { env, ip: "192.0.2.20" })).json;
-        const o = fpRecord(db, j, label("S10 colleague: " + n));
-        if (mode === "signature") fpAssertIndividual(o, "S10 " + n);
+        fpAssertIndividual(fpRecord(db, j, label("S10 colleague: " + n)), "S10 " + n);
         advance(900);
       }
       // S9 a frustrated prospect: four tries in 12 minutes, one address, the name typed differently, from one network;
       // and the same with I12's shape (capitals, a web address as the company), the strongest look-alike.
       for (const shape of ["plain", "I12"]) {
         resetWorld();
-        ({ db, env } = fresh({ CONTACT_ROUTE: mode }));
+        ({ db, env } = fpEnv(mode));
         const tries = [["Sam", "Ortiz", "Hello, we need IT help for our office."], ["Samuel", "Ortiz", "Hello? Still waiting to hear back."],
           ["Sam", "O.", "Please call me, this is urgent!!"], ["sam", "ortiz", "Third time trying. Call 818-555-0166 please."]];
         for (const [fn, ln, m] of tries) {
           const base = shape === "I12" ? { first_name: fn.toUpperCase(), last_name: ln.toUpperCase(), email: "SAM.ORTIZ@ORTIZHOMEHEALTHQA.NET", company: "WWW.ORTIZHOMEHEALTHQA.NET" }
             : { first_name: fn, last_name: ln, email: "sam@ortizplumbing.com", company: "Ortiz Plumbing" };
           const j = (await post(fpScript({ ...base, phone: "818-555-0166", message: m, source_page: "contact", page_url: FP_URL("contact") }, script), { env, ip: "192.0.2.30" })).json;
-          const o = fpRecord(db, j, label(`S9 frustrated prospect (${shape}): ${fn} ${ln}`));
-          if (mode === "signature") fpAssertIndividual(o, `S9 ${shape} ${fn} ${ln}`);
+          fpAssertIndividual(fpRecord(db, j, label(`S9 frustrated prospect (${shape}): ${fn} ${ln}`)), `S9 ${shape} ${fn} ${ln}`);
           advance(240);
         }
-        if (mode === "signature") assert.equal(notifications().length, 4, "S9: each try reaches info@ on its own");
+        assert.equal(notifications().length, 4, "S9: each try reaches info@ on its own");
       }
       // S11 genuine inquiries in the middle of a campaign flood (24 campaign posts from 3 networks, 1 a minute).
       resetWorld();
-      ({ db, env } = fresh({ CONTACT_ROUTE: mode }));
+      ({ db, env } = fpEnv(mode));
       nextSweep();
-      const genuine = [];
       for (let i = 0; i < 24; i++) {
         const bot = (await post(tefgm(i), { env, ip: `203.0.113.${100 + (i % 3)}` })).json;
         const ob = fpRecord(db, bot, label("S11 campaign post " + i));
-        if (mode === "signature") assert.equal(ob.cat, "C", "the campaign itself is routed");
+        assert.equal(ob.cat, ob.routeMode === "off" ? "B" : "C", "the campaign itself is routed whenever routing is on");
         if (i === 7 || i === 15) {
           const before = notifications().length;
           const j = (await post(fpScript(fields({ source_page: "managed-it-services", page_url: FP_URL("managed-it-services") }), script), { env })).json;
-          const o = fpRecord(db, j, label("S11 genuine during the flood #" + (genuine.length + 1)));
-          genuine.push(o);
-          if (mode === "signature") {
-            fpAssertIndividual(o, "S11 genuine");
-            assert.equal(notifications().length, before + 1, "S11: its own notification went out during its request");
-          }
+          fpAssertIndividual(fpRecord(db, j, label("S11 genuine during the flood")), "S11 genuine");
+          assert.equal(notifications().length, before + 1, "S11: its own notification went out during its request");
         }
         advance(60);
+      }
+      // S12 a person on the SAME network as a campaign burst (a shared VPN exit or office): 12 campaign posts from that
+      // network within 15 minutes, then the person. With routing on, the routed campaign does not count towards the
+      // network's flood rule, so the person is individual and immediate. (With routing off the v5.2 flood rule still
+      // holds them for the hourly [HELD] digest: recorded, and the reason routing helps here.)
+      resetWorld();
+      ({ db, env } = fpEnv(mode));
+      nextSweep();
+      for (let i = 0; i < 12; i++) { await post(tefgm(i), { env, ip: "203.0.113.150" }); advance(75); }
+      const before = notifications().length;
+      const j = (await post(fpScript(fields({ first_name: "Noor", last_name: "Haddad", company: "Haddad Architects", email: `noor.${uniq()}@haddadarch.com`,
+        message: "We need help with our office network.", source_page: "contact", page_url: FP_URL("contact") }), script), { env, ip: "203.0.113.150" })).json;
+      const o = fpRecord(db, j, label("S12 person on a campaign's network"));
+      if (o.routeMode === "off") assert.equal(o.status, "held", "routing off: the existing flood rule (hourly digest)");
+      else {
+        fpAssertIndividual(o, "S12");
+        assert.equal(notifications().length, before + 1, "S12: its own notification went out during its request");
       }
     }
   }

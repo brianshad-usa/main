@@ -18,16 +18,18 @@
  *     A missing, expired, reused or invalid token, a blocked script, no JavaScript, a Cloudflare outage, wrong keys
  *     or a mismatch all mean "not verified": the inquiry is stored and delivered like any other. The result is a
  *     grey line in the notification. Health ignores Turnstile entirely.
- *   - Routing (v5.3; CONTACT_ROUTE, off by default): A = Turnstile-verified with no strong automated signs
+ *   - Routing (v5.3; CONTACT_ROUTE, see ROUTE_DEFAULT): A = Turnstile-verified with no strong automated signs
  *     (individual email; the only visitors a "verified" confirmation can go to; not held by its network's flood
- *     rule); B = everyone else and every uncertain case (individual email, as before); C = high-confidence
- *     automated: a verified campaign signature ("signature"), or also, in mode "on", a likely-automated verdict
- *     with 2+ points of evidence in its own content sent without the page script. Never a verified visitor, a test
- *     or a staging submission, never when the pattern check is off or failed, never for a missing or failed token
- *     alone. C rows are stored (status "spamq") and listed IN FULL in a "[SPAM DIGEST]" email: the first at the
- *     next sweep, then at most one every 4 hours, 100 per email; nothing is discarded. The sender gets the same
- *     reply as anyone. Without D1 there is no digest: C becomes B. Switching CONTACT_ROUTE off (an emergency stop)
- *     makes new submissions individual again and sends anything still queued at the next sweep.
+ *     rule); B = everyone else and every uncertain case (individual email, as before); C = a verified CAMPAIGN
+ *     SIGNATURE only (SIGNATURES below). The broader "on" mode (any likely-automated verdict) was retired on
+ *     2026-12-18: the false-positive validation showed it could route a real prospect retrying without JavaScript,
+ *     so "on" now means "signature". Never a verified visitor, a test or a staging submission, never when the
+ *     pattern check is off or failed, never for a missing or failed token alone. C rows are stored (status
+ *     "spamq") and listed IN FULL in a "[SPAM DIGEST]" email: the first at the next sweep, then at most one every
+ *     4 hours, 100 per email; nothing is discarded. The sender gets the same reply as anyone. C rows do not count
+ *     towards their network's flood rule (they send no individual email), so a person sharing a network with a
+ *     campaign is not held because of it. Without D1 there is no digest: C becomes B. Switching CONTACT_ROUTE off
+ *     (an emergency stop) makes new submissions individual again and sends anything still queued at the next sweep.
  *   - A submission needs ONE thing: a way to reply. A plausible email address (x@y.z), or a phone number with at
  *     least 7 digits in any format (+44 20 …, (818) 555-0100 x204, 818.555.0100). Name, company, message and
  *     every dropdown are optional. A typo'd email with a phone number is accepted (we can call).
@@ -88,7 +90,7 @@
  *   - Pattern check (2026-12-18): a stricter multi-signal check (content, identity pattern, how it was sent,
  *     behaviour of the sending network) records what it says ("likely-automated", "possible", "none" or
  *     "unavailable", with reasons) in the stored row (payload.shadow), one daily counter and a grey line in the
- *     notification. OBSERVATION ONLY unless CONTACT_ROUTE is on (then only routing C above reads it).
+ *     notification. Routing C above reads only its campaign-signature reasons; everything else is OBSERVATION ONLY.
  *     "Likely automated" needs two independent kinds of evidence, one of them in the submission itself; it never
  *     uses location, IP reputation, VPNs, email providers, missing optional fields, short messages, timing,
  *     cookies, JavaScript or language on their own. Its one lookup (the last 100 submissions of the past 24
@@ -132,8 +134,10 @@
  *                       keys = every inquiry "not verified" (still delivered). CONTACT_TURNSTILE_APPEARANCE
  *                       (always / execute / interaction-only, default interaction-only), CONTACT_TURNSTILE_TIMEOUT_MS
  *                       (default 2500).
- *   CONTACT_ROUTE       "signature" (known campaigns only) or "on" (also multi-signal) sends category C to the
- *                       separate digest; CONTACT_SPAM_DIGEST_EVERY = seconds between digests (default 14400).
+ *   CONTACT_ROUTE       "off" (also 0, false, no, none, disabled) = EMERGENCY STOP: every inquiry individual, the
+ *                       digest queue released at the next sweep. "signature" (or the retired "on") = verified
+ *                       campaigns go to the separate digest. Unset or anything else = ROUTE_DEFAULT.
+ *                       CONTACT_SPAM_DIGEST_EVERY = seconds between digests (default 14400).
  * TURNSTILE_SECRET_KEY is no longer read here, but the checkout (functions/api/checkout/start.js) still uses it:
  * never delete it.
  */
@@ -564,23 +568,30 @@ async function verifyTurnstile(env, token, idem, host) {
   return { s: "verified", codes: [] };
 }
 
-// ---------------------------------------------------------------- routing (v5.3; CONTACT_ROUTE, off by default)
-// "off" (default): every inquiry is delivered individually (the v5.2 behaviour, with the flood hold).
+// ---------------------------------------------------------------- routing (v5.3; CONTACT_ROUTE)
+// "off": every inquiry is delivered individually (the v5.2 behaviour, with the flood hold).
 // "signature": only submissions matching a verified campaign signature go to the suspected-automated digest.
-// "on": also a "likely-automated" verdict with at least 2 points of evidence in the submission's own content
-//       (links, markup, spam wording, a signature), sent without the page's script.
+// The broader "on" mode (also a likely-automated verdict) was RETIRED on 2026-12-18 after the false-positive
+// validation (tests/contact.test.mjs, "FALSE-POSITIVE VALIDATION"): "on" now means "signature". Widening routing
+// beyond verified signatures needs the owner's approval and its own validation first.
+// The switch is the owner's emergency stop, so every plain way of saying "off" stops it; unset or anything else
+// means ROUTE_DEFAULT (code, released and rolled back like any change).
+const ROUTE_DEFAULT = "off";
+const ROUTE_OFF = new Set(["off", "0", "false", "no", "none", "disabled", "disable"]);
 function routeMode(env) {
   const m = String((env && env.CONTACT_ROUTE) || "").trim().toLowerCase();
-  return m === "signature" || m === "on" ? m : "off";
+  if (ROUTE_OFF.has(m)) return "off";
+  if (m === "signature" || m === "on") return "signature";
+  return ROUTE_DEFAULT;
 }
 
 // "A" = Turnstile-verified with no strong automated signs (individual, immediate; the only confirmation-eligible
-// category); "C" = high-confidence automated (stored, then listed in the suspected-automated digest; never discarded);
-// "B" = everyone else, the default whenever anything is uncertain or unavailable (individual, immediate).
-// C needs routing switched on, a real lead (never a test or staging), NO Turnstile verification and a working pattern
-// check, plus a campaign signature (mode "signature" or "on") or, in mode "on", a likely-automated verdict with 2+
-// content points sent without the page script. Never on its own: a missing or failed token, location, network, VPN,
-// timing, a short or blank message, unusual names, personal email providers, missing optional fields.
+// category); "C" = a verified campaign signature (stored, then listed in the suspected-automated digest; never
+// discarded); "B" = everyone else, the default whenever anything is uncertain or unavailable (individual, immediate).
+// C needs routing on, a real lead (never a test or staging), NO Turnstile verification, a working pattern check and
+// a campaign signature in the submission itself. Never on its own: a missing or failed token, location, network,
+// VPN, timing, missing JavaScript, a short or blank message, unusual names, personal email providers, missing
+// optional fields, or any other automated sign (owner's approval of 2026-12-18, section 2).
 // ts = null while a token is still being checked: then neither A nor C (C is decided only once the check is done).
 function categorize(env, s, kind, ts, shadow) {
   const verified = !!ts && ts.s === "verified";
@@ -588,7 +599,6 @@ function categorize(env, s, kind, ts, shadow) {
   const mode = routeMode(env);
   if (ts && !verified && mode !== "off" && sh && (kind === "lead" || kind === "suspected")) {
     if (sh.reasons.some((r) => String(r).startsWith("known-campaign:"))) return { cat: "C", why: "campaign-signature", mode };
-    if (mode === "on" && !s.script && sh.verdict === "likely-automated" && Number(sh.content) >= 2) return { cat: "C", why: "likely-automated", mode };
   }
   if (verified && (!sh || sh.verdict !== "likely-automated")) return { cat: "A", why: "verified", mode };
   return { cat: "B", why: verified ? "verified-with-automated-signs" : ts ? ts.s : "pending", mode };
@@ -1178,7 +1188,7 @@ async function spamDigest(env, d, hostc, now) {
     try { p = JSON.parse(r.payload || "null"); } catch (e) {}
     const f = (p && p.f) || {}, a = (p && p.attr) || {};
     const sh = p && p.shadow && Array.isArray(p.shadow.reasons) ? p.shadow.reasons.join(", ") : "";
-    const why = [p && p.route === "campaign-signature" ? "matches a known automated campaign" : "looks automated (several independent signs)",
+    const why = [p && p.route === "campaign-signature" ? "matches a known automated campaign" : "looks automated (several independent signs; retired rule)",
       sh ? "signs: " + sh : "", p && p.ts && p.ts.s !== "off" ? "Turnstile: " + (TS_TEXT[p.ts.s] || p.ts.s).split(":")[0] : ""].filter(Boolean).join(" · ");
     return `<tr><td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top;white-space:nowrap">${esc(r.ref)}<br><span style="color:#666">${esc(pt(r.created))}</span></td>` +
       `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc((f.first_name + " " + f.last_name).trim() || "(no name)")}</strong>` +
@@ -1187,7 +1197,7 @@ async function spamDigest(env, d, hostc, now) {
       `<span style="color:#7a4b00">${esc(why)}</span><div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(clip(f.message, 400))}</div></td></tr>`;
   });
   const html = `<h2 style="margin:0 0 6px">${total} website ${total === 1 ? "submission looks" : "submissions look"} automated</h2>` +
-    `<p>These matched a known automated campaign${routeMode(env) === "on" ? " or showed several independent automated signs" : ""}, so instead of one email each ` +
+    `<p>These matched a known automated campaign, so instead of one email each ` +
     `they are listed here${total > rows.length ? ` (the first ${rows.length}; the next digest lists the rest)` : ""}. Nothing was discarded, and none of them got a confirmation email. ` +
     `<strong>If one is a real prospect, reply to them personally</strong> (and tell Claude, so the rule can be corrected).</p>` +
     `<table style="border-collapse:collapse;font-size:13px">${items.join("")}</table>`;
@@ -1377,7 +1387,11 @@ async function acceptDurable(ctx, d, s) {
     d.prepare("SELECT ref, kind, confirm FROM inquiry WHERE idem = ?1").bind(s.idem || "-"),
     d.prepare("SELECT ref, kind, confirm, created FROM inquiry WHERE chash = ?1 AND hostc = ?2 AND created > ?3 ORDER BY created DESC LIMIT 1")
       .bind(s.chash, s.hostc, s.now - 86400),
-    d.prepare("SELECT COUNT(*) AS n FROM inquiry WHERE iph = ?1 AND created > ?2").bind(s.iph || "-", s.now - 3600),
+    // The network's submissions in the last hour (flood rule, repeat-sender score, pattern check), not counting those
+    // routed to the suspected-automated digest: they send no individual email, so a person on a network a campaign
+    // also uses is not held because of the campaign. (Without routing no row is marked so: the v5.2 count.)
+    d.prepare("SELECT COUNT(*) AS n FROM inquiry WHERE iph = ?1 AND created > ?2 AND (confirm IS NULL OR confirm <> 'skipped:spam-digest')")
+      .bind(s.iph || "-", s.now - 3600),
     d.prepare("SELECT k, n FROM contact_metric WHERE day = ?1 AND k IN (?2, ?3)").bind(day, s.hostc + ":gov:stored", s.hostc + ":gov:mailed"),
   ]), env);
   const byIdem = rowsOf(res, 0)[0];
