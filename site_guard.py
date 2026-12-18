@@ -620,6 +620,30 @@ for path, detail in google_reviews.problems(ROOT):
     V(23, path, detail)
 
 # --------------------------------------------------------------------------- #
+# 24: SiteFootprint session replay (2026-12-17, Brian). It loads ONLY through
+#     /assets/js/consent.js (analytics consent, Global Privacy Control, late
+#     load), never from a tag pasted into a page, and never on the checkout
+#     flow: a page with a checkout form, an order thank-you panel or the
+#     Microsoft 365 access-approval step must carry
+#     <meta name="pls-recording" content="off"> (the order number and the
+#     client's tenant ID ride in those pages' addresses).
+# --------------------------------------------------------------------------- #
+SF_OFF = '<meta name="pls-recording" content="off">'
+SF_FLOW = re.compile(r"data-checkout-product|data-checkout-thankyou|admin_consent")
+SF_SKIP = {".git", ".github", "chrome", "editorial", "functions", "node_modules", "tools", "apps", "videos"}
+for dirpath, dirnames, filenames in os.walk(ROOT):
+    dirnames[:] = [d for d in dirnames if d not in SF_SKIP]
+    for fname in filenames:
+        if not fname.endswith(".html"):
+            continue
+        p = os.path.join(dirpath, fname)
+        src = read(p)
+        if "sitefootprint" in src.lower():
+            V(24, rel(p), "SiteFootprint referenced in the page: it loads only through /assets/js/consent.js")
+        if SF_FLOW.search(src) and SF_OFF not in src:
+            V(24, rel(p), "checkout-flow page without " + SF_OFF)
+
+# --------------------------------------------------------------------------- #
 # Report
 # --------------------------------------------------------------------------- #
 advisory = "--fix-report" in sys.argv[1:]

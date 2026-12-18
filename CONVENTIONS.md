@@ -1106,13 +1106,14 @@ that I would like to host on our site similarly". Every app follows this one pat
   We Serve Across Los Angeles" (they are inside the city, so never "beyond" or "just outside" it).
 - Supersedes the 2026-10-14 "Cannibalization split".
 
-## IT Support Ads landing page (2026-12-17, Brian's brief; staged, not live until he approves)
+## IT Support Ads landing page (2026-12-17, Brian's brief; released 2026-12-18 with his approval)
 
 - **`/business-it-support` is the Google Ads landing page for the "IT Support - Problem Aware" ad group**, built the
   same way as `/managed-it-services` (rules above apply word for word): `noindex, follow` with its self canonical, not
   in `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused header and footer (`OWN_CHROME` in
   `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads session is told before its URL, form
-  or tags change. The ad keeps pointing at `/it-help-desk` until Brian approves the destination change.
+  or tags change. Brian approved (2026-12-18) pointing ad 817871909747 here once the live page passed verification;
+  only the Ads session makes that change.
 - **`/it-help-desk` stays the organic help desk page** (`index, follow`, in the shared menu and footer, the Phase H
   keyword-map owner for "IT help desk"). The Ads page was split off rather than rewriting it so its rankings, internal
   links, redirects and backlink are untouched (organic baseline: war-room `ads/it-support-lp-2026-12-17/`).
@@ -1124,5 +1125,45 @@ that I would like to host on our site similarly". Every app follows this one pat
 - **Form:** the standard v5 lead form (one per page, `/contact-form.js`, `/api/contact`): Full name (optional),
   Company name (optional), Email, Phone, Message (optional); email OR phone is the only requirement; button "Speak
   With an IT Expert". No employee-count, business-email or qualification questions on this page.
-- **Tags:** the same set as `/it-help-desk` (consent, Google tag for Ads + GA4, UET, the click-to-call conversion); no
-  session recording.
+- **Tags:** the same set as `/it-help-desk` (consent, Google tag for Ads + GA4, UET, the click-to-call conversion). No
+  Hotjar or Clarity. SiteFootprint loads through `consent.js` here as on every page (next section).
+
+## SiteFootprint session replay (2026-12-17, Brian; live since 2026-12-17, REL-20261217-A)
+
+SiteFootprint is Brian's own session-replay analytics (`https://sitefootprint.brian-shad.workers.dev/t.js`, public
+site key `bbc7d26683b74373e4a89882`; the key is not a secret). Brian chose (2026-12-17): every page, staged first,
+checkout pages excluded, privacy page unchanged.
+- **Loaded only by `/assets/js/consent.js`**, never by a tag pasted into a page (site_guard check 24). That puts it
+  on every page that carries consent defaults (all of them, generators included) and keeps it under the visitor's
+  analytics choice, the same rule as Hotjar and Clarity: on by default in the US, off in the EEA/UK/CH until the
+  visitor allows analytics, off after an opt-out in Your Privacy Choices, and never with Global Privacy Control.
+- **Ad click ids never reach SiteFootprint:**
+  - SiteFootprint's own script (live 2026-12-17, sha256 `1bfea255…`) keeps only the path and `utm_*` tags of page
+    addresses and referrers. In place of `gclid`, `gbraid`, `wbraid`, `dclid`, `msclkid` or `fbclid` it sends the ad
+    network's name (`meta.click`), and it records hidden form fields only as empty placeholders.
+  - The loader therefore no longer skips ad-click pages when advertising measurement is off: Brian lifted that rule on
+    2026-12-17.
+  - If SiteFootprint's script ever stops stripping click ids, put the rule back (ads consent off + a click id in the
+    address or referrer = skip the page). The forms keep their own rule (see "Ad click ids follow advertising
+    consent").
+- **Late:** it loads on the first scroll / tap / key press, or 6 s after the page has loaded, so it never competes with
+  the page (Core Web Vitals, Ads landing-page experience). It is injected with `data-require-consent="true"` and told
+  to start (`siteFootprint.consent()`) only after a fresh consent check; a choice that no longer allows it calls
+  `optOut()` at once and removes SiteFootprint's own `sf_optout` flag, so the visitor's saved site choice stays the
+  one source of truth.
+- **Masking:** SiteFootprint masks every form field. Text is recorded as shown, so the loader adds class `sf-mask` to
+  the lead-form thank-you panels (`.form-success` and the success-name elements), which show the visitor's first
+  name. Any new place that shows what a visitor typed needs `sf-mask` (asterisks) or `sf-block` (grey box).
+- **Checkout flow excluded:** a page with a checkout form (`data-checkout-product`), an order thank-you panel
+  (`data-checkout-thankyou`) or the Microsoft 365 access-approval step (`admin_consent`) carries
+  `<meta name="pls-recording" content="off">` (check 24): card payment happens there, and the order number and the
+  client's tenant ID ride in those addresses. The product pages (`/self-service`, the two assessment pages) record.
+- **Data:** SiteFootprint refuses `*.pages.dev` previews (its owner, 2026-12-17), so previews do not reach its data.
+  Bump `CONSENT_VERSION` in `chrome/apply_chrome.py` and run it whenever `consent.js` changes.
+- **Releasing a new `?v=`:** never request the new versioned script address on prolinksystems.com until a page's HTML
+  shows the new version. Pages ignores the query, so an early request returns the OLD file, and Cloudflare then caches
+  it under the new address for a day (`max-age=86400`). This happened at the 2026-12-17 release and was fixed with
+  `20261217b`.
+- **Privacy page:** left unchanged by Brian's decision (2026-12-17), although it names only Clarity and Hotjar as page
+  recorders "on some pages". Do not edit the privacy wording without his request.
+- Tests: `node --test tests/consent.test.mjs` (consent defaults unchanged + every loader rule).
