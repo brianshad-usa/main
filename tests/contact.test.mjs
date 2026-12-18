@@ -636,7 +636,7 @@ const BOT_TEXT = ["Hola, quería saber su precio", "Hallo, ich wollte Ihren Prei
 // A direct POST (no form script: no form_version, no submission_id) like the 12/18 wave.
 // Like the real wave: a handful of addresses reused under different made-up names.
 function tefgm(i, over = {}) {
-  const n = ["Jesse", "Clinton", "Marvin", "Dwayne", "Roberta"][i % 5];
+  const n = ["Alex", "Jordan", "Casey", "Riley", "Morgan"][i % 5];   // invented names, not the real bots' input
   return Object.assign({ first_name: n + "TefGM", last_name: n + "TefGM", email: `user${i % 4}@mail${i % 4}.fictional-isp.net`,
     company: "google", message: BOT_TEXT[i % BOT_TEXT.length], firm_size: "1-10", source_page: "contact",
     page_url: "https://prolinksystems.com/contact" }, over);

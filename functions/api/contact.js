@@ -448,7 +448,7 @@ const SALES_PITCH = /\b(?:virtual assistants?|lead gen(?:eration)?|appointment s
 const MONEY_LURE = /\bproof of payment\b|\bearn \$\s?[\d,]{3,}|\$\s?[\d,]{7,}\s+(?:per|a)\s+(?:month|week|day)\b/i;
 const MARKUP_LINK = /\[url=|<a\s+href/i;
 const FILLER_COMPANY = /^(?:google|facebook|microsoft|amazon|apple|yahoo|gmail|youtube|instagram|tiktok)$/i;
-const BOT_NAME = /^[A-Za-z]{4,}[a-z][A-Z]{2,4}$/;       // "JesseTefGM", "ClintonwrithIZ" (not McDonald, DeShawn)
+const BOT_NAME = /^[A-Za-z]{4,}[a-z][A-Z]{2,4}$/;       // e.g. "AlexTefGM", "SamplenameQX" (not McDonald, DeShawn)
 const SHADOW_TEXT = { "likely-automated": "looks automated", possible: "some automated signs", none: "no automated signs",
   unavailable: "not available this time" };
 // Each stored record keeps its own text fingerprint (payload.shadow.t), so this lookup reads no message text.
