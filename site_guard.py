@@ -371,10 +371,6 @@ else:
 #     History: 2026-11-09 only name/email required (leads 7 -> 0 for 7 weeks);
 #     2026-11-26 Turnstile action rule; 2026-12-15 v5 removed every challenge;
 #     2026-12-16 no field is marked required, and every form has email + phone.
-#     2026-12-18 v5.3 (staged; owner approval before it is switched on): an
-#     optional FAIL-OPEN Turnstile signal that /contact-form.js loads only when
-#     /api/contact?cfg=1 returns a site key; never waited for, never blocking.
-#     The pages themselves still carry no widget or script (this check).
 #     The checkout (checkout.js, data-action="checkout") keeps its Turnstile.
 # --------------------------------------------------------------------------- #
 REQUIRED_WORDING = re.compile(r"name and email (?:are|is) required|fields? marked\b.{0,60}?\brequired|"

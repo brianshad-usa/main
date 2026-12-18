@@ -270,19 +270,6 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
   reCAPTCHA or hCaptcha (visible or invisible), no honeypot, no minimum fill time, no behavioral check, nothing
   that depends on cookies, consent, analytics, ad blockers, VPNs, Private Relay, IP reputation or country.
   **Enforced by `site_guard.py` check 19.** The checkout keeps its Turnstile (payment forms, a separate decision).
-- **The one exception, v5.3 (staged 2026-12-18 under the owner's revised brief; live only once the owner approves
-  switching it on):** an optional, **fail-open** Cloudflare Turnstile *signal* (`CONTACT_TURNSTILE=on` with a
-  dedicated Invisible or Non-interactive widget, never Managed). It is not a challenge: `/contact-form.js` never
-  waits for it and never shows a checkbox (it hides the widget if Cloudflare ever asks for one); the server stores
-  and delivers every inquiry whatever the token says (missing, failed, expired, timeout, outage, wrong keys). It may
-  only (a) make a visitor eligible for the confirmation email (`CONTACT_CONFIRM=verified`) and (b) keep a verified
-  visitor out of the flood hold and the digest; a missing or failed token is never a reason on its own for
-  anything. The pages still carry no widget or script (check 19): the script loads Cloudflare's only when
-  `GET /api/contact?cfg=1` returns a site key. Every switch (`CONTACT_TURNSTILE`, `CONTACT_ROUTE`,
-  `CONTACT_CONFIRM`) is documented at the top of `functions/api/contact.js` and turns off with an env var + redeploy.
-  `CONTACT_CONFIRM=script` (v5.3, no third party) instead confirms only submissions sent by the page's own current
-  script (its `form_version` and `submission_id`) with no strong automated signs; the December 2026 bots posted
-  directly and never sent those fields. They are easy to fake, so the strict outbound limits apply as in "verified".
 - **The only requirement is a way to reply:** a plausible email address or a phone number with 7+ digits.
   Everything else is optional; any phone format (extensions, `+44 …`, dots), any email provider (Gmail, iCloud
   Private Relay, …). A typo'd email with a phone number is accepted.
@@ -349,8 +336,6 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   earlier rules: only a lead on production with a usable email; never for a reserved/test domain, a link in the
   name/company/phone, a third one to the same address that day, or a delivery more than 2 h late; a staging host
   confirms only @prolinksystems.com addresses. Changing this is an owner decision (production email behaviour).
-  v5.3 (staging) adds the selective modes `verified` (Turnstile) and `script` (the page's own script ran), with
-  stricter limits: one per address a day, none to an address seen in another submission of the last 24 hours.
 - **Pattern check, observation only (v5.2):** a stricter multi-signal check records what it *would* say
   (`likely-automated` / `possible` / `none` / `unavailable` + reasons) in the stored row (`payload.shadow`), the
   daily counter `s:shadow:<verdict>:<kind>` and a grey line in the notification. **It changes nothing**: acceptance,
