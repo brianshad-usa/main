@@ -293,6 +293,11 @@
     var nameEl = scope.querySelector("[data-success-name], #success-name, #successName");
     var refEl = scope.querySelector("[data-success-ref], #success-ref, #successRef");
     if (nameEl && firstName) nameEl.textContent = firstName;
+    else if (nameEl) {
+      // No first name (optional since v5): "Thank you, for reaching out." / "Thank you, ." read oddly, so drop the comma.
+      var before = nameEl.previousSibling;
+      if (before && before.nodeType === 3) before.nodeValue = before.nodeValue.replace(/,\s*$/, nameEl.textContent ? " " : "");
+    }
     if (refEl && j.refNumber) refEl.textContent = j.refNumber;
     if (j.confirmation === false && ok) {
       // No confirmation email is on its way (phone only, a test address, ...): don't tell them to look for one.

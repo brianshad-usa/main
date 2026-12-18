@@ -1025,7 +1025,8 @@ test("a delivered submission's contents are purged after 7 days; the reference, 
   assert.ok(row(db, r.json.refNumber).iph);
   advance(8 * 86400);
   // a pending row makes the sweep do its work; force the occasional purge by running several sweeps
-  for (let i = 0; i < 60 && row(db, r.json.refNumber).payload; i++) { nextSweep(); await get("/api/contact?health=1", { env }); }
+  // (a 1-in-20 purge: 60 sweeps missed it about 1 run in 20, so up to 200; the loop stops at the purge)
+  for (let i = 0; i < 200 && row(db, r.json.refNumber).payload; i++) { nextSweep(); await get("/api/contact?health=1", { env }); }
   const after = row(db, r.json.refNumber);
   assert.equal(after.payload, null);
   assert.equal(after.iph, null);

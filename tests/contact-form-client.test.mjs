@@ -78,6 +78,7 @@ class El {
   get name() { return this.attrs.name || ""; }
   set name(v) { this.attrs.name = String(v); }
   get form() { for (let n = this.parentNode; n; n = n.parentNode) if (n.tagName === "FORM") return n; return null; }
+  get previousSibling() { const p = this.parentNode; const i = p ? p.children.indexOf(this) : -1; return i > 0 ? p.children[i - 1] : null; }
   get textContent() { return this._text + this.children.map((c) => c.textContent).join(""); }
   set textContent(v) { this._text = String(v); this.children = []; }
   get innerHTML() { return this._html ?? this.textContent; }
@@ -88,13 +89,19 @@ class El {
   hasAttribute(k) { return k in this.attrs; }
   appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
   insertBefore(c, ref) { c.parentNode = this; const i = this.children.indexOf(ref); this.children.splice(i < 0 ? this.children.length : i, 0, c); return c; }
-  *walk() { for (const c of this.children) { yield c; yield* c.walk(); } }
+  *walk() { for (const c of this.children) { if (c.nodeType === 3) continue; yield c; yield* c.walk(); } }
   querySelectorAll(sel) { const ps = sel.split(",").map(parseCompound); return [...this.walk()].filter((e) => ps.some((p) => matches(e, p))); }
   querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
   focus() { this.ownerDocument.activeElement = this; }
   scrollIntoView() {}
   reset() { for (const e of this.walk()) if ("defaultValue" in e) e.value = e.defaultValue; }
   submit() { this.ownerDocument.nativeSubmits.push(this); }
+}
+
+// A text node (only where a test needs one: the greeting before the name slot).
+class Txt {
+  constructor(t) { this.nodeType = 3; this.nodeValue = t; this.parentNode = null; }
+  get textContent() { return this.nodeValue; }
 }
 
 class Doc {
@@ -142,7 +149,9 @@ function buildPage(doc, o = {}) {
     E("a", { href: "tel:18008906133", class: "success-cta-phone", text: "Call 1-800-890-6133" }),
   ]) : E("div", { class: "form-success", id: "formSuccess" }, [
     E("h3", { text: "Thank you." }),
-    E("p", { class: "success-greeting" }, [E("strong", { id: "successName", text: "for reaching out" }),
+    // contact / managed-it-services / business-it-support: "Thank you, <strong>for reaching out</strong>";
+    // emptyName = healthcare / law-firm / manufacturing: "Thank you, <strong></strong>."
+    E("p", { class: "success-greeting" }, [new Txt("Thank you, "), E("strong", { id: "successName", text: o.emptyName ? "" : "for reaching out" }),
       E("span", { "data-noconfirm": " and will reply to you personally", text: " and sent a confirmation to your email" })]),
     E("div", { class: "success-ref" }, [E("strong", { id: "successRef", text: "PLS-——" })]),
   ]);
@@ -308,6 +317,23 @@ test("a panel without email wording gets one line when a confirmation WAS sent; 
   assert.equal(ok.querySelector(".pls-success-ref").textContent, "Your reference: PLS-TWO222");
   assert.equal(ok.querySelectorAll(".pls-success-confirm").length, 1);
   assert.equal(line.hidden, true, "the second inquiry got no confirmation, so the line is hidden again");
+});
+
+test("no first name (optional since v5): the greeting drops its comma; with a name it is unchanged", async () => {
+  const greeting = async (page, vals) => {
+    const t = load({ page, replies: [received("PLS-GREET1", { confirmation: false })] });
+    t.fill(vals);
+    t.submit();
+    await settle();
+    assert.ok(t.page.ok.classList.contains("show"));
+    const g = t.page.ok.querySelector(".success-greeting");
+    return g.children[0].nodeValue + g.querySelector("strong").textContent;   // the text before the name + the name slot
+  };
+  const noName = { ...VALID, first_name: "", last_name: "" };
+  assert.equal(await greeting({}, noName), "Thank you for reaching out");      // the page continues "."
+  assert.equal(await greeting({ emptyName: true }, noName), "Thank you");     // "Thank you." instead of "Thank you, ."
+  assert.equal(await greeting({}, VALID), "Thank you, Dana");
+  assert.equal(await greeting({ emptyName: true }, VALID), "Thank you, Dana");
 });
 
 test("panels that already show the reference and swap their email wording are left as they are", async () => {
