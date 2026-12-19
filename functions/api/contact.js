@@ -75,9 +75,8 @@
  *   - Works without JavaScript: the forms carry action="/api/contact" method="post"; a form-encoded POST that
  *     doesn't ask for JSON gets a 303 to a plain thank-you page (GET ?received=REF), or an HTML page that
  *     explains a missing contact detail and carries a pre-filled form.
- *   - Visitor confirmation email: "pass" mode by default since REL-20261218-G (see CONFIRM_DEFAULT; they were off
- *     from v5.2, after the 2026-12-18 bot-mitigation review found bots typing strangers' addresses so that the form
- *     emailed third parties); CONTACT_CONFIRM=off is the emergency stop. The reply
+ *   - Visitor confirmation email: OFF unless CONTACT_CONFIRM is "pass", "verified", "script" or "on" (2026-12-18
+ *     bot-mitigation review: bots typed strangers' addresses, so the form was emailing third parties). The reply
  *     says confirmation:true only when one was actually sent before the reply, so no page promises an email that
  *     may not come (the pages then show the standard "we have received your inquiry" wording and the reference).
  *     "pass" (v5.4, the owner's approved mode): only a submission carrying a valid, unused pass that this server
@@ -157,7 +156,7 @@
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-18-v5.4.1"; // reported by GET /api/contact?health=1 (release checks); .1 = REL-20261218-G
+const VERSION = "2026-12-18-v5.4"; // reported by GET /api/contact?health=1 (release checks)
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -513,14 +512,11 @@ function attribution(f, request) {
   return a;
 }
 
-// Visitor confirmations (CONTACT_CONFIRM): "pass" (v5.4, the owner's approved mode and the DEFAULT since
-// REL-20261218-G: only a submission carrying a valid server-issued pass from the form page, see checkPass),
-// "verified" (v5.3: only Turnstile-verified visitors, category A), "script" (v5.3: the page's own script's two
-// fields; easy to fake, superseded by "pass"), "on" (every eligible visitor, the v5.1 behaviour) or "off" (also 0,
-// false, no, none, disabled: the EMERGENCY STOP). Unset or unknown = CONFIRM_DEFAULT. Confirmations were off from
-// v5.2 (2026-12-18 12:00 PT) until REL-20261218-G, which set this default after v5.4 had been verified in production
-// (owner's approval of 2026-12-18, sections 1 and 4). Rollback: revert that commit (default "off" again).
-const CONFIRM_DEFAULT = "pass";
+// Visitor confirmations (CONTACT_CONFIRM): "off" (the default since 2026-12-18; any unknown value too), "pass"
+// (v5.4, the owner's approved mode: only a submission carrying a valid server-issued pass from the form page, see
+// checkPass), "verified" (v5.3: only Turnstile-verified visitors, category A), "script" (v5.3: the page's own
+// script's two fields; easy to fake, superseded by "pass") or "on" (every eligible visitor, the v5.1 behaviour).
+const CONFIRM_DEFAULT = "off";
 const CONFIRM_OFF = new Set(["off", "0", "false", "no", "none", "disabled", "disable"]);
 function confirmMode(env) {
   const m = String((env && env.CONTACT_CONFIRM) || "").trim().toLowerCase();

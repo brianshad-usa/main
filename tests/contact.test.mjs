@@ -161,7 +161,7 @@ const nextSweep = () => advance(21);
 const comp = (over = {}) => { const u = uniq(); return fields(Object.assign({ email: `dana.${u}@clinic-${u}.net` }, over)); };
 
 // ================================================================= the one requirement: a way to reply
-test("a complete lead: stored, notified to info@ (unchanged subject), countable; without a form-page pass no visitor email (the default 'pass' mode), and the reply says so", async () => {
+test("a complete lead: stored, notified to info@ (unchanged subject), countable; no visitor email by default, and the reply says so", async () => {
   resetWorld();
   const f = fields();
   const r = await post(f);
@@ -178,8 +178,7 @@ test("a complete lead: stored, notified to info@ (unchanged subject), countable;
   assert.deepEqual(n[0].replyTo, [f.email]);
   assert.match(n[0].html, /New website inquiry — Dana Rivera/);
   assert.match(n[0].html, /How they found us/);
-  assert.match(n[0].html, /No confirmation email was sent to this visitor<\/strong> \(only visitors whose browser used the form page get one/,
-    "the default 'pass' mode (REL-20261218-G): the banner says why none was sent");
+  assert.doesNotMatch(n[0].html, /No confirmation email was sent/, "no banner on every lead while confirmations are off");
   // campaign routing is on by default since REL-20261218-E: the grey line says what the check is used for
   assert.match(n[0].html, /Pattern check \(used only to send clear automated campaigns to the separate digest; this one was delivered individually\): no automated signs/);
   assert.equal(payloadOf(DB, r.json.refNumber).cat, "B");
@@ -188,7 +187,7 @@ test("a complete lead: stored, notified to info@ (unchanged subject), countable;
   const stored = row(DB, r.json.refNumber);
   assert.equal(stored.status, "sent");
   assert.equal(stored.kind, "lead");
-  assert.equal(stored.confirm, "skipped:no-pass");
+  assert.equal(stored.confirm, "skipped:disabled");
   assert.ok(!calls.some((u) => /challenges\.cloudflare\.com/.test(u)), "Turnstile is never called");
 });
 
@@ -229,7 +228,7 @@ test("a page opened before v5 (old script, no form_version): delivered as a norm
   assert.equal(notifications().length, 1);
   assert.equal(notifications()[0].subject, `New Contact Form Submission — Pro Link Systems Website [${r.json.refNumber}]`);
   assert.equal(r.json.confirmation, false);
-  assert.equal(confirmations().length, 0, "an old page sends no form-page pass, so no confirmation");
+  assert.equal(confirmations().length, 0, "confirmations are off by default");
   for (const v of ["20261208b", "", "x", "2026121"]) {
     const r2 = await post(fields({ form_version: v }));
     assert.equal(r2.json.success, false, "form_version " + JSON.stringify(v));
@@ -318,7 +317,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-18-v5.4.1");
+  assert.equal(h.json.version, "2026-12-18-v5.4");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
@@ -931,8 +930,8 @@ test("one confirmation per address per 24 h (an address seen in another recent s
 });
 
 // ================================================================= abuse (extreme only)
-test("CONTACT_CONFIRM: every plain 'off' word stops confirmations; unset or unknown values mean the default ('pass': none without a form-page pass); the reply never promises an email then", async () => {
-  for (const v of [undefined, "", "off", "OFF", "0", "no", "none", "disabled", "yes", "true", "1", "onn"]) {
+test("confirmations are on ONLY for CONTACT_CONFIRM=on: unset, off, OFF, yes, true, 1 all mean off; the reply never promises an email then", async () => {
+  for (const v of [undefined, "", "off", "OFF", "yes", "true", "1", "onn"]) {
     resetWorld();
     const { db, env } = fresh(v === undefined ? {} : { CONTACT_CONFIRM: v });
     const r = await post(fields(), { env });
@@ -941,8 +940,7 @@ test("CONTACT_CONFIRM: every plain 'off' word stops confirmations; unset or unkn
     assert.equal(r.json.confirmation, false, `CONTACT_CONFIRM=${v}: no "check your inbox" on the page`);
     assert.equal(notifications().length, 1);
     assert.equal(confirmations().length, 0);
-    const off = ["off", "OFF", "0", "no", "none", "disabled"].includes(v);
-    assert.equal(row(db, r.json.refNumber).confirm, off ? "skipped:disabled" : "skipped:no-pass", String(v));
+    assert.equal(row(db, r.json.refNumber).confirm, "skipped:disabled");
   }
   resetWorld();
   const { env } = fresh({ CONTACT_CONFIRM: " On " });
@@ -957,7 +955,7 @@ test("switched off between storing and delivering: a stored 'pending' confirmati
   const r = await post(fields(), { env });
   assert.equal(row(db, r.json.refNumber).confirm, "pending");
   world.sendStatus = 202;
-  env.CONTACT_CONFIRM = "off";                              // the operator turns confirmations off (emergency stop)
+  delete env.CONTACT_CONFIRM;                               // the operator turns confirmations off
   advance(31);
   await get("/api/contact?health=1", { env });
   assert.equal(notifications().length, 1);
@@ -2033,9 +2031,9 @@ test("CONTACT_CONFIRM=pass: only a submission with a valid, unused pass from the
   assert.equal(row(db, rs.json.refNumber).confirm, "skipped:auto-signs");
 });
 
-test("the pass is checked and recorded while confirmations are off (CONTACT_CONFIRM=off, the emergency stop), and changes nothing", async () => {
+test("the pass is checked and recorded while confirmations are off (observation), and changes nothing", async () => {
   resetWorld();
-  const { db, env } = fresh({ CONTACT_CONFIRM: "off" });
+  const { db, env } = fresh({});
   const p = await passFor({ env });
   advance(4);
   const r = await post(comp({ form_pass: p }), { env });
@@ -2051,31 +2049,9 @@ test("the pass is checked and recorded while confirmations are off (CONTACT_CONF
   assert.doesNotMatch(notifications()[0].html, /Confirmation email: due/, "nothing is due while confirmations are off");
 });
 
-test("the default since REL-20261218-G is 'pass': with no CONTACT_CONFIRM set, a valid unused pass gets the confirmation (no links) and the 'sent' wording; without one, none", async () => {
-  resetWorld();
-  const { db, env } = fresh({});
-  const p = await passFor({ env });
-  advance(4);
-  const r = await post(comp({ form_pass: p }), { env });
-  assert.equal(r.json.received, true);
-  assert.equal(r.json.confirmation, true);
-  assert.match(r.json.message, /We have received your inquiry and sent a confirmation to your email address/);
-  assert.equal(row(db, r.json.refNumber).confirm, "sent");
-  assert.equal(confirmations().length, 1);
-  assert.doesNotMatch(confirmations()[0].html, /<a[\s>]/i, "the confirmation has no links");
-  assert.match(notifications()[0].html, /Confirmation email: due to go to the visitor/);
-  const none = await post(comp(), { env });
-  assert.equal(none.json.received, true);
-  assert.equal(none.json.confirmation, false);
-  assert.doesNotMatch(none.json.message, /sent a confirmation/);
-  assert.equal(row(db, none.json.refNumber).confirm, "skipped:no-pass");
-  assert.equal(confirmations().length, 1);
-  assert.equal(notifications().length, 2, "both inquiries notified the same way");
-});
-
-test("CONTACT_CONFIRM accepts 'pass'; every plain 'off' word means off; unset or anything unknown means the default 'pass' (REL-20261218-G)", async () => {
+test("CONTACT_CONFIRM accepts 'pass'; every plain 'off' word and anything unknown means off (the default)", async () => {
   for (const [v, want] of [["pass", "pass"], [" PASS ", "pass"], ["off", "off"], ["0", "off"], ["false", "off"], ["no", "off"], ["none", "off"],
-    ["disabled", "off"], ["", "pass"], ["bogus", "pass"], ["on", "on"], ["verified", "verified"], ["script", "script"]]) {
+    ["disabled", "off"], ["", "off"], ["bogus", "off"], ["on", "on"], ["verified", "verified"], ["script", "script"]]) {
     resetWorld();
     const { env } = fresh({ CONTACT_CONFIRM: v, CONTACT_ADMIN_TOKEN: "t0ken-for-tests" });
     const m = await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
@@ -2093,7 +2069,7 @@ test("health ignores Turnstile: with Cloudflare down for every check the form is
   assert.equal(h.json.ok, true);
   assert.equal(h.json.queue.spam_digest, 0, "the digest queue is listed while routing is on");
   const m = await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
-  assert.deepEqual(m.json.config, { turnstile: "on", route: "signature", confirm: "pass", pattern_check: "on" });
+  assert.deepEqual(m.json.config, { turnstile: "on", route: "signature", confirm: "off", pattern_check: "on" });
   assert.ok(m.json.metrics.some((x) => x.k === "s:ts:error:lead" && x.n === 3), JSON.stringify(m.json.metrics));
   assert.ok(m.json.metrics.some((x) => x.k === "s:cat:B:lead" && x.n === 3));
   assert.ok(!m.text.includes("SECRET") && !m.text.includes("SITEKEY"));

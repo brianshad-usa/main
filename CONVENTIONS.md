@@ -332,7 +332,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
   conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
   Everything else that was received fires GA4 `form_received_not_counted` only.
-- **Server: `functions/api/contact.js` (`VERSION` 2026-12-18-v5.4.1). Durable first:** every submission is written
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-18-v5.4). Durable first:** every submission is written
   to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
   Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
   30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
@@ -348,16 +348,13 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
 - **Duplicates:** the same `submission_id` → the same reference and one email; the same content within 10 min
   (two tabs, a no-JavaScript resend) → the same reference; later → a new inquiry whose notification names the
   earlier reference.
-- **Visitor confirmation emails: `pass` mode by default since REL-20261218-G** (they were OFF from v5.2,
-  2026-12-18 12:00 PT, because bots typed strangers' addresses into the forms and the site emailed third parties).
-  Only a visitor whose browser used the form page (a valid, unused form-page pass, below) can get one; everyone
-  else's reply says `confirmation:false`, so the page shows the "we have received your inquiry" wording (never
-  "check your inbox"), and the notification carries an amber banner saying why none went. **Emergency stop:
-  `CONTACT_CONFIRM=off`** (also 0/false/no/none/disabled; needs a new deployment), or revert the commit that set
-  `CONFIRM_DEFAULT = "pass"`. `CONTACT_CONFIRM=on` restores the earlier every-visitor behaviour: only a lead on
-  production with a usable email; never for a reserved/test domain, a link in the name/company/phone, a third one
-  to the same address that day, or a delivery more than 2 h late; a staging host or a staff test confirms only
-  @prolinksystems.com addresses. Changing this is an owner decision (production email behaviour).
+- **Visitor confirmation emails are OFF by default since v5.2 (2026-12-18):** bots typed strangers' addresses
+  into the forms, so the site was emailing third parties. The reply says `confirmation:false`, so every page shows
+  its `data-noconfirm` wording (never "check your inbox"); the on-screen reference and the team's reply are the
+  receipt. The env var `CONTACT_CONFIRM=on` (exactly "on"; needs a new deployment) turns them back on with the
+  earlier rules: only a lead on production with a usable email; never for a reserved/test domain, a link in the
+  name/company/phone, a third one to the same address that day, or a delivery more than 2 h late; a staging host
+  confirms only @prolinksystems.com addresses. Changing this is an owner decision (production email behaviour).
   v5.3 adds the selective modes `verified` (Turnstile) and `script` (the page's own script ran), with
   stricter limits: one per address a day, none to an address seen in another submission of the last 24 hours.
   **v5.4 (owner's approval of 2026-12-18, sections 4–5): `pass`, the approved mode.** When a visitor first uses a
