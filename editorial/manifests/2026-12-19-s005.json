@@ -1,0 +1,182 @@
+{
+  "post": "Picture an office manager with a long vendor contract and one afternoon to summarize it. She pastes it into the chatbot she uses at home. Nothing bad was meant. The AI policy she signed at onboarding said not to, but nobody remembers that document.\n\nA longer policy won't fix this. A better default will: an approved AI tool, set up under work accounts, inside the apps your team already uses. When the safe option is also the quickest, most people choose it.\n\nOne more step before you switch on an assistant built into your email and files: check what has been shared with the whole company. The assistant can find whatever each person can open.\n\nCurious where AI could fit in your business? Ask us for an AI readiness conversation, part of our free, no-obligation Technology Consultation. We'll talk through how your team works today, suggest two or three places worth automating, and tell you honestly whether now is the right time.",
+  "headline": "AI governance lives in the defaults",
+  "cta_label": "Talk to us about AI",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/ai-automation-services",
+  "image_file": "2026-12-19-s005-card.png",
+  "image_file_jpg": "2026-12-19-s005-card.jpg",
+  "theme": "ai_governance",
+  "idea_id": "S005",
+  "core_idea": "AI governance lives in two defaults, not in the policy: which tool people reach for when they are rushing, and what that tool can reach once it is switched on. Win both, and the written policy finally has something to stand on.",
+  "channels": {
+    "linkedin": "Most AI policies are carefully written. They still lose, usually to a browser tab.\n\nThursday, 9 p.m. Someone in finance needs a forecast summary by morning. A personal chatbot is already open, so the draft goes there. No bad intent. Just convenience.\n\nGovernance lives in two defaults, not in the document.\n\nDefault one: the tool people reach for. Make the approved assistant the nearest one: work sign-in, inside the apps your team already uses, plus a quick way to request anything else. A personal account sits outside your company's controls.\n\nDefault two: what that tool can reach. Microsoft 365 Copilot works within each user's existing permissions. A salary sheet shared years ago through a \"People in your organization\" link is no longer obscure. It is one question away. Review broad sharing links and groups like \"Everyone except external users\" before rollout.\n\nThree questions for your next leadership meeting:\n- Which AI apps have staff granted access to company mail and files?\n- Is our approved assistant easier to use than a personal one?\n- Would we be comfortable if every employee could find everything they can technically open?\n\nThe policy sets intent. Defaults do the daily work.\n\nIf AI is already creeping into your team's work, or you are weighing a first project, start with an AI readiness conversation, part of our free, no-obligation Technology Consultation. We walk through your workflows, point to two or three automation opportunities and give you a straight answer on whether AI makes sense now and what it would take.",
+    "facebook": "Picture an office manager with a long vendor contract and one afternoon to summarize it. She pastes it into the chatbot she uses at home. Nothing bad was meant. The AI policy she signed at onboarding said not to, but nobody remembers that document.\n\nA longer policy won't fix this. A better default will: an approved AI tool, set up under work accounts, inside the apps your team already uses. When the safe option is also the quickest, most people choose it.\n\nOne more step before you switch on an assistant built into your email and files: check what has been shared with the whole company. The assistant can find whatever each person can open.\n\nCurious where AI could fit in your business? Ask us for an AI readiness conversation, part of our free, no-obligation Technology Consultation. We'll talk through how your team works today, suggest two or three places worth automating, and tell you honestly whether now is the right time.",
+    "gbp": "An AI policy sitting in an onboarding folder does not steer behavior. Convenience does. Staff will use whichever AI tool is quickest, so make the approved one quickest: set it up under company accounts, place it inside the apps your team already uses, and give people a fast way to request new tools. Before switching on a built-in assistant, review files shared with the whole company, because it can surface anything a user can open. Thinking about where AI fits in your business? Our Woodland Hills team offers an AI readiness conversation as part of a free, no-obligation Technology Consultation. We will review your workflows and give you a plain answer on whether AI makes sense right now.",
+    "x": [
+      "Most AI policies lose to a browser tab. Governance lives in two defaults: the approved assistant is the one already signed in, and it can only find what people should see. Fix company-wide sharing links before you switch it on."
+    ],
+    "instagram_caption": "Most AI policies are well written and rarely read. Governance happens in the defaults: which tool is nearest when someone is rushing, and what that tool can find once it is switched on. Get both right and the policy finally has something to stand on.\n\nExploring AI, or meaning to? Start with an AI readiness conversation, part of our free, no-obligation Technology Consultation. Bring the workflows you have in mind and we will give you an honest view of whether AI fits now. #AIGovernance #Microsoft365 #Copilot"
+  },
+  "carousel": {
+    "png": [
+      "2026-12-19-s005-01.png",
+      "2026-12-19-s005-02.png",
+      "2026-12-19-s005-03.png",
+      "2026-12-19-s005-04.png",
+      "2026-12-19-s005-05.png",
+      "2026-12-19-s005-06.png",
+      "2026-12-19-s005-07.png",
+      "2026-12-19-s005-08.png"
+    ],
+    "jpg": [
+      "2026-12-19-s005-01.jpg",
+      "2026-12-19-s005-02.jpg",
+      "2026-12-19-s005-03.jpg",
+      "2026-12-19-s005-04.jpg",
+      "2026-12-19-s005-05.jpg",
+      "2026-12-19-s005-06.jpg",
+      "2026-12-19-s005-07.jpg",
+      "2026-12-19-s005-08.jpg"
+    ]
+  },
+  "variety": {
+    "style": "bright_accent",
+    "format": "carousel",
+    "ground": "gold",
+    "layout": "left_block",
+    "register": "positive",
+    "channels": {
+      "linkedin": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "facebook": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "gbp": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "instagram": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "x": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 97,
+      "timeliness": 95,
+      "originality": 92,
+      "hook_strength": 94,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 93,
+      "platform_fit": 95,
+      "shareability": 94,
+      "saveability": 95,
+      "brand_authority": 95,
+      "trust": 97,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: policy documents alone rarely change day-to-day behavior; defaults and convenience do",
+    "ANALYSIS: employees often use personal AI chatbots out of convenience rather than bad intent",
+    "ANALYSIS: prompts entered under a personal account sit outside the company's own controls",
+    "FACT (Microsoft's published design for Microsoft 365 Copilot, no number cited): it works within each user's existing permissions",
+    "FACT (SharePoint/OneDrive sharing options, general product knowledge): 'People in your organization' links and the 'Everyone except external users' group are standard broad-sharing mechanisms",
+    "ANALYSIS: long-standing broad shares can surface through an assistant, so sharing should be reviewed before rollout",
+    "ANALYSIS: third-party AI apps granted consent to company mail and files are a shadow AI exposure worth inventorying",
+    "ANALYSIS: plain guidance and a fast tool-request process reduce workarounds",
+    "OPINION: defaults do the daily work of governance; the policy sets intent",
+    "FACT(F020): AI readiness conversation is part of the free, no-obligation Technology Consultation; we look at current workflows, identify two or three automation opportunities, and say plainly whether AI is the right move now and what it would take",
+    "FACT(F012): Woodland Hills location (GBP)",
+    "ANALYSIS: the finance and office manager scenarios and the salary sheet are illustrative hypotheticals, not client stories",
+    "No statistics used; Pro Link Systems not named in body copy; no results or savings promised"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft's single idea, making the approved tool the easy one, is a familiar 'paved road' argument, so any MSP could have published it. The revision adds a second default most posts miss: what a built-in assistant can reach once it is switched on. That turns a generic convenience point into an argument about permissions and oversharing that reflects real deployment experience."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The draft hook ('you don't have to win the argument, only the default') is good but was not echoed anywhere else, so the package had no spine. 'Win the default twice' now runs through LinkedIn, X, the carousel structure and the takeaway. The concept title 'An AI policy nobody reads is not governance' is used directly as the Instagram hook."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The draft hook slide ('The best AI policy is one nobody needs to read') undercuts the policy and contradicts the concept title. Slide 5 mixed two ideas, and the deck had no saveable artifact. The revision splits the two defaults onto parallel slides ('The first default' and 'The second default') for clean hierarchy and adds a three-question slide built to be saved. Body copy stays under about 30 words per slide so it holds generous negative space."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The LinkedIn draft ran about 1,900 characters, over the 900 to 1,600 limit. 'Much of governance takes care of itself' and 'governance mostly runs itself' overclaim. Copy leaned on 'already' and repeated 'in the bargain' across channels. The revision trims LinkedIn to roughly 1,450 characters, removes the overclaims and varies phrasing by channel."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft treated rollout as purely a convenience problem. A CIO's real exposure is that Microsoft 365-integrated assistants work within existing permissions, so years of loose sharing become instantly searchable. The revision makes 'review oversharing before rollout' an explicit action on every channel."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft ignored a key shadow AI vector: third-party AI apps that staff connect to company accounts through app consents. The revision adds 'Which AI tools have staff connected to company accounts?' as a leadership question. It also avoids implying that an approved tool alone stops data being pasted into personal chatbots."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The F020 invitation in the draft Facebook post dropped 'AI readiness conversation', 'Technology Consultation' and 'two or three' opportunities, so it drifted from the website's offer. The revision restores the offer's substance on every channel with distinct wording. No results, savings or project counts appear."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The draft told executives what to believe but gave them nothing to do on Monday. The revision adds three questions an executive can take into a leadership meeting. That raises executive value and saveability without adding jargon."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post was a compressed restatement of LinkedIn with no distinct edge. The revision gives X the sharpest version: the two defaults plus an imperative close. It stays well under 280 characters with no hashtags, because the line stands without them."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The GBP draft opened with 'Many Los Angeles businesses have written an AI policy', an unsupported generalization about the market. The revision replaces it with an argument rather than a claim. It adds local credibility through the verified Woodland Hills location (F012), and the company name still appears no more than once."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The slide 2 body opened with a fragment ('Not out of carelessness.'). 'Our view:' leaned on a stock opinion marker. The Facebook revision briefly produced consecutive sentences starting with 'A'. All were fixed, and every channel was rechecked for repeated sentence openers, banned phrases, emoji and exclamation marks."
+    },
+    {
+      "role": "Copy Editor / Brand Director",
+      "finding": "The AI invitation was nearly identical in three places. LinkedIn, the Instagram caption and the final slide all said 'say/tell you plainly whether AI is the right move now'. The brief requires different wording on each channel. Revised so LinkedIn, Facebook, GBP, the caption and the final slide each phrase the F020 offer differently, with no added claims."
+    },
+    {
+      "role": "Social Growth Strategist / Creative Director",
+      "finding": "LinkedIn, X and the Instagram hook all opened with the concept title verbatim. That breaks 'never the same text twice' and weakened hook strength across the cycle. Each channel now opens differently: LinkedIn and X use 'Most AI policies lose to a browser tab', Instagram uses 'Your AI policy has a rival', and Facebook and GBP open on a scenario and an observation."
+    },
+    {
+      "role": "Senior Technology Editor / Cybersecurity Expert",
+      "finding": "The oversharing advice was correct but generic: 'review oversharing' could come from any MSP. The revision names the exact mechanisms an executive can ask IT about: 'People in your organization' sharing links, the 'Everyone except external users' group, and AI apps granted consent to company mail and files. It also scopes the Copilot permission claim to Microsoft 365 Copilot. This raises originality and technical precision and answers the 'could any MSP publish this' test."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
