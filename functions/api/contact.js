@@ -5,9 +5,9 @@
  * accepting more spam is a far smaller risk than losing one legitimate prospect. Every rule below is tested in
  * tests/contact.test.mjs; the page side (contact-form.js) in tests/contact-form-client.test.mjs.
  * v5.3 (2026-12-18; owner's approval "OPTION C" of 2026-12-18): a FAIL-OPEN Turnstile confidence signal (OFF, not
- * approved), routing of verified automated campaigns to a separate digest (ON since REL-20261218-E, see
- * ROUTE_DEFAULT), and selective confirmation modes (off). With CONTACT_ROUTE=off and nothing else set this file
- * behaves exactly like v5.2.
+ * approved), routing of verified automated campaigns to a separate digest (ON by REL-20261218-E, switched OFF
+ * again by this rollback commit, see ROUTE_DEFAULT), and selective confirmation modes. With CONTACT_ROUTE=off and
+ * nothing else set this file behaves exactly like v5.2.
  * v5.4 (2026-12-18; same approval, sections 4-6): the confirmation eligibility PASS (see issuePass/checkPass;
  * CONTACT_CONFIRM=pass, see CONFIRM_DEFAULT), more outbound safeguards (per network, per company domain, pauses with
  * one alert on the daily limit, on a Microsoft 365 refusal and on repeated failures), confirmations with no links,
@@ -157,7 +157,7 @@
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-18-v5.4.2"; // reported by GET /api/contact?health=1 (release checks); .1 = REL-20261218-G; .2 = REL-20261218-H (confirmation wording only: "Free IT Consultation")
+const VERSION = "2026-12-18-v5.4.2-route-off"; // reported by GET /api/contact?health=1 (release checks); .1 = REL-20261218-G; .2 = REL-20261218-H (confirmation wording only: "Free IT Consultation"); -route-off = the routing-only rollback
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -713,9 +713,10 @@ async function verifyTurnstile(env, token, idem, host) {
 // beyond verified signatures needs the owner's approval and its own validation first.
 // The switch is the owner's emergency stop, so every plain way of saying "off" stops it; unset or anything else
 // means ROUTE_DEFAULT (code, released and rolled back like any change).
-// ON since REL-20261218-E (owner's approval of 2026-12-18, section 2, after the section 3 validation). Rollback =
-// revert the commit that set this (CONVENTIONS.md), or CONTACT_ROUTE=off in Cloudflare Pages + redeploy.
-const ROUTE_DEFAULT = "signature";
+// ON from REL-20261218-E (owner's approval of 2026-12-18, section 2) until the ROUTING-ONLY ROLLBACK commit that set
+// it back to "off" (branch rollback-route-only-2026-12-18): anything still queued goes out at the next sweep.
+// To switch routing on again: revert that rollback commit.
+const ROUTE_DEFAULT = "off";
 const ROUTE_OFF = new Set(["off", "0", "false", "no", "none", "disabled", "disable"]);
 function routeMode(env) {
   const m = String((env && env.CONTACT_ROUTE) || "").trim().toLowerCase();
