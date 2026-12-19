@@ -157,11 +157,9 @@ const row = (db, ref) => db.rows().find((r) => r.ref === ref);
 const fresh = (over = {}) => { const db = new FakeD1(); return { db, env: envWith(db, over) }; };
 // Lets a sweep run again (sweeps are throttled per isolate: one per 20 s per host class).
 const nextSweep = () => advance(21);
-// A submission from its own company email domain (the per-domain confirmation limit then never applies by accident).
-const comp = (over = {}) => { const u = uniq(); return fields(Object.assign({ email: `dana.${u}@clinic-${u}.net` }, over)); };
 
 // ================================================================= the one requirement: a way to reply
-test("a complete lead: stored, notified to info@ (unchanged subject), countable; without a form-page pass no visitor email (the default 'pass' mode), and the reply says so", async () => {
+test("a complete lead: stored, notified to info@ (unchanged subject), countable; no visitor email by default, and the reply says so", async () => {
   resetWorld();
   const f = fields();
   const r = await post(f);
@@ -178,8 +176,7 @@ test("a complete lead: stored, notified to info@ (unchanged subject), countable;
   assert.deepEqual(n[0].replyTo, [f.email]);
   assert.match(n[0].html, /New website inquiry — Dana Rivera/);
   assert.match(n[0].html, /How they found us/);
-  assert.match(n[0].html, /No confirmation email was sent to this visitor<\/strong> \(only visitors whose browser used the form page get one/,
-    "the default 'pass' mode (REL-20261218-G): the banner says why none was sent");
+  assert.doesNotMatch(n[0].html, /No confirmation email was sent/, "no banner on every lead while confirmations are off");
   // campaign routing is on by default since REL-20261218-E: the grey line says what the check is used for
   assert.match(n[0].html, /Pattern check \(used only to send clear automated campaigns to the separate digest; this one was delivered individually\): no automated signs/);
   assert.equal(payloadOf(DB, r.json.refNumber).cat, "B");
@@ -188,7 +185,7 @@ test("a complete lead: stored, notified to info@ (unchanged subject), countable;
   const stored = row(DB, r.json.refNumber);
   assert.equal(stored.status, "sent");
   assert.equal(stored.kind, "lead");
-  assert.equal(stored.confirm, "skipped:no-pass");
+  assert.equal(stored.confirm, "skipped:disabled");
   assert.ok(!calls.some((u) => /challenges\.cloudflare\.com/.test(u)), "Turnstile is never called");
 });
 
@@ -229,7 +226,7 @@ test("a page opened before v5 (old script, no form_version): delivered as a norm
   assert.equal(notifications().length, 1);
   assert.equal(notifications()[0].subject, `New Contact Form Submission — Pro Link Systems Website [${r.json.refNumber}]`);
   assert.equal(r.json.confirmation, false);
-  assert.equal(confirmations().length, 0, "an old page sends no form-page pass, so no confirmation");
+  assert.equal(confirmations().length, 0, "confirmations are off by default");
   for (const v of ["20261208b", "", "x", "2026121"]) {
     const r2 = await post(fields({ form_version: v }));
     assert.equal(r2.json.success, false, "form_version " + JSON.stringify(v));
@@ -318,7 +315,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-18-v5.4.1");
+  assert.equal(h.json.version, "2026-12-18-v5.3");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
@@ -931,8 +928,8 @@ test("one confirmation per address per 24 h (an address seen in another recent s
 });
 
 // ================================================================= abuse (extreme only)
-test("CONTACT_CONFIRM: every plain 'off' word stops confirmations; unset or unknown values mean the default ('pass': none without a form-page pass); the reply never promises an email then", async () => {
-  for (const v of [undefined, "", "off", "OFF", "0", "no", "none", "disabled", "yes", "true", "1", "onn"]) {
+test("confirmations are on ONLY for CONTACT_CONFIRM=on: unset, off, OFF, yes, true, 1 all mean off; the reply never promises an email then", async () => {
+  for (const v of [undefined, "", "off", "OFF", "yes", "true", "1", "onn"]) {
     resetWorld();
     const { db, env } = fresh(v === undefined ? {} : { CONTACT_CONFIRM: v });
     const r = await post(fields(), { env });
@@ -941,8 +938,7 @@ test("CONTACT_CONFIRM: every plain 'off' word stops confirmations; unset or unkn
     assert.equal(r.json.confirmation, false, `CONTACT_CONFIRM=${v}: no "check your inbox" on the page`);
     assert.equal(notifications().length, 1);
     assert.equal(confirmations().length, 0);
-    const off = ["off", "OFF", "0", "no", "none", "disabled"].includes(v);
-    assert.equal(row(db, r.json.refNumber).confirm, off ? "skipped:disabled" : "skipped:no-pass", String(v));
+    assert.equal(row(db, r.json.refNumber).confirm, "skipped:disabled");
   }
   resetWorld();
   const { env } = fresh({ CONTACT_CONFIRM: " On " });
@@ -957,7 +953,7 @@ test("switched off between storing and delivering: a stored 'pending' confirmati
   const r = await post(fields(), { env });
   assert.equal(row(db, r.json.refNumber).confirm, "pending");
   world.sendStatus = 202;
-  env.CONTACT_CONFIRM = "off";                              // the operator turns confirmations off (emergency stop)
+  delete env.CONTACT_CONFIRM;                               // the operator turns confirmations off
   advance(31);
   await get("/api/contact?health=1", { env });
   assert.equal(notifications().length, 1);
@@ -967,9 +963,8 @@ test("switched off between storing and delivering: a stored 'pending' confirmati
 
 test("more than 10 an hour from one IP: the extra ones are held and sent as ONE digest; nothing is discarded", async () => {
   resetWorld();
-  // (the confirmation limits are raised here so this test sees the flood rule alone)
-  const { db, env } = fresh({ CONTACT_CONFIRM: "on", CONTACT_CONFIRM_HOUR_MAX: "100", CONTACT_CONFIRM_DAY_MAX: "100",
-    CONTACT_CONFIRM_NET_MAX: "100", CONTACT_CONFIRM_DOMAIN_MAX: "100" });
+  // (the confirmation burst limits are raised here so this test sees the flood rule alone)
+  const { db, env } = fresh({ CONTACT_CONFIRM: "on", CONTACT_CONFIRM_HOUR_MAX: "100", CONTACT_CONFIRM_DAY_MAX: "100" });
   const ip = "203.0.113.77";
   const refs = [];
   for (let i = 0; i < 12; i++) refs.push((await post(fields(), { ip, env })).json);
@@ -1107,24 +1102,9 @@ test("a plain form POST (no JavaScript): 303 to the thank-you page, which shows 
   assert.equal(notifications().length, 1);
   const page = await get(loc);
   assert.equal(page.status, 200);
-  // the owner's standard wording (2026-12-18, section 6): no confirmation was sent (the default), so none is mentioned
-  assert.match(page.text, /<h1>Thank you for contacting Pro Link Systems\.<\/h1>/);
-  assert.match(page.text, /We have received your inquiry\. A member of our team will contact you within one business day\./);
-  assert.doesNotMatch(page.text, /confirmation|inbox/i);
-  assert.match(page.text, /Your reference: <strong class="ref">PLS-[A-Z0-9]{6}<\/strong>/);
-  assert.match(page.text, /href="tel:18008906133"/, "the phone number stays");
+  assert.match(page.text, /your message has been received/);
+  assert.match(page.text, /PLS-[A-Z0-9]{6}/);
   assert.match(page.headers.get("X-Robots-Tag"), /noindex/);
-  // when a confirmation WAS sent before the redirect (c=1), and only then, the page says so
-  resetWorld();
-  const { env } = fresh({ CONTACT_CONFIRM: "on" });
-  const res2 = await call(onRequestPost, new Request("https://prolinksystems.com/api/contact", { method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html", "CF-Connecting-IP": newIp() },
-    body: new URLSearchParams(fields()).toString() }), env);
-  const loc2 = res2.headers.get("Location");
-  assert.match(loc2, /^\/api\/contact\?received=PLS-[A-Z0-9]{6}&c=1&back=/);
-  assert.equal(confirmations().length, 1);
-  const page2 = await get(loc2);
-  assert.match(page2.text, /We have received your inquiry and sent a confirmation to your email address\. A member of our team will contact you within one business day\./);
 });
 
 test("a plain form POST missing a way to reply gets an HTML page with the problem and a pre-filled, escaped form", async () => {
@@ -1716,7 +1696,7 @@ test("CONTACT_CONFIRM=verified: only a Turnstile-verified visitor with no automa
   let { db, env } = fresh(withTs({ CONTACT_CONFIRM: "verified" }));
   const ok = await post(fields({ "cf-turnstile-response": "TOKEN-good" }), { env });
   assert.equal(ok.json.confirmation, true);
-  assert.match(ok.json.message, /We have received your inquiry and sent a confirmation to your email address/);
+  assert.match(ok.json.message, /we have sent a confirmation to your email address/);
   assert.equal(confirmations().length, 1);
   assert.equal(row(db, ok.json.refNumber).confirm, "sent");
   assert.doesNotMatch(confirmations()[0].html, /Dana|Rivera|Microsoft 365/, "the confirmation repeats nothing the visitor typed");
@@ -1756,7 +1736,7 @@ test("CONTACT_CONFIRM=script (no third party): only a submission sent by the pag
   const email = `script.${uniq()}@riveradental.net`;
   const ok = await post(fields({ email }), { env });
   assert.equal(ok.json.confirmation, true);
-  assert.match(ok.json.message, /We have received your inquiry and sent a confirmation to your email address/);
+  assert.match(ok.json.message, /we have sent a confirmation to your email address/);
   assert.equal(confirmations().length, 1);
   assert.equal(row(db, ok.json.refNumber).confirm, "sent");
   assert.doesNotMatch(confirmations()[0].html, /Dana|Rivera|Microsoft 365/, "the confirmation repeats nothing the visitor typed");
@@ -1816,111 +1796,28 @@ test("confirmation safeguards (outbound only): never twice to one address, a 4th
   const b = await post(fields(Object.assign({ email }, tok)), { env });
   assert.deepEqual([a.json.confirmation, b.json.confirmation], [true, false]);
   assert.equal(row(db, b.json.refNumber).confirm, "skipped:repeat-target");
-  // (each from its own network and company domain from here on, so each limit shows on its own)
   const burst = [];
-  for (let i = 0; i < 4; i++) burst.push((await post(comp(tok), { env })).json);
+  for (let i = 0; i < 4; i++) burst.push((await post(fields(tok), { env })).json);
   assert.deepEqual(burst.map((j) => row(db, j.refNumber).confirm), ["sent", "sent", "skipped:paused", "skipped:paused"]);
   assert.deepEqual(burst.map((j) => j.confirmation), [true, true, false, false]);
   const alerts = sent.filter((m) => /\[ALERT\] Visitor confirmation emails paused for 6 hours/.test(m.subject));
   assert.equal(alerts.length, 1, "one alert per pause");
   assert.match(alerts[0].html, /Inquiries are not affected/);
-  assert.match(alerts[0].html, /Turnstile is not switched on/, "nothing escalates automatically");
   assert.equal(notifications().length, 6);
   advance(6 * 3600 + 60);
-  const after = (await post(comp(tok), { env })).json;
+  const after = (await post(fields(tok), { env })).json;
   assert.equal(after.confirmation, true, "after 6 hours they resume");
-  // the daily limit (burst limit raised so the day limit shows on its own): reaching it pauses them for 24 hours,
-  // with ONE alert; staff tests are exempt
+  // the daily limit (burst limit raised so the day limit shows on its own)
   resetWorld();
   world.ts = TS_PASS;
   ({ db, env } = fresh(withTs({ CONTACT_CONFIRM: "verified", CONTACT_CONFIRM_HOUR_MAX: "100" })));
   const day = [];
-  for (let i = 0; i < 12; i++) day.push((await post(comp(tok), { env })).json);
+  for (let i = 0; i < 12; i++) day.push((await post(fields(tok), { env })).json);
   assert.equal(day.filter((j) => j.confirmation).length, 10);
-  assert.deepEqual(day.slice(10).map((j) => row(db, j.refNumber).confirm), ["skipped:day-cap", "skipped:paused"]);
-  const dayAlerts = sent.filter((m) => /\[ALERT\] Visitor confirmation emails paused for 24 hours/.test(m.subject));
-  assert.equal(dayAlerts.length, 1);
-  assert.match(dayAlerts[0].html, /limit of 10 visitor confirmation emails was reached/);
+  assert.deepEqual(day.slice(10).map((j) => row(db, j.refNumber).confirm), ["skipped:day-cap", "skipped:day-cap"]);
   const staffTest = (await post(fields(Object.assign({ email: `qa.${uniq()}@prolinksystems.com` }, tok)), { env })).json;
   assert.equal(staffTest.confirmation, true, "staff tests don't count against (or stop at) the shared limits");
-  assert.equal(notifications().length, 13, "every inquiry is still delivered");
-  advance(24 * 3600 + 60);
-  assert.equal((await post(comp(tok), { env })).json.confirmation, true, "they resume the next day");
-});
-
-test("confirmation limits per sending network (2 a day) and per company email domain (3 a day; personal mailboxes exempt); inquiries unaffected", async () => {
-  resetWorld();
-  let { db, env } = fresh({ CONTACT_CONFIRM: "on", CONTACT_CONFIRM_HOUR_MAX: "100", CONTACT_CONFIRM_DAY_MAX: "100" });
-  // one network (an office, a VPN exit, or one bot): the third confirmation that day is skipped
-  const ip = "203.0.113.90";
-  const net = [];
-  for (let i = 0; i < 3; i++) net.push((await post(comp(), { env, ip })).json);
-  assert.deepEqual(net.map((j) => row(db, j.refNumber).confirm), ["sent", "sent", "skipped:net-cap"]);
-  assert.deepEqual(net.map((j) => j.received), [true, true, true]);
-  // the notification goes first (never delayed by these checks), so it says a confirmation is due unless a limit stops it
-  assert.match(notifications()[2].html, /Confirmation email: due to go to the visitor right after this notice, unless an outbound limit stops it/);
-  // one company domain from different networks: the fourth is skipped
-  const domain = `${uniq()}-dental.com`;
-  const dom = [];
-  for (let i = 0; i < 4; i++) dom.push((await post(fields({ email: `staff${i}.${uniq()}@${domain}` }), { env })).json);
-  assert.deepEqual(dom.map((j) => row(db, j.refNumber).confirm), ["sent", "sent", "sent", "skipped:domain-cap"]);
-  // personal mailboxes are not limited as a group
-  const gm = [];
-  for (let i = 0; i < 4; i++) gm.push((await post(fields({ email: `person${i}.${uniq()}@gmail.com` }), { env })).json);
-  assert.deepEqual(gm.map((j) => row(db, j.refNumber).confirm), ["sent", "sent", "sent", "sent"]);
-  assert.equal(notifications().length, 11, "every inquiry is still delivered at once");
-  assert.equal(db.rows().filter((r) => r.status !== "sent").length, 0);
-  // a new UTC day: the counts start again
-  advance(86400);
-  assert.equal(row(db, (await post(comp(), { env, ip })).json.refNumber).confirm, "sent");
-});
-
-test("Microsoft 365 refusing a confirmation (403/429) pauses them for 24 hours with ONE alert; a single other failure (e.g. one bad address) pauses nothing, a second that day does; inquiry delivery is never affected", async () => {
-  for (const status of [403, 429]) {
-    resetWorld();
-    const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
-    world.sendStatusFor = (m) => (/Your inquiry has been received/.test(m.message.subject) ? status : 202);
-    const a = await post(comp(), { env });
-    assert.equal(a.json.received, true);
-    assert.equal(a.json.confirmation, false);
-    assert.equal(row(db, a.json.refNumber).confirm, "failed");
-    world.sendStatusFor = null;
-    const b = await post(comp(), { env });
-    assert.equal(row(db, b.json.refNumber).confirm, "skipped:paused", status + ": paused after the refusal");
-    const alerts = sent.filter((m) => /\[ALERT\] Visitor confirmation emails paused for 24 hours/.test(m.subject));
-    assert.equal(alerts.length, 1, String(status));
-    assert.match(alerts[0].html, new RegExp(`refused to send a visitor confirmation \\(HTTP ${status}\\)`));
-    assert.equal(notifications().length, 2, "both inquiries delivered");
-  }
-  resetWorld();
-  const { db, env } = fresh({ CONTACT_CONFIRM: "on" });
-  world.sendStatusFor = (m) => (/Your inquiry has been received/.test(m.message.subject) ? 503 : 202);
-  const one = await post(comp(), { env });
-  assert.equal(row(db, one.json.refNumber).confirm, "failed");
-  world.sendStatusFor = null;
-  const fine = await post(comp(), { env });
-  assert.equal(row(db, fine.json.refNumber).confirm, "sent", "one failure pauses nothing");
-  world.sendStatusFor = (m) => (/Your inquiry has been received/.test(m.message.subject) ? 503 : 202);
-  await post(comp(), { env });
-  world.sendStatusFor = null;
-  const paused = await post(comp(), { env });
-  assert.equal(row(db, paused.json.refNumber).confirm, "skipped:paused", "a second failure that day pauses them");
-  assert.equal(sent.filter((m) => /\[ALERT\] Visitor confirmation emails paused for 24 hours/.test(m.subject)).length, 1);
-  assert.equal(notifications().length, 4);
-});
-
-test("the confirmation email has no links of any kind and nothing the visitor typed", async () => {
-  resetWorld();
-  const { env } = fresh({ CONTACT_CONFIRM: "on" });
-  const r = await post(fields({ first_name: "Visit", last_name: "www.spam-example.com", company: "https://bad.example/x" }), { env });
-  assert.equal(r.json.confirmation, false, "link-like fields never get one");
-  const ok = await post(comp(), { env });
-  assert.equal(ok.json.confirmation, true);
-  const html = confirmations()[0].html;
-  assert.doesNotMatch(html, /<a\b|href|https?:|www\.|mailto:|tel:/i);
-  assert.match(html, new RegExp(ok.json.refNumber));
-  assert.match(html, /1-800-890-6133/, "the phone number as plain text");
-  assert.doesNotMatch(html, /Dana|Rivera|Microsoft 365|riveradental|clinic-/);
+  assert.equal(notifications().length, 13);
 });
 
 test("the page is told a confirmation was sent only when Microsoft accepted it", async () => {
@@ -1935,152 +1832,21 @@ test("the page is told a confirmation was sent only when Microsoft accepted it",
   assert.equal(notifications().length, 1);
 });
 
-test("GET ?cfg=1 gives the page the public site key (null while Turnstile is off or half set up) and a fresh pass; never cached; never a secret", async () => {
+test("GET ?cfg=1 gives the page only the public site key (cached 5 minutes); nothing while Turnstile is off or half set up; never the secret", async () => {
   let r = await get("/api/contact?cfg=1");
   assert.equal(r.status, 200);
-  assert.equal(r.json.ts, null);
-  assert.match(r.json.pass, /^p1\.[0-9a-z]+\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]{22}$/);
-  assert.equal(r.headers.get("Cache-Control"), "no-store", "a pass is per browser: never cached");
-  const r2 = await get("/api/contact?cfg=1");
-  assert.notEqual(r2.json.pass, r.json.pass, "a new one every time");
+  assert.deepEqual(r.json, { ts: null });
+  assert.equal(r.headers.get("Cache-Control"), "public, max-age=300");
   const { env } = fresh(TS_ENV);
   r = await get("/api/contact?cfg=1", { env });
-  assert.deepEqual(r.json.ts, { sitekey: "0xTEST-SITEKEY", action: "contact", appearance: "interaction-only" });
-  assert.deepEqual(Object.keys(r.json).sort(), ["pass", "ts"]);
-  assert.ok(!r.text.includes("SECRET") && !r.text.includes("secret"));
+  assert.deepEqual(r.json, { ts: { sitekey: "0xTEST-SITEKEY", action: "contact", appearance: "interaction-only" } });
+  assert.ok(!r.text.includes("SECRET"));
   for (const [v, want] of [["always", "always"], [" Execute ", "execute"], ["bogus", "interaction-only"]]) {
     r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, { CONTACT_TURNSTILE_APPEARANCE: v }) });
     assert.equal(r.json.ts.appearance, want, v);
   }
   r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, { CONTACT_TURNSTILE_SITEKEY: "" }) });
-  assert.equal(r.json.ts, null);
-  // a preview without the Microsoft settings has no signing key: no pass (and nothing breaks)
-  r = await get("/api/contact?cfg=1", { env: {} });
-  assert.deepEqual(r.json, { ts: null, pass: null });
-});
-
-// ---------------------------------------------------------------- the confirmation eligibility pass (v5.4)
-const UA = "Mozilla/5.0 (Windows NT 10.0)";                  // what post() sends
-async function passFor({ env = ENV, ua = UA, ip = "198.51.100.200" } = {}) {
-  const res = await call(onRequest, new Request("https://prolinksystems.com/api/contact?cfg=1", { method: "GET",
-    headers: { "User-Agent": ua, "CF-Connecting-IP": ip } }), env);
-  return (await res.json()).pass;
-}
-
-test("CONTACT_CONFIRM=pass: only a submission with a valid, unused pass from the same browser gets a confirmation; the pass never affects acceptance, storage or delivery", async () => {
-  resetWorld();
-  let { db, env } = fresh({ CONTACT_CONFIRM: "pass" });
-  // valid: issued to this browser, sent back after a few seconds (the network may change: phones)
-  const p1 = await passFor({ env });
-  advance(5);
-  const ok = await post(comp({ form_pass: p1 }), { env, ip: "203.0.113.120" });
-  assert.equal(ok.json.confirmation, true);
-  assert.equal(row(db, ok.json.refNumber).confirm, "sent");
-  assert.deepEqual({ s: payloadOf(db, ok.json.refNumber).pass.s, net: payloadOf(db, ok.json.refNumber).pass.net }, { s: "ok", net: "changed" });
-  assert.ok(!("form_pass" in payloadOf(db, ok.json.refNumber).f), "the pass is never stored with the fields");
-  assert.ok(!notifications()[0].html.includes(p1), "and never shown");
-  assert.match(notifications()[0].html, /Form-page pass \(decides only whether a confirmation email may go out; it never affects delivery\): valid/);
-  // every other case: received, stored and delivered exactly the same; no confirmation
-  const forged = p1.slice(0, -3) + (p1.endsWith("AAA") ? "BBB" : "AAA");
-  const used = await passFor({ env });
-  advance(5);
-  await post(comp({ form_pass: used }), { env });
-  const cases = [
-    ["no pass (no JavaScript, an old page, a direct post)", () => comp(), "missing"],
-    ["made up", () => comp({ form_pass: "p1.abc.AAAAAAAAAAAAAAAA.AAAAAAAA.AAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA" }), "invalid"],
-    ["altered", () => comp({ form_pass: forged }), "invalid"],
-    ["already used for another inquiry", () => comp({ form_pass: used }), "ok"],
-    ["the campaign itself, with a real pass", async () => { const p = await passFor({ env }); advance(3); return tefgm(3, { form_pass: p }); }, "ok"],
-  ];
-  for (const [name, make, passState] of cases) {
-    const body = await make();
-    const r = await post(body, { env });
-    assert.equal(r.json.received, true, name);
-    assert.equal(r.json.confirmation, false, name);
-    const o = row(db, r.json.refNumber);
-    assert.ok(o.status === "sent" || o.status === "spamq", name + ": stored and delivered (or routed to the digest)");
-    assert.equal(payloadOf(db, r.json.refNumber).pass.s, passState, name);
-  }
-  const confirmsOf = () => db.rows().map((x) => x.confirm);
-  assert.ok(confirmsOf().includes("skipped:pass-reused"));
-  assert.ok(confirmsOf().includes("skipped:no-pass"));
-  assert.ok(confirmsOf().includes("skipped:spam-digest"), "the campaign is routed before any pass matters");
-  // timing and browser: too fast, expired, another browser
-  const fast = await passFor({ env });
-  const rf = await post(comp({ form_pass: fast }), { env });
-  assert.equal(payloadOf(db, rf.json.refNumber).pass.s, "too-fast");
-  assert.equal(rf.json.confirmation, false);
-  const old = await passFor({ env });
-  advance(6 * 3600 + 5);
-  const ro = await post(comp({ form_pass: old }), { env });
-  assert.equal(payloadOf(db, ro.json.refNumber).pass.s, "expired");
-  assert.equal(ro.json.confirmation, false);
-  const other = await passFor({ env, ua: "curl/8.0" });
-  advance(5);
-  const rb = await post(comp({ form_pass: other }), { env });
-  assert.equal(payloadOf(db, rb.json.refNumber).pass.s, "other-browser");
-  assert.equal(rb.json.confirmation, false);
-  assert.equal(confirmations().length, 2, "only the two valid, unused passes");
-  assert.equal(notifications().length, db.rows().filter((x) => x.confirm !== "skipped:spam-digest").length, "every other inquiry notified individually");
-  assert.equal(db.rows().filter((x) => x.status !== "sent" && x.status !== "spamq").length, 0, "nothing pending, held or lost");
-  // the pattern check unavailable: no confirmation, even with a valid pass
-  resetWorld();
-  ({ db, env } = fresh({ CONTACT_CONFIRM: "pass", CONTACT_SHADOW: "test-error" }));
-  const p2 = await passFor({ env });
-  advance(5);
-  const rs = await post(comp({ form_pass: p2 }), { env });
-  assert.equal(rs.json.confirmation, false);
-  assert.equal(row(db, rs.json.refNumber).confirm, "skipped:auto-signs");
-});
-
-test("the pass is checked and recorded while confirmations are off (CONTACT_CONFIRM=off, the emergency stop), and changes nothing", async () => {
-  resetWorld();
-  const { db, env } = fresh({ CONTACT_CONFIRM: "off" });
-  const p = await passFor({ env });
-  advance(4);
-  const r = await post(comp({ form_pass: p }), { env });
-  assert.equal(r.json.received, true);
-  assert.equal(r.json.confirmation, false);
-  assert.equal(row(db, r.json.refNumber).confirm, "skipped:disabled");
-  assert.equal(payloadOf(db, r.json.refNumber).pass.s, "ok");
-  const none = await post(comp(), { env });
-  assert.equal(none.json.received, true);
-  assert.equal(payloadOf(db, none.json.refNumber).pass.s, "missing");
-  assert.equal(confirmations().length, 0);
-  assert.equal(notifications().length, 2);
-  assert.doesNotMatch(notifications()[0].html, /Confirmation email: due/, "nothing is due while confirmations are off");
-});
-
-test("the default since REL-20261218-G is 'pass': with no CONTACT_CONFIRM set, a valid unused pass gets the confirmation (no links) and the 'sent' wording; without one, none", async () => {
-  resetWorld();
-  const { db, env } = fresh({});
-  const p = await passFor({ env });
-  advance(4);
-  const r = await post(comp({ form_pass: p }), { env });
-  assert.equal(r.json.received, true);
-  assert.equal(r.json.confirmation, true);
-  assert.match(r.json.message, /We have received your inquiry and sent a confirmation to your email address/);
-  assert.equal(row(db, r.json.refNumber).confirm, "sent");
-  assert.equal(confirmations().length, 1);
-  assert.doesNotMatch(confirmations()[0].html, /<a[\s>]/i, "the confirmation has no links");
-  assert.match(notifications()[0].html, /Confirmation email: due to go to the visitor/);
-  const none = await post(comp(), { env });
-  assert.equal(none.json.received, true);
-  assert.equal(none.json.confirmation, false);
-  assert.doesNotMatch(none.json.message, /sent a confirmation/);
-  assert.equal(row(db, none.json.refNumber).confirm, "skipped:no-pass");
-  assert.equal(confirmations().length, 1);
-  assert.equal(notifications().length, 2, "both inquiries notified the same way");
-});
-
-test("CONTACT_CONFIRM accepts 'pass'; every plain 'off' word means off; unset or anything unknown means the default 'pass' (REL-20261218-G)", async () => {
-  for (const [v, want] of [["pass", "pass"], [" PASS ", "pass"], ["off", "off"], ["0", "off"], ["false", "off"], ["no", "off"], ["none", "off"],
-    ["disabled", "off"], ["", "pass"], ["bogus", "pass"], ["on", "on"], ["verified", "verified"], ["script", "script"]]) {
-    resetWorld();
-    const { env } = fresh({ CONTACT_CONFIRM: v, CONTACT_ADMIN_TOKEN: "t0ken-for-tests" });
-    const m = await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
-    assert.equal(m.json.config.confirm, want, JSON.stringify(v));
-  }
+  assert.deepEqual(r.json, { ts: null });
 });
 
 test("health ignores Turnstile: with Cloudflare down for every check the form is still green; metrics show the switches and outcomes, never the keys", async () => {
@@ -2093,7 +1859,7 @@ test("health ignores Turnstile: with Cloudflare down for every check the form is
   assert.equal(h.json.ok, true);
   assert.equal(h.json.queue.spam_digest, 0, "the digest queue is listed while routing is on");
   const m = await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
-  assert.deepEqual(m.json.config, { turnstile: "on", route: "signature", confirm: "pass", pattern_check: "on" });
+  assert.deepEqual(m.json.config, { turnstile: "on", route: "signature", confirm: "off", pattern_check: "on" });
   assert.ok(m.json.metrics.some((x) => x.k === "s:ts:error:lead" && x.n === 3), JSON.stringify(m.json.metrics));
   assert.ok(m.json.metrics.some((x) => x.k === "s:cat:B:lead" && x.n === 3));
   assert.ok(!m.text.includes("SECRET") && !m.text.includes("SITEKEY"));
