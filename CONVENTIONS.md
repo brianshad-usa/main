@@ -382,7 +382,9 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   D1 lookup has a 300 ms limit; an error or delay records `unavailable` and the inquiry goes on as before.
   `CONTACT_SHADOW=off` switches it off. Using its verdict for anything (e.g. routing to the digest) needs the
   owner's approval after the observation period.
-- **Campaign routing (v5.3; ON since REL-20261218-E, owner's approval of 2026-12-18, sections 2–3):** only a
+- **Campaign routing (v5.3; ON from REL-20261218-E, owner's approval of 2026-12-18, sections 2–3; OFF again
+  after the routing-only rollback commit `ROUTE_DEFAULT = "off"`, branch rollback-route-only-2026-12-18; revert that
+  commit to switch it on again):** when on, only a
   submission carrying a **verified campaign signature** (`SIGNATURES` in `functions/api/contact.js`: names ending
   "TefGM"; "SCAM SERVICE 24/7" / myxa.cc in the name, company or phone fields) goes to the separate
   `[SPAM DIGEST]` (stored in full, the first at once, then at most every 4 hours, 100 per email, never discarded,

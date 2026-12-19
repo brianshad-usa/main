@@ -180,8 +180,9 @@ test("a complete lead: stored, notified to info@ (unchanged subject), countable;
   assert.match(n[0].html, /How they found us/);
   assert.match(n[0].html, /No confirmation email was sent to this visitor<\/strong> \(only visitors whose browser used the form page get one/,
     "the default 'pass' mode (REL-20261218-G): the banner says why none was sent");
-  // campaign routing is on by default since REL-20261218-E: the grey line says what the check is used for
-  assert.match(n[0].html, /Pattern check \(used only to send clear automated campaigns to the separate digest; this one was delivered individually\): no automated signs/);
+  // the grey line says what the check is used for: routing to the digest (routing on, REL-20261218-E) or nothing
+  // (routing off, e.g. after the routing-only rollback)
+  assert.match(n[0].html, /Pattern check \((used only to send clear automated campaigns to the separate digest; this one was delivered individually|observation only, it changes nothing)\): no automated signs/);
   assert.equal(payloadOf(DB, r.json.refNumber).cat, "B");
   assert.equal(confirmations().length, 0, "no email to the address the visitor typed");
   assert.equal(sent.length, 1, "exactly one email: the internal notification");
@@ -771,7 +772,7 @@ test("pattern check failure, error or timeout never affects the submission (fail
   assert.equal(payloadOf(db, r.json.refNumber).cat, "B", "no verdict, no routing");
   // 2) its D1 lookup fails, or 3) never answers: the reply is not delayed beyond the 300 ms limit
   for (const mode of ["throw", "hang"]) {
-    for (const route of ["off", undefined]) {
+    for (const route of ["off", "signature"]) {
       resetWorld();
       class LookupTrouble extends FakeD1 {
         prepare(sql) {
@@ -794,7 +795,7 @@ test("pattern check failure, error or timeout never affects the submission (fail
       if (route === "off") {
         assert.equal(notifications().length, 1);
         assert.equal(row(db2, r2.json.refNumber).status, "sent");
-      } else assert.equal(payloadOf(db2, r2.json.refNumber).cat, "C", "a signature needs no lookup: the campaign is still routed (default)");
+      } else assert.equal(payloadOf(db2, r2.json.refNumber).cat, "C", "a signature needs no lookup: the campaign is still routed (routing on)");
     }
   }
   // 4) D1 down: delivered directly; the check runs without history
@@ -1328,23 +1329,25 @@ test("every new switch off (Turnstile and confirmations by default, CONTACT_ROUT
   assert.match(notifications()[0].html, /Pattern check \(observation only, it changes nothing\)/);
   const h = await get("/api/contact?health=1", { env });
   assert.deepEqual(Object.keys(h.json.queue).sort(), ["failed", "held", "oldest_held_min", "oldest_pending_min", "pending"]);
-  // The default since REL-20261218-E (routing on): the same, plus the digest queue in the health check.
+  // The code default (ROUTE_DEFAULT_EXPECTED: "signature" since REL-20261218-E, "off" after the routing-only
+  // rollback): the same, plus the digest queue in the health check while routing is on.
   resetWorld();
   world.ts = TS_PASS;
   const dflt = fresh();
   const r2 = await post(fields({ "cf-turnstile-response": "TOKEN-ignored" }), { env: dflt.env });
   assert.equal(world.tsSeen.length, 0, "Turnstile stays off");
   assert.equal(payloadOf(dflt.db, r2.json.refNumber).ts.s, "off");
-  assert.equal(payloadOf(dflt.db, r2.json.refNumber).routeMode, "signature");
+  assert.equal(payloadOf(dflt.db, r2.json.refNumber).routeMode, ROUTE_DEFAULT_EXPECTED);
   const h2 = await get("/api/contact?health=1", { env: dflt.env });
   assert.equal(h2.status, 200);
+  const baseKeys = ["failed", "held", "oldest_held_min", "oldest_pending_min", "pending"];
   assert.deepEqual(Object.keys(h2.json.queue).sort(),
-    ["failed", "held", "oldest_held_min", "oldest_pending_min", "oldest_spam_digest_min", "pending", "spam_digest"]);
-  assert.equal(h2.json.queue.spam_digest, 0);
+    (ROUTE_DEFAULT_EXPECTED === "off" ? baseKeys : [...baseKeys, "oldest_spam_digest_min", "spam_digest"]).sort());
+  if (ROUTE_DEFAULT_EXPECTED !== "off") assert.equal(h2.json.queue.spam_digest, 0);
 });
 
-// The code default for CONTACT_ROUTE (ROUTE_DEFAULT in contact.js), as released.
-const ROUTE_DEFAULT_EXPECTED = "signature";
+// The code default for CONTACT_ROUTE (ROUTE_DEFAULT in contact.js): "off" again after the routing-only rollback.
+const ROUTE_DEFAULT_EXPECTED = "off";
 test("CONTACT_ROUTE: every plain 'off' stops routing; 'signature' and the retired 'on' route campaigns; unset or anything else = the code default", async () => {
   const routed = async (v) => {
     resetWorld();
@@ -1969,7 +1972,7 @@ async function passFor({ env = ENV, ua = UA, ip = "198.51.100.200" } = {}) {
 
 test("CONTACT_CONFIRM=pass: only a submission with a valid, unused pass from the same browser gets a confirmation; the pass never affects acceptance, storage or delivery", async () => {
   resetWorld();
-  let { db, env } = fresh({ CONTACT_CONFIRM: "pass" });
+  let { db, env } = fresh({ CONTACT_CONFIRM: "pass", CONTACT_ROUTE: "signature" });
   // valid: issued to this browser, sent back after a few seconds (the network may change: phones)
   const p1 = await passFor({ env });
   advance(5);
