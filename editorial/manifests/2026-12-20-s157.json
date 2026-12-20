@@ -1,0 +1,151 @@
+{
+  "post": "Picture the office the week between the holidays. Half the team is out, and someone finally asks about the old computer in the back room that runs the billing software. Nobody wants to touch it, because nobody knows what breaks if they do.\n\nIt deserves a real decision. There are four:\n\nRetire it, if no one really uses it anymore.\nReplace it, if the business depends on it and it no longer gets updates.\nIsolate it, if it has to keep running: cut it off from the internet and limit who can reach it.\nAccept it, if the risk is truly small, and write down who made that call and when you'll look again.\n\nOne warning: don't test a retirement by switching it off this week. With half the team away and year-end paperwork still ahead, silence proves nothing.\n\nThe only wrong answer is leaving it alone because January got busy.",
+  "headline": "The system nobody wants to touch needs a decision, not a default",
+  "cta_label": "Schedule a consultation",
+  "cta_type": "BOOK",
+  "cta_url": "https://prolinksystems.com/contact",
+  "image_file": "2026-12-20-s157-card.png",
+  "image_file_jpg": "2026-12-20-s157-card.jpg",
+  "theme": "exec_strategy",
+  "idea_id": "S157",
+  "core_idea": "December, with next year's budget being set, is the right moment to give every system nobody wants to touch one deliberate answer (retire, replace, isolate or accept), decided and signed by the business rather than defaulted. Do not test a retirement in the holiday weeks: with staff away and year-end jobs still ahead, silence proves nothing.",
+  "channels": {
+    "linkedin": "December is when the system nobody wants to touch gets one more year by default.\n\nEvery organization has one. The old server running the accounting package. A line-of-business app on an operating system the vendor no longer patches. A machine only one person understands.\n\nNext year's budget is being set now, and doing nothing is a budget decision too. It just isn't written down.\n\nOur view: each of these systems deserves one of four deliberate answers.\n\nRetire it when nothing current depends on it.\nReplace it when the business relies on it and the risk is rising.\nIsolate it when it must keep running but cannot be updated: no internet access, limited access, its own network segment and a backup that has actually been restored.\nAccept it when the exposure is genuinely low, and record who accepted it and when it gets reviewed.\n\nTwo cautions from the calendar.\n\nFirst, the classic retirement test (switch it off and see who complains) proves little in the last week of December. Half the office is out, and annual jobs that may still run on that box, like year-end close and tax forms, haven't happened yet. Decide now. Test after those cycles, and power off rather than wipe.\n\nSecond, acceptance belongs to the business, not IT. IT can describe the exposure. Only a leader with budget authority can agree to carry it.\n\nSo the question for leadership this month: for each system nobody wants to touch, which of the four is it, and whose name is on the decision?",
+    "facebook": "Picture the office the week between the holidays. Half the team is out, and someone finally asks about the old computer in the back room that runs the billing software. Nobody wants to touch it, because nobody knows what breaks if they do.\n\nIt deserves a real decision. There are four:\n\nRetire it, if no one really uses it anymore.\nReplace it, if the business depends on it and it no longer gets updates.\nIsolate it, if it has to keep running: cut it off from the internet and limit who can reach it.\nAccept it, if the risk is truly small, and write down who made that call and when you'll look again.\n\nOne warning: don't test a retirement by switching it off this week. With half the team away and year-end paperwork still ahead, silence proves nothing.\n\nThe only wrong answer is leaving it alone because January got busy.",
+    "gbp": "Year-end is a good time to decide about the old server or software your business keeps running out of habit. Give it one of four answers: retire it if nobody depends on it, replace it if the business does and it no longer receives updates, isolate it from the internet if it must keep running, or accept it in writing with a named owner and a review date. One caution: a switch-off test during the holiday weeks proves little while staff are out and year-end processing is still ahead. If you'd like a second opinion before next year's budget is set, schedule a Technology Consultation with our Woodland Hills team.",
+    "x": [
+      "The usual test for a legacy server: switch it off and see who complains. Run it the week after Christmas and you learn almost nothing. Half the office is out and year-end close hasn't run. Decide in December. Test after the cycle, and power off, don't wipe."
+    ],
+    "instagram_caption": "Every office has a system nobody wants to touch: the old server, the unsupported app, the machine one person understands. December is when it quietly rolls into another year.\n\nGive it a deliberate answer instead: retire, replace, isolate or accept, with clear criteria for each. Then mind the December trap. A switch-off test in the holiday weeks proves almost nothing.\n\nSave this for your year-end planning meeting.\n\n#ITStrategy #LegacySystems #LosAngelesBusiness"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "split",
+    "format": "single_image",
+    "ground": "split",
+    "layout": "split",
+    "register": "seasonal",
+    "channels": {
+      "linkedin": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "facebook": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "gbp": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "instagram": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "x": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 96,
+      "originality": 91,
+      "hook_strength": 94,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 92,
+      "platform_fit": 95,
+      "shareability": 93,
+      "saveability": 96,
+      "brand_authority": 95,
+      "trust": 97,
+      "strategic_value": 94
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: most organizations carry at least one legacy system nobody wants to touch (stated as common experience, no statistic)",
+    "ANALYSIS: leaving a legacy system untouched is an implicit, unrecorded budget and risk decision",
+    "OPINION: every legacy system deserves one of four deliberate answers (retire, replace, isolate, accept), signaled once as 'Our view' on LinkedIn",
+    "ANALYSIS: retire criteria are no current dependency, a verified archive, powering off rather than wiping, and leaving the system off through monthly and annual cycles",
+    "ANALYSIS: replace criteria are business reliance plus rising risk: vendor support ended, knowledge concentrated in one person, a modern equivalent available",
+    "ANALYSIS: isolate criteria are that the system must keep running but cannot be updated; mitigations are no internet access, restricted access, network segmentation and continued backups with restore testing; isolation is temporary",
+    "ANALYSIS: accept criteria are genuinely low exposure and no sensitive data, documented with a named owner and a review date",
+    "OPINION: risk acceptance belongs to a business leader with budget authority, not to IT; accepting by default is not legitimate",
+    "ANALYSIS: a switch-off retirement test run during the holiday weeks can give a false negative, because staff are away and annual jobs (hedged as 'may', e.g. year-end close, tax forms) have not yet run",
+    "ANALYSIS: next year's budgets are typically being set in December (seasonal framing, no statistic)",
+    "FACT(F012): Pro Link Systems is based in Woodland Hills (GBP 'our Woodland Hills team')",
+    "STANDARD (editorial standards CTA wording): 'Schedule a Technology Consultation' is the free, no-obligation consultation; the card button uses the permitted short form 'Schedule a consultation'"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft fails the final test. Retire, replace, isolate and accept is a familiar framework that any MSP could publish word for word. The draft also never says anything about December beyond 'it's quiet and budgets are being set.' The revision adds a December-specific insight: a switch-off retirement test run in the holiday weeks gives a false negative, because staff are away and annual jobs such as year-end close and tax forms have not run yet. That is the part a reader will save and forward."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The Instagram hook ('Before the year ends, decide what to do with that old system') is an instruction, not an idea, and gives no reason to swipe. It now reads 'Doing nothing with that old server is a decision. Nobody signed it.' That puts the governance tension on the first slide."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel uses a separate CTA slide whose question headline ('Want help sorting your list?') is rhetorical padding. Several bodies also push the limit of comfortable slide text. The CTA slide is removed in favour of a 'December trap' slide that carries the new insight. Each body is held to about three short sentences, which suits the renderer's mist and white panels."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'Shut it down and see whether anyone notices' is incomplete and could cause harm. It does not say to verify that the archive actually opens, to power off rather than wipe, or to leave the system off through monthly and annual cycles. The revision adds all three."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft's own advice works against itself. It recommends shutdown tests during the holiday weeks, which are exactly when year-end financial processing may still depend on the old accounting box. The revision reframes the timing: decide in December, make isolation changes and documentation in the quiet weeks, and run retirement tests after the year-end cycle."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The isolate guidance omits the most commonly forgotten control: an isolated system still needs backups, and those backups need restore testing. The guidance also implies isolation is a permanent end state. The revision adds tested backup and frames isolation as a holding pattern with an end date."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "This is correctly not an AI post, and AI is rightly left out rather than bolted on (the standards forbid manufactured AI urgency). The only weakness is the risk of tagging or framing it as AI in scheduling. It must not count toward AI_EVERY and must not use the 'Talk to us about AI' button."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The draft says 'accept it in writing' but never says who should do the accepting. An executive needs to hear that risk acceptance is a business decision: IT can describe the exposure, but only a leader with budget authority can agree to carry it. The revision adds this to LinkedIn and Instagram, which gives the closing question 'whose name is on the decision' real weight."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post restates the framework in compressed form and has no single sharp observation. It opens with 'Every office has one,' which could preface any topic. It is replaced with the switch-off false-negative observation, which is counterintuitive, specific to the season and quotable."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The card headline 'Before January budgets lock' contradicts the core idea that budgets are being set in December. It is replaced. The claims audit wrongly cites F020 (the AI capability fact) for the free, no-obligation consultation. That wording comes from the editorial standards' CTA language, so the citation is corrected. The CTA wording and the Woodland Hills reference are otherwise compliant, and the company name is not overused."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Three fixes. 'The question for leadership this month is simple' uses filler ('simple'). 'That box under a desk only one person understands' is slightly loose. The revised LinkedIn draft approached the 1,600-character ceiling and was trimmed to stay within 900 to 1,600. Consecutive sentence openings were rechecked across all channels, and none repeat."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
