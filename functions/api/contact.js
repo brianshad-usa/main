@@ -12,6 +12,19 @@
  * CONTACT_CONFIRM=pass, see CONFIRM_DEFAULT), more outbound safeguards (per network, per company domain, pauses with
  * one alert on the daily limit, on a Microsoft 365 refusal and on repeated failures), confirmations with no links,
  * and the owner's standard thank-you wording in every reply and on the no-JavaScript page.
+ * v5.5 (2026-12-19; owner's approval "FINAL LEAD CAPTURE RELIABILITY AND MONITORING IMPROVEMENTS", R1 + R2 + R8; a
+ * maintenance release: nothing changes for visitors, no new rule can refuse, hold or label an inquiry):
+ *   R1: GET ?health=1 also turns red while the daily storage cap is refusing inquiries ("store-cap-refusing") and while
+ *       the daily email cap is holding them for the hourly digest ("mail-cap-holding").
+ *   R2: early warnings (health "warnings" + "capacity", in percent; one "[ALERT] Early warning" email per measure and
+ *       level per UTC day) at 50 / 75 / 90 % of the storage cap (also 20 %), the email cap, the D1 free plan's rows read,
+ *       rows written and database size, and the Workers free plan's requests; plus a burst of submissions, use of the
+ *       direct-email fallback, and slow deliveries or long digest queues (health only). See capacity() and
+ *       earlyAlerts(). D1's own figures need an API token, so this Function adds up what D1 reports with each answer
+ *       (meterD1).
+ *   R8: the recurring queries read only what they need (waiting rows, the last day or hour, date ranges, one partial
+ *       index), so the database's daily rows read no longer grow with the 400 days of kept records; the held digest no
+ *       longer rewrites a value it already has. Every result is the same as before (tests/contact.test.mjs compares).
  *
  *   - NO robot check can refuse, delay or drop an inquiry: no CAPTCHA gate, no honeypot that drops anything, no
  *     minimum time, no per-visitor rate limit, no IP / location / VPN / browser / cookie / email-provider rule.
@@ -43,9 +56,10 @@
  *     backoff (30 s, 2 min, 5 min, 15 min, 30 min, then hourly) whenever /api/contact is used again (any
  *     submission, any form-start beacon, any health check), for 7 days. GET ?health=1 answers 503 while anything
  *     has waited more than 30 minutes or has failed for good, while a held inquiry is more than 2 hours old, while
- *     a suspected-automated one has waited more than 6 hours for its digest (v5.3), and while Microsoft refuses
+ *     a suspected-automated one has waited more than 6 hours for its digest (v5.3), while Microsoft refuses
  *     the sign-in (e.g. an expired client secret; checked at most every 30 minutes, even with no inquiry
- *     waiting); an external uptime monitor on that URL alerts the owner (the scheduled GitHub
+ *     waiting), and (v5.5) while a daily cap is refusing or holding inquiries; an external uptime monitor on that
+ *     URL alerts the owner (the scheduled GitHub
  *     check, .github/workflows/contact-health.yml, is a slow backup). A delayed notification arrives with a
  *     "Delayed" banner.
  *     No D1 (binding missing or failing): the notification is sent directly instead; only if Microsoft refuses
@@ -157,7 +171,7 @@
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-18-v5.4.2"; // reported by GET /api/contact?health=1 (release checks); .1 = REL-20261218-G; .2 = REL-20261218-H (confirmation wording only: "Free IT Consultation")
+const VERSION = "2026-12-19-v5.5"; // reported by GET /api/contact?health=1 (release checks); v5.4.1 = REL-20261218-G; v5.4.2 = REL-20261218-H (confirmation wording only: "Free IT Consultation"); v5.5 = REL-20261219-A (capacity checks and query reads; nothing changes for visitors)
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -202,6 +216,15 @@ const DEDUPE_WINDOW = 600;      // the same content within 10 minutes = the same
 const D1_TIMEOUT_MS = 5000;
 const FETCH_TIMEOUT_MS = 10000;
 const INLINE_BUDGET_MS = 9000;  // the visitor's reply waits at most this long for the first delivery attempt
+// v5.5 early warnings (R2). The Cloudflare free plans' daily limits (D1: per account, reset 00:00 UTC; Workers: per
+// account, shared with the account's other Workers, so this Function's own count is a lower bound).
+const PLATFORM = { d1ReadsDay: 5000000, d1WritesDay: 100000, d1Bytes: 500 * 1024 * 1024, requestsDay: 100000 };
+const WARN_LEVELS = [0.5, 0.75, 0.9];
+const STORE_WARN_LEVELS = [0.2, 0.5, 0.75, 0.9];   // 20 % of 5,000 = about 8 times a busy day: worth a look at once
+const VELOCITY_HOUR = 100;      // submissions stored in the last 60 minutes at or above this = "velocity" (a usual hour: under 20)
+const VELOCITY_SCAN = 200;      // the velocity count reads at most this many rows (the warning needs 100; above 200 it says "at least 200")
+const METER_FLUSH = 3600;       // seconds between adding an isolate's usage figures to the day's counters (about 3 rows written each time) ...
+const METER_SOON = { gap: 900, w: 1000, r: 100000, req: 1000 };   // ... or every 15 minutes while at least this much waits (1 % of a day's free D1 writes, 2 % of its reads, 1 % of its requests)
 
 const MSG = {
   contact: "Please enter an email address or phone number so we can reply.",
@@ -329,9 +352,31 @@ function hostClass(hostname) { return PROD_HOSTS.has(String(hostname || "").toLo
 
 function mailConfigured(env) { return !!env && MAIL_REQUIRED.every((k) => env[k]); }
 
+// The D1 binding, metered (v5.5): every call goes to D1 exactly as before; the wrapper only adds up the usage figures
+// D1 returns with each answer (see meterD1). first() is answered through all(): D1's first() runs the same query but
+// returns no figures.
+const METERED = new WeakMap();     // per database binding: its metered wrapper (one per binding, so schemaReady holds)
+const RAW = Symbol("d1-statement");
 function d1(env) {
   const d = env && env.CONTACT_DB;
-  return d && typeof d.prepare === "function" && typeof d.batch === "function" ? d : null;
+  if (!(d && typeof d.prepare === "function" && typeof d.batch === "function")) return null;
+  let m = METERED.get(d);
+  if (!m) {
+    const note = (res) => meterD1(d, res);
+    const wrap = (s) => ({
+      [RAW]: s,
+      bind: (...a) => wrap(s.bind(...a)),
+      all: () => s.all().then(note),
+      run: () => s.run().then(note),
+      first: () => s.all().then((res) => { note(res); const r = res && res.results; return Array.isArray(r) && r.length ? r[0] : null; }),
+    });
+    m = {
+      prepare: (sql) => wrap(d.prepare(sql)),
+      batch: (list) => d.batch(list.map((x) => (x && x[RAW]) || x)).then((out) => { if (Array.isArray(out)) out.forEach(note); return out; }),
+    };
+    METERED.set(d, m);
+  }
+  return m;
 }
 
 // Rejects when `p` takes longer than `ms` (CONTACT_DB_TIMEOUT_MS overrides the D1 limit; tests only).
@@ -794,9 +839,11 @@ const TS_TEXT = { verified: "verified",
   error: "not verified: the check could not be done (Cloudflare unavailable, or the keys are not set up)",
   timeout: "not verified: Cloudflare did not answer in time", pending: "not verified: the check did not finish" };
 // Each stored record keeps its own text fingerprint (payload.shadow.t), so this lookup reads no message text.
+// v5.5 (R8): "+hostc" (the same comparison) keeps SQLite on the date index, newest first, stopping after 100 rows;
+// with "hostc" it chose the host index, read every kept record and sorted them (about 500 rows a submission at 12/19).
 const SQL_RECENT = "SELECT iph, json_extract(payload, '$.f.email') AS e, json_extract(payload, '$.f.phone') AS ph, " +
   "json_extract(payload, '$.f.first_name') AS fn, json_extract(payload, '$.f.last_name') AS ln, " +
-  "json_extract(payload, '$.shadow.t') AS t FROM inquiry WHERE hostc = ?1 AND created > ?2 ORDER BY created DESC LIMIT 100";
+  "json_extract(payload, '$.shadow.t') AS t FROM inquiry WHERE +hostc = ?1 AND created > ?2 ORDER BY created DESC LIMIT 100";
 
 function shadowMode(env) { return String((env && env.CONTACT_SHADOW) || "").trim().toLowerCase(); }
 
@@ -929,6 +976,26 @@ function ready(d) {
   return p;
 }
 
+// v5.5 (R8): one PARTIAL index (D1 supports them) for the per-network count: it holds only the rows that count for it,
+// so a campaign sending thousands an hour from one network (its rows go to the digest and are left out of the index)
+// no longer makes each new submission read all of that network's rows. It costs about 2 rows written per other
+// submission (added when stored, removed by the purge; rewritten when a confirmation's outcome is recorded) and none
+// for campaign rows: D1's free plan allows 50 times fewer rows written than read a day, so no other index is added
+// (the purge reads by date instead, see sweep) and no statement assigns confirm without a change (see digest).
+// Created in the background by the sweep, apart from SCHEMA: if this database refused it, every query still works and
+// gives the same results (reading more rows), and the next isolate tries again.
+const EXTRA_INDEXES = [
+  "CREATE INDEX IF NOT EXISTS inquiry_iph_open ON inquiry (iph, created, confirm) " +
+    "WHERE iph IS NOT NULL AND (confirm IS NULL OR confirm <> 'skipped:spam-digest')",
+];
+const extraTried = new WeakSet();   // per isolate and database binding
+async function extraIndexes(env, d) {
+  if (extraTried.has(d)) return;
+  extraTried.add(d);
+  try { await inTime(d.batch(EXTRA_INDEXES.map((s) => d.prepare(s))), env, 15000); }
+  catch (e) { log({ outcome: "error", reason: "extra-indexes", detail: String((e && e.message) || e).slice(0, 80) }); }
+}
+
 const SQL_METRIC = "INSERT INTO contact_metric (day, k, n) VALUES (?1, ?2, ?3) ON CONFLICT(day, k) DO UPDATE SET n = n + excluded.n RETURNING n";
 function metricStmt(d, hostc, key, n) {
   return d.prepare(SQL_METRIC).bind(Math.floor(nowSec() / 86400), hostc + ":" + key, n || 1);
@@ -940,6 +1007,86 @@ function metricLater(ctx, d, hostc, key) {
 }
 
 const rowsOf = (res, i) => (res && res[i] && Array.isArray(res[i].results) ? res[i].results : []);
+
+// ---------------------------------------------------------------- usage meter (v5.5, R2)
+// Per isolate and UTC day: requests this Function handled, D1 rows read and written (from each answer's meta), and
+// uses of the direct-email fallback. Added to the day's counters (keys "db:...", for the whole database, whichever
+// host asked) once an hour, every 15 minutes while heavy use is waiting (METER_SOON), and at once after a fallback,
+// always in the background: about 75 rows written a day per isolate in normal traffic, at most about 300 in a flood.
+// A lower bound (an isolate can stop before it adds its last figures), used only for warnings: it never refuses,
+// delays or changes anything else.
+// Kept per database binding (one in production; a different binding, as in the tests, starts afresh).
+let meter = null;
+function meterOf(env) { return meterFor((env && env.CONTACT_DB) || null); }
+function meterFor(db) {
+  if (!meter || meter.db !== db) meter = { db, days: new Map(), size: 0, sizeSent: 0, at: 0, tried: 0, busy: false };
+  return meter;
+}
+function usageOn(m, now) {
+  const day = Math.floor((now || nowSec()) / 86400);
+  let u = m.days.get(day);
+  if (!u) { u = { req: 0, r: 0, w: 0, fb: 0, fbx: 0 }; m.days.set(day, u); }
+  return u;
+}
+function meterD1(db, res) {
+  try {
+    const x = res && res.meta;
+    if (x) {
+      const m = meterFor(db), u = usageOn(m);
+      u.r += Number(x.rows_read) || 0;
+      u.w += Number(x.rows_written) || 0;
+      if (Number(x.size_after) > 0) m.size = Number(x.size_after);
+    }
+  } catch (e) {}
+  return res;
+}
+const SQL_GAUGE = "INSERT INTO contact_metric (day, k, n) VALUES (?1, ?2, ?3) ON CONFLICT(day, k) DO UPDATE SET n = MAX(n, excluded.n)";
+const USAGE_KEYS = [["req", "cap:req"], ["r", "cap:d1r"], ["w", "cap:d1w"], ["fb", "s:fallback:direct"], ["fbx", "s:fallback:refused"]];
+// Never throws; what could not be added is kept for the next try (at most one try a minute while D1 fails).
+async function flushUsage(env, d, force) {
+  const m = meterOf(env);
+  if (!d || m.busy) return;
+  const now = nowSec();
+  const fallback = [...m.days.values()].some((u) => u.fb || u.fbx);
+  const heavy = [...m.days.values()].some((u) => u.w >= METER_SOON.w || u.r >= METER_SOON.r || u.req >= METER_SOON.req);
+  if (!force && now - m.tried < 60) return;
+  if (!force && !fallback && now - m.at < (heavy ? METER_SOON.gap : METER_FLUSH)) return;
+  m.busy = true;
+  m.tried = now;
+  try {
+    const stmts = [], taken = [];
+    for (const [day, u] of m.days) {
+      const t = { ...u };
+      for (const [f, k] of USAGE_KEYS) if (t[f] > 0) stmts.push(d.prepare(SQL_METRIC).bind(day, "db:" + k, t[f]));
+      taken.push([day, t]);
+    }
+    const size = m.size;
+    if (size > 0 && size !== m.sizeSent) stmts.push(d.prepare(SQL_GAUGE).bind(Math.floor(now / 86400), "db:cap:size", size));
+    if (stmts.length) {
+      await inTime(ready(d), env);
+      await inTime(d.batch(stmts), env);
+    }
+    const today = Math.floor(now / 86400);
+    for (const [day, t] of taken) {
+      const u = m.days.get(day);
+      if (!u) continue;
+      for (const [f] of USAGE_KEYS) u[f] = Math.max(0, u[f] - t[f]);
+      if (day < today && USAGE_KEYS.every(([f]) => !u[f])) m.days.delete(day);
+    }
+    m.sizeSent = size;
+    m.at = now;
+  } catch (e) {
+    // kept for the next try
+  } finally { m.busy = false; }
+}
+// Counts one request and, now and then, adds the figures (background).
+function meterRequest(ctx) {
+  try {
+    usageOn(meterOf(ctx && ctx.env)).req++;
+    const d = d1(ctx && ctx.env);
+    if (d) later(ctx, flushUsage(ctx.env, d));
+  } catch (e) {}
+}
 
 // ---------------------------------------------------------------- Microsoft Graph
 async function timedFetch(url, init, ms) {
@@ -1286,13 +1433,16 @@ async function sweep(env, d, hostc, force) {
   lastSweep.set(hostc, now);
   try {
     await inTime(ready(d), env);
+    await extraIndexes(env, d);                       // v5.5: once per isolate; never throws
     const waiting = await inTime(d.prepare("SELECT status FROM inquiry WHERE hostc = ?1 AND status IN ('pending', 'sending', 'held', 'spamq') LIMIT 1")
       .bind(hostc).first(), env);
     if (waiting) {
       // 1) Deliveries that are due (oldest first); a "sending" row whose lease expired is taken over.
+      //    v5.5 (R8): "status IN (...)" repeats what the condition already says, so SQLite reads only the open rows
+      //    through the host + status index instead of every kept record (about 300 rows a sweep at 12/19).
       const due = await inTime(d.prepare(
         "UPDATE inquiry SET status = 'sending', lease = ?1, attempts = attempts + 1 WHERE ref IN (" +
-        "SELECT ref FROM inquiry WHERE hostc = ?2 AND ((status = 'pending' AND next_try <= ?3) OR (status = 'sending' AND lease < ?3)) " +
+        "SELECT ref FROM inquiry WHERE hostc = ?2 AND status IN ('pending', 'sending') AND ((status = 'pending' AND next_try <= ?3) OR (status = 'sending' AND lease < ?3)) " +
         "ORDER BY created LIMIT 5) RETURNING ref, kind, created, attempts, spam, reasons, hostc, iph, payload").bind(now + LEASE, hostc, now).all(), env);
       for (const r of (due && due.results) || []) await deliverRow(env, d, r);
       // 2) Held submissions -> one digest email at most every GOV.digestEvery seconds.
@@ -1301,12 +1451,24 @@ async function sweep(env, d, hostc, force) {
       await spamDigest(env, d, hostc, now);
     }
     // 4) Now and then: remove delivered submissions' contents after PURGE_AFTER, and old rows and counters.
+    //    v5.5 (R8): the same removals, read through the date indexes instead of every kept record. A submission
+    //    delivered more than PURGE_AFTER ago was received before that too (and at most 7 days before its delivery),
+    //    so the contents still to remove are found among the submissions received in the 14 days before that; the
+    //    counters older than 400 days and the per-address / per-hour confirmation counters (deleted the day after)
+    //    by date (the primary key), the last week's. About 1 sweep in 400 (and a forced one) still looks at every
+    //    record and every day, as before v5.5, in case clean-ups were ever missed for a week.
     if (force || Math.random() < 0.05) {
+      const today = Math.floor(now / 86400), all = force || Math.random() < 0.05;
       await inTime(d.batch([
-        d.prepare("UPDATE inquiry SET payload = NULL, iph = NULL WHERE status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL").bind(now - PURGE_AFTER),
+        all
+          ? d.prepare("UPDATE inquiry SET payload = NULL, iph = NULL WHERE status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL").bind(now - PURGE_AFTER)
+          : d.prepare("UPDATE inquiry SET payload = NULL, iph = NULL WHERE created >= ?2 AND created < ?1 AND status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL")
+            .bind(now - PURGE_AFTER, now - PURGE_AFTER - 14 * 86400),
         d.prepare("DELETE FROM inquiry WHERE created < ?1").bind(now - KEEP_ROWS),
-        d.prepare("DELETE FROM contact_metric WHERE day < ?1 OR ((k LIKE '%:confirm-addr:%' OR k LIKE '%:confirm-hour:%') AND day < ?2)")
-          .bind(Math.floor((now - KEEP_ROWS) / 86400), Math.floor(now / 86400) - 1),
+        d.prepare("DELETE FROM contact_metric WHERE day < ?1").bind(Math.floor((now - KEEP_ROWS) / 86400)),
+        all
+          ? d.prepare("DELETE FROM contact_metric WHERE day < ?1 AND (k LIKE '%:confirm-addr:%' OR k LIKE '%:confirm-hour:%')").bind(today - 1)
+          : d.prepare("DELETE FROM contact_metric WHERE day >= ?2 AND day < ?1 AND (k LIKE '%:confirm-addr:%' OR k LIKE '%:confirm-hour:%')").bind(today - 1, today - 8),
         d.prepare("DELETE FROM contact_state WHERE exp < ?1").bind(now - 86400),
       ]), env);
     }
@@ -1322,7 +1484,15 @@ async function claimState(env, d, key, ttl) {
   return !!row;
 }
 
+// True when claimState(key) could succeed now (no claim, or an expired one), read by primary key. v5.5 (R8): a digest
+// that is not due yet doesn't count its queue first (the claim would refuse it anyway; the claim still decides).
+async function stateDue(env, d, key) {
+  const row = await inTime(d.prepare("SELECT exp FROM contact_state WHERE k = ?1").bind(key).first(), env);
+  return !row || Number(row.exp) <= nowSec();      // the same test as claimState's
+}
+
 async function digest(env, d, hostc, now) {
+  if (!(await stateDue(env, d, "digest:" + hostc))) return;
   const held = await inTime(d.prepare("SELECT COUNT(*) AS n FROM inquiry WHERE hostc = ?1 AND status = 'held'").bind(hostc).first(), env);
   if (!Number(held && held.n)) return;
   if (!(await claimState(env, d, "digest:" + hostc, GOV.digestEvery))) return;
@@ -1355,7 +1525,10 @@ async function digest(env, d, hostc, now) {
     return;
   }
   const refs = rows.map((r) => r.ref);
-  const stmts = refs.map((ref) => d.prepare("UPDATE inquiry SET status = 'sent', sent_at = ?2, confirm = 'skipped:held' WHERE ref = ?1 AND status = 'held'").bind(ref, now));
+  // v5.5 (R8): a held row already carries confirm = 'skipped:held' (it is only ever held with it: decide() in
+  // acceptDurable), so it is not assigned again: assigning it would rewrite the row's entry in inquiry_iph_open, about
+  // 2 rows written per held inquiry in a flood, for no change.
+  const stmts = refs.map((ref) => d.prepare("UPDATE inquiry SET status = 'sent', sent_at = ?2 WHERE ref = ?1 AND status = 'held'").bind(ref, now));
   stmts.push(metricStmt(d, hostc, "s:digest_items", refs.length), metricStmt(d, hostc, "gov:mailed"));
   try { await inTime(d.batch(stmts), env); } catch (e) {}
   log({ outcome: "digest", items: refs.length, held: total });
@@ -1365,12 +1538,13 @@ async function digest(env, d, hostc, now) {
 // submission is listed with its full details and the reasons, at most every CONTACT_SPAM_DIGEST_EVERY seconds (4 h),
 // 100 per email. Nothing is discarded: a real prospect found here is answered personally.
 async function spamDigest(env, d, hostc, now) {
-  const q = await inTime(d.prepare("SELECT COUNT(*) AS n FROM inquiry WHERE hostc = ?1 AND status = 'spamq'").bind(hostc).first(), env);
-  const total = Number(q && q.n) || 0;
-  if (!total) return;
   // Routing switched off (e.g. an emergency stop): whatever is still queued goes out at the next sweep (at most one
   // flush a minute) instead of waiting for the 4-hour digest.
   const flush = routeMode(env) === "off";
+  if (!(await stateDue(env, d, (flush ? "spamflush:" : "spamdigest:") + hostc))) return;   // v5.5, see stateDue
+  const q = await inTime(d.prepare("SELECT COUNT(*) AS n FROM inquiry WHERE hostc = ?1 AND status = 'spamq'").bind(hostc).first(), env);
+  const total = Number(q && q.n) || 0;
+  if (!total) return;
   if (!(await claimState(env, d, (flush ? "spamflush:" : "spamdigest:") + hostc,
     flush ? 60 : envNum(env, "CONTACT_SPAM_DIGEST_EVERY", GOV.spamDigestEvery)))) return;
   const res = await inTime(d.prepare("SELECT ref, kind, created, spam, reasons, payload FROM inquiry WHERE hostc = ?1 AND status = 'spamq' " +
@@ -1476,6 +1650,7 @@ function fixPage(status, f, message, back) {
 export async function onRequestPost(context) {
   const { request, env } = context;
   const url = new URL(request.url);
+  meterRequest(context);                                // v5.5 usage meter (counts only; background)
   if (url.searchParams.has("beacon")) return beacon(context);
 
   const hostc = hostClass(url.hostname);
@@ -1580,11 +1755,16 @@ export async function onRequestPost(context) {
 // Stores the submission. Returns { ref, kind, confirm, row } (row = what to deliver now; none for a duplicate or a
 // held submission) or { refused, status, message }. Throws when D1 fails before the submission is stored (the caller
 // then delivers directly).
+const capSeen = new Map();         // per isolate (v5.5): host class -> the UTC day its storage cap was last found reached
 async function acceptDurable(ctx, d, s) {
   const { env } = ctx;
   await inTime(ready(d), env);
   const day = Math.floor(s.now / 86400);
-  const look = shadowLookup(env, d, s);       // observation only; runs alongside, never rejects
+  // Observation only; runs alongside, never rejects. v5.5 (R8): when this isolate has already seen today's storage cap
+  // reached, it would only serve a refusal, so it waits for the cap check below (a flood past the cap then costs a
+  // few rows a submission, not a hundred).
+  const capped = capSeen.get(s.hostc) === day;
+  let look = capped ? null : shadowLookup(env, d, s);
   const res = await inTime(d.batch([
     d.prepare("SELECT ref, kind, confirm FROM inquiry WHERE idem = ?1").bind(s.idem || "-"),
     d.prepare("SELECT ref, kind, confirm, created FROM inquiry WHERE chash = ?1 AND hostc = ?2 AND created > ?3 ORDER BY created DESC LIMIT 1")
@@ -1592,8 +1772,10 @@ async function acceptDurable(ctx, d, s) {
     // The network's submissions in the last hour (flood rule, repeat-sender score, pattern check), not counting those
     // routed to the suspected-automated digest: they send no individual email, so a person on a network a campaign
     // also uses is not held because of the campaign. (Without routing no row is marked so: the v5.2 count.)
-    d.prepare("SELECT COUNT(*) AS n FROM inquiry WHERE iph = ?1 AND created > ?2 AND (confirm IS NULL OR confirm <> 'skipped:spam-digest')")
-      .bind(s.iph || "-", s.now - 3600),
+    // v5.5 (R8): counted only as far as the rules look (they compare it with at most CONTACT_IP_HOUR_MAX, default 10;
+    // the scores with 3 and 6), through the partial index inquiry_iph_open where it exists.
+    d.prepare("SELECT COUNT(*) AS n FROM (SELECT 1 FROM inquiry WHERE iph = ?1 AND created > ?2 AND (confirm IS NULL OR confirm <> 'skipped:spam-digest') LIMIT ?3)")
+      .bind(s.iph || "-", s.now - 3600, Math.max(envNum(env, "CONTACT_IP_HOUR_MAX", GOV.ipHour), 10)),
     d.prepare("SELECT k, n FROM contact_metric WHERE day = ?1 AND k IN (?2, ?3)").bind(day, s.hostc + ":gov:stored", s.hostc + ":gov:mailed"),
   ]), env);
   const byIdem = rowsOf(res, 0)[0];
@@ -1610,11 +1792,13 @@ async function acceptDurable(ctx, d, s) {
 
   // The only refusal of a well-formed submission: a flood beyond the daily storage cap.
   if ((counts.stored || 0) >= envNum(env, "CONTACT_STORE_DAY_MAX", GOV.storeDay)) {
+    capSeen.set(s.hostc, day);
     log({ outcome: "refused", reason: "daily-store-cap", page: s.page });
     metricLater(ctx, d, s.hostc, "s:refused:daily-store-cap");
     later(ctx, capAlert(env, d, s.hostc, day));
     return { refused: true, status: 503, message: MSG.capped };
   }
+  if (capped) { capSeen.delete(s.hostc); look = shadowLookup(env, d, s); }   // not reached after all (a new setting)
 
   const spam = spamCheck(s.f, ipCount);
   const kind = s.hostc !== "prod" ? "staging" : s.test ? "test" : spam.suspected ? "suspected" : "lead";
@@ -1705,8 +1889,12 @@ async function acceptDirect(ctx, s) {
   const n = (directCount.get(hour) || 0) + 1;
   directCount.clear();
   directCount.set(hour, n);
-  if (!mailConfigured(env)) return { refused: true, status: 503, message: MSG.unavailable };
+  // v5.5 (R2): each use is counted (usage meter), added to the day's counters once D1 answers again, and reported by
+  // the health check and one early-warning email.
+  const used = usageOn(meterOf(env), s.now);
+  if (!mailConfigured(env)) { used.fbx++; return { refused: true, status: 503, message: MSG.unavailable }; }
   if (n > 50) {
+    used.fbx++;
     log({ outcome: "refused", reason: "direct-flood", page: s.page });
     return { refused: true, status: 503, message: MSG.unavailable };
   }
@@ -1730,6 +1918,7 @@ async function acceptDirect(ctx, s) {
     try {
       const token = await graphToken(env);
       await sendNotification(env, token, row, payload, s.now);
+      used.fb++;
       log({ outcome: "accepted", kind, store: "none", page: s.page, ref, channel: s.attr.channel });
       return { ref, kind, confirm };
     } catch (e) {
@@ -1737,6 +1926,7 @@ async function acceptDirect(ctx, s) {
       if (attempt === 1) await new Promise((r) => setTimeout(r, 1000));
     }
   }
+  used.fbx++;
   return { refused: true, status: 503, message: MSG.unavailable };
 }
 
@@ -1785,13 +1975,17 @@ async function beacon(ctx) {
   return done;
 }
 
+// v5.5 (R8): "status IN (...)" lists exactly the statuses the sums and minimums look at, so SQLite reads only those
+// rows through the host + status index (the sent ones only ever added 0). Every figure is the same as before: an
+// empty selection gives NULL sums, read below as 0, as before.
 async function queueStatus(env, d, hostc) {
   const q = await inTime(d.prepare("SELECT SUM(CASE WHEN status IN ('pending','sending') THEN 1 ELSE 0 END) AS pending, " +
     "SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN status = 'held' THEN 1 ELSE 0 END) AS held, " +
     "SUM(CASE WHEN status = 'spamq' THEN 1 ELSE 0 END) AS spamq, " +
     "MIN(CASE WHEN status IN ('pending','sending') THEN created END) AS oldest, " +
     "MIN(CASE WHEN status = 'held' THEN created END) AS oldest_held, " +
-    "MIN(CASE WHEN status = 'spamq' THEN created END) AS oldest_spamq FROM inquiry WHERE hostc = ?1").bind(hostc).first(), env);
+    "MIN(CASE WHEN status = 'spamq' THEN created END) AS oldest_spamq FROM inquiry " +
+    "WHERE hostc = ?1 AND status IN ('pending', 'sending', 'failed', 'held', 'spamq')").bind(hostc).first(), env);
   const age = (t) => (t == null ? 0 : Math.floor((nowSec() - Number(t)) / 60));
   const out = { pending: Number(q && q.pending) || 0, failed: Number(q && q.failed) || 0, held: Number(q && q.held) || 0,
     oldest_pending_min: age(q && q.oldest), oldest_held_min: age(q && q.oldest_held) };
@@ -1843,15 +2037,139 @@ async function health(ctx) {
       later(ctx, sweep(env, d, hostc));
     } catch (e) { out.store = "unavailable"; }
   }
+  // v5.5: today's figures (never throws; null when they can't be read, which changes nothing above).
+  const cap = d && out.store === "d1" ? await capacity(env, d, hostc) : null;
   const q = out.queue;
   // Turnstile plays no part here: a Turnstile outage only means "not verified", never "the form is down".
   const spamStale = envNum(env, "CONTACT_SPAM_DIGEST_EVERY", GOV.spamDigestEvery) + HELD_STALE;
+  // R1 (v5.5): red while the daily storage cap is refusing new inquiries, or the daily email cap is holding them for
+  // the hourly digest, so the uptime monitor alerts the owner. Checked after every earlier reason, which keep their
+  // order and wording.
+  const refusing = !!cap && cap.stored >= envNum(env, "CONTACT_STORE_DAY_MAX", GOV.storeDay);
+  const holding = !!cap && cap.mailed >= envNum(env, "CONTACT_MAIL_DAY_MAX", GOV.mailDay);
   out.ok = out.mail && out.store === "d1" && !!q && q.failed === 0 && out.login !== "rejected"
-    && q.oldest_pending_min * 60 < STALE && q.oldest_held_min * 60 < HELD_STALE && (q.oldest_spam_digest_min || 0) * 60 < spamStale;
+    && q.oldest_pending_min * 60 < STALE && q.oldest_held_min * 60 < HELD_STALE && (q.oldest_spam_digest_min || 0) * 60 < spamStale
+    && !refusing && !holding;
   if (!out.ok) out.reason = !out.mail ? "mail-not-configured" : out.store !== "d1" ? "store-" + out.store
     : q.failed ? "delivery-failed" : out.login === "rejected" ? "mail-login-rejected"
-    : q.oldest_pending_min * 60 >= STALE ? "delivery-delayed" : q.oldest_held_min * 60 >= HELD_STALE ? "held-undelivered" : "spam-digest-undelivered";
+    : q.oldest_pending_min * 60 >= STALE ? "delivery-delayed" : q.oldest_held_min * 60 >= HELD_STALE ? "held-undelivered"
+    : (q.oldest_spam_digest_min || 0) * 60 >= spamStale ? "spam-digest-undelivered" : refusing ? "store-cap-refusing" : "mail-cap-holding";
+  // R2 (v5.5): early warnings never change "ok". Percentages only (no counts), and no key named "ok" in them, so a
+  // keyword monitor looking for "ok":true can only ever match the top-level answer.
+  if (d && out.store === "d1") {
+    const w = capWarnings(env, q, cap);
+    out.capacity = cap ? w.shares : null;
+    out.warnings = w.codes;
+    if (w.alerts.length) later(ctx, earlyAlerts(env, d, hostc, w.alerts));
+  }
   return json(out.ok ? 200 : 503, out);
+}
+
+// v5.5 (R1, R2): today's figures: one read of today's counters (primary key) and the number of submissions stored in
+// the last hour (date index, at most VELOCITY_SCAN rows). The database figures add this isolate's own, not yet added.
+// Never throws: null when the database doesn't answer.
+async function capacity(env, d, hostc) {
+  try {
+    const now = nowSec(), day = Math.floor(now / 86400);
+    const keys = [hostc + ":gov:stored", hostc + ":gov:mailed", "db:cap:req", "db:cap:d1r", "db:cap:d1w", "db:cap:size",
+      "db:s:fallback:direct", "db:s:fallback:refused"];
+    const res = await inTime(d.batch([
+      d.prepare("SELECT k, n FROM contact_metric WHERE day = ?1 AND k IN (" + keys.map((_, i) => "?" + (i + 2)).join(", ") + ")").bind(day, ...keys),
+      d.prepare("SELECT COUNT(*) AS n FROM (SELECT 1 FROM inquiry WHERE created > ?1 AND +hostc = ?2 LIMIT ?3)").bind(now - 3600, hostc, VELOCITY_SCAN),
+    ]), env);
+    const v = {};
+    for (const r of rowsOf(res, 0)) v[String(r.k)] = Number(r.n) || 0;
+    const m = meterOf(env), u = usageOn(m, now);
+    return { stored: v[keys[0]] || 0, mailed: v[keys[1]] || 0, requests: (v["db:cap:req"] || 0) + u.req,
+      reads: (v["db:cap:d1r"] || 0) + u.r, writes: (v["db:cap:d1w"] || 0) + u.w, bytes: Math.max(v["db:cap:size"] || 0, m.size),
+      direct: (v["db:s:fallback:direct"] || 0) + u.fb, directRefused: (v["db:s:fallback:refused"] || 0) + u.fbx,
+      hour: Number((rowsOf(res, 1)[0] || {}).n) || 0 };
+  } catch (e) { return null; }
+}
+
+// v5.5 (R2): shares = percent of each limit; codes = the warnings; alerts = those that email info@ (earlyAlerts).
+const CAP_MEASURES = [
+  // [code, capacity key, figure, limit, levels]
+  ["stored", "stored_pct", (c) => c.stored, (env) => envNum(env, "CONTACT_STORE_DAY_MAX", GOV.storeDay), STORE_WARN_LEVELS],
+  ["emails", "emails_pct", (c) => c.mailed, (env) => envNum(env, "CONTACT_MAIL_DAY_MAX", GOV.mailDay), WARN_LEVELS],
+  ["db-reads", "db_reads_pct", (c) => c.reads, () => PLATFORM.d1ReadsDay, WARN_LEVELS],
+  ["db-writes", "db_writes_pct", (c) => c.writes, () => PLATFORM.d1WritesDay, WARN_LEVELS],
+  ["db-size", "db_size_pct", (c) => c.bytes, () => PLATFORM.d1Bytes, WARN_LEVELS],
+  ["requests", "requests_pct", (c) => c.requests, () => PLATFORM.requestsDay, WARN_LEVELS],
+];
+const DB_WIDE = new Set(["db-reads", "db-writes", "db-size", "requests", "fallback"]);
+function capWarnings(env, q, cap) {
+  const codes = [], alerts = [], shares = {};
+  if (!cap) codes.push("capacity-unavailable");
+  else {
+    for (const [code, key, figure, limitOf, levels] of CAP_MEASURES) {
+      const n = figure(cap), limit = limitOf(env), share = limit > 0 ? n / limit : 0;
+      shares[key] = Math.min(999, Math.floor(share * 100));
+      const hit = levels.filter((l) => share >= l).pop();
+      if (hit !== undefined) {
+        codes.push(`${code}-${Math.round(hit * 100)}`);
+        alerts.push({ name: code, level: Math.round(hit * 100), n, limit });
+      }
+    }
+    if (cap.hour >= VELOCITY_HOUR) { codes.push("velocity"); alerts.push({ name: "velocity", level: VELOCITY_HOUR, n: cap.hour }); }
+    if (cap.direct || cap.directRefused) {
+      codes.push(cap.directRefused ? "fallback-refused" : "fallback-used");
+      alerts.push({ name: "fallback", level: cap.directRefused ? 2 : 1, n: cap.direct, x: cap.directRefused });
+    }
+  }
+  if (q) {
+    if (q.pending && q.oldest_pending_min >= 10 && q.oldest_pending_min * 60 < STALE) codes.push("delivery-retrying");
+    if (q.held > GOV.digestMax) codes.push("held-backlog");
+    if ((q.spam_digest || 0) > GOV.digestMax) codes.push("spam-digest-backlog");
+  }
+  return { codes, alerts, shares };
+}
+
+// v5.5 (R2): ONE "[ALERT] Early warning" email to info@ listing what newly crossed a level: at most once per measure
+// and level per UTC day (database size: per week). Never refuses, holds or changes anything. Never throws; a send that
+// fails is tried again by a health check 30 minutes later.
+async function earlyAlerts(env, d, hostc, alerts) {
+  if (!mailConfigured(env)) return;
+  const now = nowSec(), day = Math.floor(now / 86400);
+  const fresh = [];
+  for (const a of alerts) {
+    // The database and request measures are the same for both host classes: emailed once, from the live site's checks.
+    const shared = DB_WIDE.has(a.name);
+    if (shared && hostc !== "prod") continue;
+    const weekly = a.name === "db-size";
+    const key = `alert:early:${shared ? "db" : hostc}:${a.name}:${a.level}:${weekly ? "w" + Math.floor(day / 7) : day}`;
+    try { if (await claimState(env, d, key, weekly ? 7 * 86400 : 86400)) fresh.push({ a, key }); } catch (e) {}
+  }
+  if (!fresh.length) return;
+  const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+  const reset = "until midnight UTC (4 PM Pacific; 5 PM in summer)";
+  const text = (a) => ({
+    stored: `Submissions stored today: ${fmt(a.n)}, ${a.level}% of the daily cap of ${fmt(a.limit)}. At the cap the form refuses new submissions ${reset} and asks visitors to call or email; health then turns red. Usually an automated flood: Cloudflare → Security → Events shows the source.`,
+    emails: `Notification emails today: ${fmt(a.n)}, ${a.level}% of the daily cap of ${fmt(a.limit)}. At the cap new inquiries are still stored, but arrive in one [HELD] digest an hour instead of one email each, with no confirmation email; health then turns red.`,
+    "db-reads": `Database rows read today: about ${fmt(a.n)}, ${a.level}% of the Cloudflare D1 free plan's ${fmt(a.limit)} a day. At the limit the database stops answering ${reset}: each inquiry is then emailed straight to info@ (up to 50 an hour per Cloudflare server), without the queue, retries, digests or confirmations, and health turns red.`,
+    "db-writes": `Database rows written today: about ${fmt(a.n)}, ${a.level}% of the D1 free plan's ${fmt(a.limit)} a day. At the limit the database stops answering ${reset}, with the same effect.`,
+    "db-size": `Database size: about ${fmt(Math.round(a.n / 1048576))} MB, ${a.level}% of the ${fmt(Math.round(a.limit / 1048576))} MB a D1 database can hold. Records are kept 400 days; submissions themselves are removed 7 days after delivery.`,
+    requests: `Requests to the contact form today: about ${fmt(a.n)}, ${a.level}% of the Workers free plan's ${fmt(a.limit)} a day (shared with the account's other Workers). At the limit Cloudflare stops running the form ${reset}.`,
+    velocity: `${a.n >= VELOCITY_SCAN ? "At least " : ""}${fmt(a.n)} submissions in the last hour (a usual hour has under 20). The flood rules hold or digest what they should; check info@ for real prospects among them.`,
+    fallback: `${fmt(a.n)} ${a.n === 1 ? "inquiry was" : "inquiries were"} emailed straight to info@ today because the database did not answer (they are in info@ but not in the database, and got no confirmation email).` +
+      (a.x ? ` ${fmt(a.x)} ${a.x === 1 ? "visitor was" : "visitors were"} asked to call or email instead, because that email could not be sent or the hourly fallback limit was reached.` : ""),
+  })[a.name] || a.name;
+  const html = `<p><strong>Early warning, not an outage.</strong> The website contact form is still accepting and delivering inquiries ` +
+    `unless a line below says otherwise. These figures crossed a warning level:</p><ul>` +
+    fresh.map(({ a }) => `<li style="margin-bottom:6px">${esc(text(a))}</li>`).join("") + `</ul>` +
+    `<p style="color:#555">Figures are for today (UTC). Database and request figures are this website's own count, so the real figure can be a ` +
+    `little higher. Each warning is sent once per level per day. Live status: GET https://prolinksystems.com/api/contact?health=1 ("warnings"). ` +
+    `Nothing changes automatically.</p>`;
+  try {
+    const token = await graphToken(env);
+    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[ALERT] Early warning: contact form capacity — Pro Link Systems Website`, html);
+    log({ outcome: "early-warning", items: fresh.map(({ a }) => a.name + ":" + a.level).join(",") });
+  } catch (e) {
+    log({ outcome: "error", reason: "early-warning-send", code: (e && e.code) || "error" });
+    for (const { key } of fresh) {
+      try { await inTime(d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind(key, now + 1800).run(), env); } catch (x) {}
+    }
+  }
 }
 
 function sameText(a, b) {
@@ -1905,6 +2223,7 @@ export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   if (request.method === "POST") return onRequestPost(context);
+  meterRequest(context);                                // v5.5 usage meter (counts only; background)
   if (request.method === "GET" || request.method === "HEAD") {
     if (url.searchParams.has("health")) return health(context);
     if (url.searchParams.has("received")) return thanksPage(url);

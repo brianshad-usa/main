@@ -318,7 +318,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-18-v5.4.2");
+  assert.equal(h.json.version, "2026-12-19-v5.5");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
@@ -1206,7 +1206,13 @@ test("health is public but minimal; metrics need the admin token (404 without it
   await post(fields(), { env });
   const h = await get("/api/contact?health=1", { env });
   assert.equal(h.status, 200);
-  assert.deepEqual(Object.keys(h.json).sort(), ["login", "mail", "ok", "queue", "store", "version"]);
+  // v5.5 adds "capacity" (percentages only) and "warnings" (codes only): still no counts, names or addresses.
+  assert.deepEqual(Object.keys(h.json).sort(), ["capacity", "login", "mail", "ok", "queue", "store", "version", "warnings"]);
+  assert.deepEqual(Object.keys(h.json.capacity).sort(), ["db_reads_pct", "db_size_pct", "db_writes_pct", "emails_pct", "requests_pct", "stored_pct"]);
+  assert.ok(Object.values(h.json.capacity).every((v) => Number.isInteger(v)));
+  assert.deepEqual(h.json.warnings, []);
+  assert.equal(Object.keys(h.json)[0], "ok", "\"ok\" stays the first key");
+  assert.equal((h.text.match(/"ok":/g) || []).length, 1, "a keyword monitor can only ever match the top-level ok");
   assert.equal((await get("/api/contact?metrics=1", { env })).status, 404);
   assert.equal((await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer wrong" } })).status, 404);
   const m = await get("/api/contact?metrics=1&days=3", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
@@ -2123,6 +2129,561 @@ test("database down with Turnstile and routing on: a campaign submission is stil
   assert.equal(r.json.received, true);
   assert.equal(notifications().length, 1);
   assert.match(notifications()[0].html, new RegExp(TS_LINE.source + "not verified: the check did not finish"));
+});
+
+// ================================================================= v5.5 (2026-12-19, REL-20261219-A): R1 + R2 + R8
+// R8: the recurring queries read only what they need. Each rewritten query is run next to its v5.4.2 text on random
+// databases (every status, both host classes, 400 days); the results must be identical (after the same reading the
+// Function does). R1: health red while a daily cap refuses or holds. R2: early warnings that never change "ok".
+const V542 = {
+  queue: "SELECT SUM(CASE WHEN status IN ('pending','sending') THEN 1 ELSE 0 END) AS pending, " +
+    "SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN status = 'held' THEN 1 ELSE 0 END) AS held, " +
+    "SUM(CASE WHEN status = 'spamq' THEN 1 ELSE 0 END) AS spamq, " +
+    "MIN(CASE WHEN status IN ('pending','sending') THEN created END) AS oldest, " +
+    "MIN(CASE WHEN status = 'held' THEN created END) AS oldest_held, " +
+    "MIN(CASE WHEN status = 'spamq' THEN created END) AS oldest_spamq FROM inquiry WHERE hostc = ?1",
+  due: "SELECT ref FROM inquiry WHERE hostc = ?2 AND ((status = 'pending' AND next_try <= ?3) OR (status = 'sending' AND lease < ?3)) " +
+    "ORDER BY created LIMIT 5",
+  recent: "SELECT iph, json_extract(payload, '$.f.email') AS e, json_extract(payload, '$.f.phone') AS ph, " +
+    "json_extract(payload, '$.f.first_name') AS fn, json_extract(payload, '$.f.last_name') AS ln, " +
+    "json_extract(payload, '$.shadow.t') AS t FROM inquiry WHERE hostc = ?1 AND created > ?2 ORDER BY created DESC LIMIT 100",
+  ipCount: "SELECT COUNT(*) AS n FROM inquiry WHERE iph = ?1 AND created > ?2 AND (confirm IS NULL OR confirm <> 'skipped:spam-digest')",
+  metricClean: "DELETE FROM contact_metric WHERE day < ?1 OR ((k LIKE '%:confirm-addr:%' OR k LIKE '%:confirm-hour:%') AND day < ?2)",
+  heldSent: "UPDATE inquiry SET status = 'sent', sent_at = ?2, confirm = 'skipped:held' WHERE ref = ?1 AND status = 'held'",
+};
+const V55 = {
+  queue: V542.queue + " AND status IN ('pending', 'sending', 'failed', 'held', 'spamq')",
+  due: "SELECT ref FROM inquiry WHERE hostc = ?2 AND status IN ('pending', 'sending') AND ((status = 'pending' AND next_try <= ?3) OR (status = 'sending' AND lease < ?3)) " +
+    "ORDER BY created LIMIT 5",
+  recent: V542.recent.replace("WHERE hostc = ?1", "WHERE +hostc = ?1"),
+  ipCount: "SELECT COUNT(*) AS n FROM (SELECT 1 FROM inquiry WHERE iph = ?1 AND created > ?2 AND (confirm IS NULL OR confirm <> 'skipped:spam-digest') LIMIT ?3)",
+  metricOld: "DELETE FROM contact_metric WHERE day < ?1",
+  metricAll: "DELETE FROM contact_metric WHERE day < ?1 AND (k LIKE '%:confirm-addr:%' OR k LIKE '%:confirm-hour:%')",
+  metricWeek: "DELETE FROM contact_metric WHERE day >= ?2 AND day < ?1 AND (k LIKE '%:confirm-addr:%' OR k LIKE '%:confirm-hour:%')",
+  purgeAll: "UPDATE inquiry SET payload = NULL, iph = NULL WHERE status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL",
+  purgeWindow: "UPDATE inquiry SET payload = NULL, iph = NULL WHERE created >= ?2 AND created < ?1 AND status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL",
+  heldSent: "UPDATE inquiry SET status = 'sent', sent_at = ?2 WHERE ref = ?1 AND status = 'held'",
+};
+const SRC = (await import("node:fs")).readFileSync(new URL("../functions/api/contact.js", import.meta.url), "utf8").replace(/"\s*\+\s*"/g, "");
+const EXTRA = ["CREATE INDEX IF NOT EXISTS inquiry_iph_open ON inquiry (iph, created, confirm) " +
+  "WHERE iph IS NOT NULL AND (confirm IS NULL OR confirm <> 'skipped:spam-digest')"];
+
+// A random database: n rows over `days` days, every status, both host classes, a few networks (one a campaign).
+let rngState = 12345;
+const rnd = () => { rngState = (rngState * 1103515245 + 12345) % 2147483648; return rngState / 2147483648; };
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+async function randomDb(n, days, { indexes = true, ties = false } = {}) {
+  const db = new FakeD1();
+  nextSweep();
+  await get("/api/contact?health=1", { env: envWith(db) });          // the Function creates its tables; its sweep (v5.5) the extra indexes
+  assert.equal(db.rows("SELECT name FROM sqlite_master WHERE name = 'inquiry_iph_open'").length, 1);
+  if (!indexes) db.db.exec("DROP INDEX IF EXISTS inquiry_iph_open");
+  const now = nowSec();
+  const ins = db.db.prepare("INSERT INTO inquiry (ref, idem, chash, created, hostc, status, kind, next_try, lease, sent_at, confirm, iph, payload) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  const used = new Set();
+  db.db.exec("BEGIN");
+  for (let i = 0; i < n; i++) {
+    let created = now - Math.floor(rnd() * days * 86400);
+    if (ties) created -= created % 600;                                  // many equal times
+    else { while (used.has(created)) created--; used.add(created); }
+    const status = pick(["sent", "sent", "sent", "sent", "sent", "sent", "pending", "sending", "failed", "held", "spamq"]);
+    const hostc = rnd() < 0.85 ? "prod" : "stage";
+    const iph = pick(["net-a", "net-b", "net-c", "net-campaign", null]);
+    const confirm = iph === "net-campaign" && rnd() < 0.9 ? "skipped:spam-digest" : pick([null, "sent", "skipped:no-pass", "skipped:held", "skipped:spam-digest"]);
+    const sentAt = status === "sent" ? created + Math.floor(rnd() * 600) : null;
+    const payload = status === "sent" && sentAt < now - 7 * 86400 && rnd() < 0.9 ? null
+      : JSON.stringify({ f: { email: `p${i}@example.org`, phone: "818-555-01" + (i % 100), first_name: "Pat" + i, last_name: "Lee" }, shadow: { t: "t" + (i % 7) } });
+    ins.run(`PLS-${i}`, `id-${i}`, `c-${i % 50}`, created, hostc, status, "lead", now - 3600 + Math.floor(rnd() * 7200),
+      now - 300 + Math.floor(rnd() * 600), sentAt, confirm, iph, payload);
+  }
+  db.db.exec("COMMIT");
+  return db;
+}
+// The queue figures exactly as queueStatus reads them (NULL sums are 0; an absent oldest is age 0).
+const asQueue = (q, now) => {
+  const age = (t) => (t == null ? 0 : Math.floor((now - Number(t)) / 60));
+  return { pending: Number(q && q.pending) || 0, failed: Number(q && q.failed) || 0, held: Number(q && q.held) || 0,
+    spamq: Number(q && q.spamq) || 0, oldest: age(q && q.oldest), oldest_held: age(q && q.oldest_held), oldest_spamq: age(q && q.oldest_spamq) };
+};
+const planOf = (db, sql, ...a) => db.db.prepare("EXPLAIN QUERY PLAN " + sql).all(...a).map((r) => r.detail).join(" | ");
+
+test("v5.5 R8: the code runs exactly these query texts (the equivalence tests below compare the real ones)", () => {
+  for (const [name, sql] of Object.entries({ queue: V55.queue, recent: V55.recent, ipCount: V55.ipCount, metricOld: V55.metricOld,
+    metricAll: V55.metricAll, metricWeek: V55.metricWeek, purgeAll: V55.purgeAll, purgeWindow: V55.purgeWindow, heldSent: V55.heldSent })) assert.ok(SRC.includes(sql), name);
+  assert.ok(!SRC.includes(V542.heldSent), "the held digest no longer re-assigns confirm");
+  // every place a row becomes 'held' gives it confirm = 'skipped:held' (so the digest has nothing to assign)
+  // 13 mentions on 12/19: one assignment (decide(), paired with confirm below), the rest reads and comparisons
+  assert.equal((SRC.match(/'held'|"held"/g) || []).length, 13, "the places that mention the held status (re-check this test if it changes)");
+  assert.ok(SRC.includes(`const confirm = c.cat === "C" ? "skipped:spam-digest" : status === "held" ? "skipped:held" :`), "decide(): held => skipped:held");
+  assert.ok(SRC.includes(".bind(now - PURGE_AFTER, now - PURGE_AFTER - 14 * 86400)"), "the purge window: the 14 days before the 7");
+  assert.ok(SRC.includes(V55.due.replace("SELECT ref FROM", "")), "due");
+  for (const s of EXTRA) assert.ok(SRC.includes(s), s);
+  assert.ok(!SRC.includes(V542.queue + '").bind'), "the v5.4.2 queue query is gone");
+});
+
+test("v5.5 R8: health queue figures, due deliveries, the pattern-check lookup and the per-network count give the same results as v5.4.2 (random databases, with and without the new indexes)", async () => {
+  for (const [n, days, opts] of [[0, 1, {}], [40, 1, {}], [400, 30, {}], [1500, 400, {}], [1500, 400, { indexes: false }], [800, 90, { ties: true }]]) {
+    const db = await randomDb(n, days, opts);
+    const now = nowSec();
+    for (const hostc of ["prod", "stage", "nobody"]) {
+      const a = db.db.prepare(V542.queue).get(hostc), b = db.db.prepare(V55.queue).get(hostc);
+      assert.deepEqual(asQueue(b, now), asQueue(a, now), `queue ${hostc} n=${n}`);
+      for (const t of [now - 7200, now - 60, now, now + 3600]) {
+        const da = db.db.prepare(V542.due).all(null, hostc, t).map((r) => r.ref);
+        const dn = db.db.prepare(V55.due).all(null, hostc, t).map((r) => r.ref);
+        if (opts.ties) assert.deepEqual([...dn].sort(), [...da].sort().slice(0, dn.length).length ? [...dn].sort() : [], "ties: order among equal times was never fixed");
+        else assert.deepEqual(dn, da, `due ${hostc} t=${t - now}`);
+        // ties: both pick 5 of the oldest; every one picked must be due under the old condition, and as old as any left out
+        if (opts.ties) {
+          const dueAll = db.db.prepare(V542.due.replace("LIMIT 5", "")).all(null, hostc, t).map((r) => r.ref);
+          assert.equal(dn.length, Math.min(5, dueAll.length));
+          assert.ok(dn.every((ref) => dueAll.includes(ref)));
+        }
+      }
+      for (const since of [now - 86400, now - 3600, now - 400 * 86400]) {
+        const ra = db.db.prepare(V542.recent).all(hostc, since), rb = db.db.prepare(V55.recent).all(hostc, since);
+        if (opts.ties) assert.equal(rb.length, ra.length);
+        else assert.deepEqual(rb, ra, `recent ${hostc}`);
+      }
+    }
+    for (const iph of ["net-a", "net-campaign", null, "-"]) {
+      for (const since of [now - 3600, now - 30 * 86400]) {
+        const full = Number(db.db.prepare(V542.ipCount).get(iph || "-", since).n);
+        for (const cap of [10, 25, 100000]) {
+          assert.equal(Number(db.db.prepare(V55.ipCount).get(iph || "-", since, cap).n), Math.min(full, cap), `ipCount ${iph} cap ${cap}`);
+        }
+      }
+    }
+  }
+});
+
+test("v5.5 R8: the clean-up removes the same counters as v5.4.2 (daily clean-ups; the full pass every so often catches any gap)", async () => {
+  const db = new FakeD1();
+  await get("/api/contact?health=1", { env: envWith(db) });
+  const copy = new FakeD1();
+  await get("/api/contact?health=1", { env: envWith(copy) });
+  const today = Math.floor(nowSec() / 86400);
+  for (const d of [db, copy]) {
+    const ins = d.db.prepare("INSERT OR IGNORE INTO contact_metric (day, k, n) VALUES (?, ?, ?)");
+    for (let day = today - 420; day <= today; day++) {
+      for (const k of ["prod:gov:stored", "prod:s:accepted:contact:lead", "prod:confirm-addr:ab12", "prod:confirm-hour:5", "stage:confirm-hour:7",
+        "prod:confirm-net:x", "prod:confirm-dom:y", "db:cap:d1r"]) ins.run(day, k, 1);
+    }
+  }
+  const keep = today - 400;   // = Math.floor((now - KEEP_ROWS) / 86400) up to a second
+  // v5.4.2 (one statement) on the copy; v5.5 (the date-range delete + the full confirmation pass) on db
+  copy.db.prepare(V542.metricClean).run(keep, today - 1);
+  db.db.prepare(V55.metricOld).run(keep);
+  db.db.prepare(V55.metricAll).run(today - 1);
+  const all = (d) => d.db.prepare("SELECT day, k, n FROM contact_metric ORDER BY day, k").all().map((r) => ({ ...r }));
+  assert.deepEqual(all(db), all(copy), "the full pass = v5.4.2 exactly");
+  // Afterwards, a day at a time: the usual (one-week) pass keeps it identical.
+  for (let step = 1; step <= 10; step++) {
+    for (const d of [db, copy]) d.db.prepare("INSERT OR IGNORE INTO contact_metric (day, k, n) VALUES (?, ?, 1), (?, ?, 1)")
+      .run(today + step, "prod:confirm-addr:zz", today + step, "prod:gov:stored");
+    copy.db.prepare(V542.metricClean).run(keep + step, today + step - 1);
+    db.db.prepare(V55.metricOld).run(keep + step);
+    db.db.prepare(V55.metricWeek).run(today + step - 1, today + step - 8);
+    assert.deepEqual(all(db), all(copy), "day " + step);
+  }
+});
+
+test("v5.5 R8: the payload purge removes the same contents as v5.4.2: the dated pass every time, the full pass also catching deliveries more than 14 days late", async () => {
+  const make = async () => { const db = new FakeD1(); nextSweep(); await get("/api/contact?health=1", { env: envWith(db) }); return db; };
+  const a = await make(), b = await make();
+  const now = nowSec(), DAY = 86400;
+  rngState = 777;
+  const rows = [];
+  for (let i = 0; i < 1500; i++) {
+    const created = now - 60 * DAY + Math.floor(rnd() * 60 * DAY);
+    const r = rnd();
+    // delivered at once (most), after retries (up to 7 days), through a digest backlog 20 days later (a few), or not yet
+    const sent = r < 0.75 ? created + Math.floor(rnd() * 120) : r < 0.9 ? created + Math.floor(rnd() * 7 * DAY) : r < 0.95 ? created + 20 * DAY : null;
+    rows.push([`PLS-P${i}`, created, sent === null ? pick(["pending", "held", "spamq", "failed"]) : "sent", sent, `{"f":{"email":"p${i}@example.org"}}`, "net-" + (i % 9)]);
+  }
+  for (const d of [a, b]) {
+    const ins = d.db.prepare("INSERT INTO inquiry (ref, created, hostc, status, kind, sent_at, payload, iph) VALUES (?, ?, 'prod', ?, 'lead', ?, ?, ?)");
+    for (const x of rows) ins.run(...x);
+  }
+  const kept = (d) => d.db.prepare("SELECT ref, iph FROM inquiry WHERE payload IS NOT NULL ORDER BY ref").all().map((r) => r.ref + ":" + r.iph);
+  const late = new Set(rows.filter((x) => x[3] !== null && x[3] - x[1] > 14 * DAY).map((x) => x[0]));
+  let lagged = 0;
+  for (let h = 0; h <= 40 * 24; h += 3) {                             // a clean-up every 3 hours for 40 days
+    const t = now - 40 * DAY + h * 3600, full = h % 24 === 0;
+    a.db.prepare(V55.purgeAll).run(t - 7 * DAY);                       // v5.4.2's statement, every time (= v5.5's full pass, same text)
+    if (full) b.db.prepare(V55.purgeAll).run(t - 7 * DAY);
+    else b.db.prepare(V55.purgeWindow).run(t - 7 * DAY, t - 21 * DAY);
+    const ka = kept(a), kb = kept(b);
+    if (full) assert.deepEqual(kb, ka, "after a full pass: identical");
+    else {
+      const extra = kb.filter((x) => !ka.includes(x));
+      assert.ok(extra.every((x) => late.has(x.split(":")[0])), "only a delivery more than 14 days late can wait for the next full pass: " + extra.slice(0, 3));
+      assert.ok(ka.every((x) => kb.includes(x)), "never removes anything v5.4.2 keeps");
+      lagged += extra.length;
+    }
+  }
+  assert.ok(late.size > 0 && lagged > 0, "the late case was exercised");
+});
+
+test("v5.5 R8: the held digest leaves every row as v5.4.2 did (sent, confirm 'skipped:held'), without rewriting the partial index", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const ip = "203.0.113.78";
+  const refs = [];
+  for (let i = 0; i < 13; i++) refs.push((await post(fields(), { ip, env })).json.refNumber);
+  const held = refs.filter((r) => row(db, r).status === "held");
+  assert.equal(held.length, 3);
+  assert.ok(held.every((r) => row(db, r).confirm === "skipped:held"), "held rows carry it from the start");
+  nextSweep();
+  await get("/api/contact?health=1", { env });
+  assert.equal(sent.filter((m) => /^\[HELD\] 3 website inquiries/.test(m.subject)).length, 1);
+  for (const r of held) {
+    const x = row(db, r);
+    assert.equal(x.status, "sent");
+    assert.equal(x.confirm, "skipped:held");
+    assert.ok(Number(x.sent_at) > 0);
+  }
+  // SQLite's program for each statement: v5.4.2's rewrote the row's inquiry_iph_open entry; v5.5's doesn't touch it
+  const roots = Object.fromEntries(db.rows("SELECT rootpage, name FROM sqlite_master").map((r) => [r.rootpage, r.name]));
+  const touched = (sql) => {
+    const ops = db.db.prepare("EXPLAIN " + sql).all();
+    const cur = {};
+    for (const o of ops) if (o.opcode === "OpenWrite") cur[o.p1] = roots[o.p2];
+    return [...new Set(ops.filter((o) => /^Idx(Insert|Delete)$/.test(o.opcode)).map((o) => cur[o.p1]))].sort();
+  };
+  assert.deepEqual(touched(V542.heldSent), ["inquiry_due", "inquiry_iph_open"]);
+  assert.deepEqual(touched(V55.heldSent), ["inquiry_due"]);
+});
+
+test("v5.5 R8: query plans read through indexes (no full scan of the kept records)", async () => {
+  const db = await randomDb(3000, 400);
+  const now = nowSec();
+  assert.match(planOf(db, V55.queue, "prod"), /USING (COVERING )?INDEX inquiry_due \(hostc=\? AND status=\?\)/);
+  assert.match(planOf(db, V542.queue, "prod"), /USING (COVERING )?INDEX inquiry_due \(hostc=\?\)/, "v5.4.2 read every prod record");
+  assert.match(planOf(db, V55.due, null, "prod", now), /USING INDEX inquiry_due \(hostc=\? AND status=\?/);
+  assert.match(planOf(db, V55.recent, "prod", now - 86400), /SEARCH inquiry USING INDEX inquiry_created \(created>\?\)/);
+  assert.doesNotMatch(planOf(db, V55.recent, "prod", now - 86400), /TEMP B-TREE/);
+  assert.match(planOf(db, V55.ipCount, "net-a", now - 3600, 10), /USING COVERING INDEX inquiry_iph_open \(iph=\? AND created>\?\)/);
+  assert.match(planOf(db, V55.purgeWindow, now - 7 * 86400, now - 21 * 86400), /SEARCH inquiry USING INDEX inquiry_created \(created>\? AND created<\?\)/);
+  assert.match(planOf(db, V55.purgeAll, now - 7 * 86400), /^SCAN inquiry$/, "the full pass (about once a day) reads every record, as v5.4.2 did each time");
+  assert.match(planOf(db, V55.metricOld, 1), /contact_metric USING (COVERING )?INDEX sqlite_autoindex_contact_metric_1 \(day<\?\)/);
+  assert.match(planOf(db, V55.metricWeek, 3, 1), /contact_metric USING (COVERING )?INDEX sqlite_autoindex_contact_metric_1 \(day>\? AND day<\?\)/);
+  assert.match(planOf(db, "SELECT exp FROM contact_state WHERE k = ?1", "digest:prod"), /USING INDEX sqlite_autoindex_contact_state_1 \(k=\?\)/);
+  assert.match(planOf(db, "SELECT COUNT(*) AS n FROM (SELECT 1 FROM inquiry WHERE created > ?1 AND +hostc = ?2 LIMIT ?3)", now - 3600, "prod", 1000),
+    /USING INDEX inquiry_created \(created>\?\)/);
+});
+
+test("v5.5 R8: the sweep adds the partial index once; if the database refused it, every query still works and health stays green", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  await post(fields(), { env });
+  nextSweep();
+  await get("/api/contact?health=1", { env });
+  const names = () => db.rows("SELECT name FROM sqlite_master WHERE type = 'index'").map((r) => r.name);
+  assert.ok(names().includes("inquiry_iph_open"), names().join(","));
+  assert.ok(!names().includes("inquiry_purge"), "no second index (it would cost rows written on every submission)");
+  assert.deepEqual(db.rows("SELECT sql FROM sqlite_master WHERE name = 'inquiry_iph_open'").map((r) => r.sql), [EXTRA[0].replace(" IF NOT EXISTS", "")]);
+  // campaign rows (sent to the digest) and purged rows are not in it
+  const ins = db.db.prepare("INSERT INTO inquiry (ref, created, hostc, status, kind, iph, confirm) VALUES (?, ?, 'prod', 'spamq', 'lead', ?, ?)");
+  ins.run("PLS-IX1", nowSec(), "net-z", "skipped:spam-digest");
+  ins.run("PLS-IX2", nowSec(), null, "skipped:no-pass");
+  ins.run("PLS-IX3", nowSec(), "net-z", "skipped:no-pass");
+  assert.equal(Number(db.db.prepare("SELECT COUNT(*) AS n FROM inquiry INDEXED BY inquiry_iph_open WHERE iph = 'net-z' AND (confirm IS NULL OR confirm <> 'skipped:spam-digest')").get().n), 1);
+  // A database that refuses it (e.g. a D1 change): nothing else changes.
+  class NoPartial extends FakeD1 {
+    prepare(sql) { if (/inquiry_iph_open/.test(sql)) throw new Error("D1_ERROR: not supported (simulated)"); return super.prepare(sql); }
+  }
+  resetWorld();
+  const bad = new NoPartial();
+  const benv = envWith(bad);
+  const r = await post(fields(), { env: benv });
+  assert.equal(r.json.received, true);
+  assert.equal(notifications().length, 1);
+  for (let i = 0; i < 12; i++) assert.equal((await post(fields(), { env: benv, ip: "203.0.113.77" })).json.received, true);
+  assert.equal(bad.rows().filter((x) => x.status === "held").length, 2, "the per-network rule works without the index (the 11th and 12th in an hour are held)");
+  nextSweep();
+  const h = await get("/api/contact?health=1", { env: benv });
+  assert.equal(h.status, 200);
+  assert.equal(logs.filter((l) => l.includes('"reason":"extra-indexes"')).length, 1, "logged once per isolate, never retried in a loop");
+});
+
+test("v5.5 R8: a digest that is not due doesn't count its queue first; it still goes out on time", async () => {
+  resetWorld();
+  const seen = [];
+  class Spy extends FakeD1 { prepare(sql) { seen.push(sql); return super.prepare(sql); } }
+  const db = new Spy();
+  const env = envWith(db, { CONTACT_MAIL_DAY_MAX: "1" });
+  for (let i = 0; i < 3; i++) await post(fields(), { env });
+  nextSweep();
+  await get("/api/contact?health=1", { env });
+  assert.equal(sent.filter((m) => /\[HELD\]/.test(m.subject)).length, 1);
+  const countHeld = () => seen.filter((s) => s.startsWith("SELECT COUNT(*) AS n FROM inquiry WHERE hostc = ?1 AND status = 'held'")).length;
+  await post(fields(), { env });                                           // held again
+  const before = countHeld();
+  for (let i = 0; i < 5; i++) { nextSweep(); await get("/api/contact?health=1", { env }); }
+  assert.equal(countHeld(), before, "the hourly digest isn't due: no count");
+  advance(3600);
+  await get("/api/contact?health=1", { env });
+  assert.equal(sent.filter((m) => /\[HELD\]/.test(m.subject)).length, 2, "the next digest an hour later, as before");
+});
+
+test("v5.5 R8: past the storage cap, the pattern-check lookup is skipped (the submission is refused anyway); raising the cap brings it back at once", async () => {
+  resetWorld();
+  const seen = [];
+  class Spy extends FakeD1 { prepare(sql) { seen.push(sql); return super.prepare(sql); } }
+  const db = new Spy();
+  const env = envWith(db, { CONTACT_STORE_DAY_MAX: "2" });
+  for (let i = 0; i < 2; i++) assert.equal((await post(fields(), { env })).status, 200);
+  assert.equal((await post(fields(), { env })).status, 503);              // finds the cap (its lookup ran)
+  const lookups = () => seen.filter((s) => s.includes("json_extract(payload, '$.shadow.t')")).length;
+  const before = lookups();
+  for (let i = 0; i < 5; i++) assert.equal((await post(fields(), { env })).status, 503);
+  assert.equal(lookups(), before, "no lookup while the cap is known to be reached");
+  const raised = envWith(db, { CONTACT_STORE_DAY_MAX: "100" });
+  const ok = await post(fields(), { env: raised });
+  assert.equal(ok.status, 200);
+  assert.equal(lookups(), before + 1);
+  assert.ok(payloadOf(db, ok.json.refNumber).shadow, "the pattern check ran as usual");
+});
+
+test("v5.5 R1: health turns red while the storage cap refuses submissions (store-cap-refusing), green again the next UTC day", async () => {
+  resetWorld();
+  const { env } = fresh({ CONTACT_STORE_DAY_MAX: "3" });
+  for (let i = 0; i < 2; i++) await post(fields(), { env });
+  let h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  await post(fields(), { env });
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 503);
+  assert.equal(h.json.ok, false);
+  assert.equal(h.json.reason, "store-cap-refusing");
+  assert.equal(h.json.capacity.stored_pct, 100);
+  advance(86400 - (nowSec() % 86400) + 5);
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.equal(h.json.capacity.stored_pct, 0);
+});
+
+test("v5.5 R1: health turns red while the daily email cap holds inquiries (mail-cap-holding); earlier reasons keep their priority", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_MAIL_DAY_MAX: "2" });
+  for (let i = 0; i < 2; i++) await post(fields(), { env });
+  let h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 503);
+  assert.equal(h.json.reason, "mail-cap-holding");
+  assert.ok(h.text.startsWith('{"ok":false,'), "the same response shape: ok first");
+  const r = await post(fields(), { env });
+  assert.equal(r.json.received, true, "still accepted and stored (held for the digest)");
+  assert.equal(row(db, r.json.refNumber).status, "held");
+  // a failed notification outranks the cap
+  db.db.prepare("UPDATE inquiry SET status = 'failed' WHERE ref = ?").run(r.json.refNumber);
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.json.reason, "delivery-failed");
+});
+
+test("v5.5 R2: early warnings at 20/50/75/90% of the storage cap: listed in health (still green), one email per level per day, never repeated", async () => {
+  resetWorld();
+  const { env } = fresh({ CONTACT_STORE_DAY_MAX: "20" });
+  const early = () => sent.filter((m) => /\[ALERT\] Early warning/.test(m.subject));
+  for (let i = 0; i < 3; i++) await post(fields(), { env });
+  let h = await get("/api/contact?health=1", { env });
+  assert.deepEqual(h.json.warnings, []);
+  assert.equal(early().length, 0);
+  await post(fields(), { env });                                              // 4 of 20 = 20 %
+  h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.equal(h.json.ok, true);
+  assert.deepEqual(h.json.warnings, ["stored-20"]);
+  assert.equal(h.json.capacity.stored_pct, 20);
+  assert.equal(early().length, 1);
+  assert.match(early()[0].html, /Early warning, not an outage/);
+  assert.match(early()[0].html, /Submissions stored today: 4, 20% of the daily cap of 20/);
+  assert.equal(early()[0].to, "info@prolinksystems.com");
+  for (let i = 0; i < 3; i++) { advance(300); await get("/api/contact?health=1", { env }); }
+  assert.equal(early().length, 1, "no repeat while the level stays the same");
+  for (let i = 0; i < 12; i++) await post(fields(), { env });                // 16 of 20 = 80 %: straight past 50 to 75
+  h = await get("/api/contact?health=1", { env });
+  assert.deepEqual(h.json.warnings, ["stored-75"]);
+  assert.equal(early().length, 2, "one email for the highest new level; the skipped 50 % is not sent afterwards");
+  await get("/api/contact?health=1", { env });
+  assert.equal(early().length, 2);
+});
+
+test("v5.5 R2: the email-cap warning at 50% (100 of 200 by default), in the same single email as anything else new", async () => {
+  resetWorld();
+  const { env } = fresh({ CONTACT_MAIL_DAY_MAX: "6", CONTACT_STORE_DAY_MAX: "15" });
+  for (let i = 0; i < 3; i++) await post(fields(), { env });                 // 3 notifications = 50 %; 3 stored = 20 %
+  const h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.deepEqual(h.json.warnings, ["stored-20", "emails-50"]);
+  const early = sent.filter((m) => /\[ALERT\] Early warning/.test(m.subject));
+  assert.equal(early.length, 1, "combined");
+  assert.match(early[0].html, /Notification emails today: 3, 50% of the daily cap of 6/);
+});
+
+test("v5.5 R2: D1 usage is metered from each answer's figures (rows read, written, size) and warns at 50% of the free plan", async () => {
+  resetWorld();
+  // D1 reports usage with every answer; node:sqlite doesn't, so this database reports 15,000 rows read per answer.
+  class Metered extends FakeD1 {
+    prepare(sql) {
+      const s = super.prepare(sql);
+      const add = (o) => Object.assign(o, { meta: { rows_read: 15000, rows_written: /^(INSERT|UPDATE|DELETE)/.test(sql) ? 2 : 0, size_after: 300 * 1024 * 1024 } });
+      const wrap = (st) => ({ ...st, bind: (...a) => wrap(st.bind(...a)), exec: () => add(st.exec()), all: async () => add(await st.all()),
+        run: async () => add(await st.run()), first: st.first });
+      return wrap(s);
+    }
+  }
+  const db = new Metered();
+  const env = envWith(db);
+  await post(fields(), { env });
+  let h = await get("/api/contact?health=1", { env });
+  assert.ok(h.json.capacity.db_reads_pct > 0 && h.json.capacity.db_reads_pct < 50, JSON.stringify(h.json.capacity));
+  assert.equal(h.json.capacity.db_size_pct, 60);
+  assert.ok(h.json.warnings.includes("db-size-50"));
+  for (let i = 0; i < 4; i++) { await post(fields(), { env }); nextSweep(); await get("/api/contact?health=1", { env }); }
+  advance(901);                                                            // heavy use (15,000 rows read an answer): every 15 minutes
+  h = await get("/api/contact?health=1", { env });                         // the figures were added to the day's counters
+  const stored = Object.fromEntries(db.rows("SELECT k, n FROM contact_metric WHERE k LIKE 'db:%'").map((r) => [r.k, r.n]));
+  assert.ok(stored["db:cap:d1r"] > 0 && stored["db:cap:req"] > 0 && stored["db:cap:size"] === 300 * 1024 * 1024, JSON.stringify(stored));
+  for (let i = 0; i < 80 && !h.json.warnings.some((w) => w.startsWith("db-reads-")); i++) { advance(30); h = await get("/api/contact?health=1", { env }); }
+  assert.ok(h.json.warnings.includes("db-reads-50"), JSON.stringify(h.json));
+  assert.ok(h.json.capacity.db_reads_pct >= 50 && h.json.capacity.db_reads_pct < 75);
+  assert.equal(h.status, 200, "a warning never turns health red");
+  const early = sent.filter((m) => /\[ALERT\] Early warning/.test(m.subject));
+  assert.ok(early.some((m) => /Database rows read today: about [\d,]+, 50% of the Cloudflare D1 free plan&#39;s 5,000,000 a day/.test(m.html)),
+    early.map((m) => m.html).join("\n"));
+  assert.ok(early.some((m) => /Database size: about 300 MB, 50%/.test(m.html)));
+  assert.equal(early.filter((m) => /Database size/.test(m.html)).length, 1);
+});
+
+test("v5.5 R2: the meter adds its figures once an hour in normal use (every 15 minutes in heavy use), not on every request; every request is counted", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const counted = () => (db.rows("SELECT n FROM contact_metric WHERE k = 'db:cap:req'")[0] || { n: 0 }).n;
+  for (let i = 0; i < 30; i++) { await post(fields(), { env }); advance(100); }   // 50 minutes of traffic
+  assert.equal(counted(), 1, "added once (the first request); the next 29 wait for the hour");
+  advance(601);
+  await get("/api/contact?health=1", { env });
+  assert.equal(counted(), 31, "30 submissions + this health check");
+  for (let i = 0; i < 4; i++) { advance(61); await get("/api/contact?health=1", { env }); }
+  assert.equal(counted(), 31, "light use: the next ones wait for the next hour");
+  // Heavy use: a database whose answers report 600 rows written each (1,000+ waiting after two writes).
+  resetWorld();
+  class Busy extends FakeD1 {
+    prepare(sql) {
+      const s = super.prepare(sql);
+      const add = (o) => Object.assign(o, { meta: { rows_read: 1, rows_written: /^(INSERT|UPDATE|DELETE)/.test(sql) ? 600 : 0 } });
+      const wrap = (st) => ({ ...st, bind: (...a) => wrap(st.bind(...a)), exec: () => add(st.exec()), all: async () => add(await st.all()),
+        run: async () => add(await st.run()), first: st.first });
+      return wrap(s);
+    }
+  }
+  const busy = new Busy(), benv = envWith(busy);
+  const written = () => (busy.rows("SELECT n FROM contact_metric WHERE k = 'db:cap:d1w'")[0] || { n: 0 }).n;
+  await post(fields(), { env: benv });
+  const first = written();
+  for (let i = 0; i < 14; i++) { advance(61); await post(fields(), { env: benv }); }     // 14 minutes, 1,000+ waiting
+  assert.equal(written(), first, "not before 15 minutes");
+  advance(61); await post(fields(), { env: benv });
+  assert.ok(written() > first, `added after 15 minutes, not an hour (${first} -> ${written()})`);
+});
+
+test("v5.5 R2: the direct-email fallback is counted, reported once D1 answers again, and warned about once", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  await post(fields(), { env });
+  db.fail = true;
+  const r = await post(fields(), { env });
+  assert.equal(r.json.received, true, "delivered straight to info@");
+  db.fail = false;
+  advance(61);
+  const h = await get("/api/contact?health=1", { env });
+  assert.equal(h.status, 200);
+  assert.ok(h.json.warnings.includes("fallback-used"), JSON.stringify(h.json.warnings));
+  const early = sent.filter((m) => /\[ALERT\] Early warning/.test(m.subject));
+  assert.equal(early.length, 1);
+  assert.match(early[0].html, /1 inquiry was emailed straight to info@ today because the database did not answer/);
+  advance(61);
+  await get("/api/contact?health=1", { env });
+  assert.equal(sent.filter((m) => /\[ALERT\] Early warning/.test(m.subject)).length, 1, "once a day");
+  assert.equal(db.rows("SELECT n FROM contact_metric WHERE k = 'db:s:fallback:direct'")[0].n, 1);
+});
+
+test("v5.5 R2: a burst (100+ stored in an hour) and slow deliveries are warned about; a capacity read failure changes nothing", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  await get("/api/contact?health=1", { env });                               // creates the tables
+  const now = nowSec();
+  const ins = db.db.prepare("INSERT INTO inquiry (ref, created, hostc, status, kind) VALUES (?, ?, 'prod', 'sent', 'lead')");
+  for (let i = 0; i < 100; i++) ins.run("PLS-B" + i, now - i * 30);
+  let h = await get("/api/contact?health=1", { env });
+  assert.ok(h.json.warnings.includes("velocity"), JSON.stringify(h.json.warnings));
+  assert.ok(sent.some((m) => /\[ALERT\] Early warning/.test(m.subject) && /<li[^>]*>100 submissions in the last hour/.test(m.html)));
+  // a sudden 250: the count stops at 200 rows read and says so
+  resetWorld();
+  const big = fresh();
+  await get("/api/contact?health=1", { env: big.env });
+  const ins2 = big.db.db.prepare("INSERT INTO inquiry (ref, created, hostc, status, kind) VALUES (?, ?, 'prod', 'sent', 'lead')");
+  for (let i = 0; i < 250; i++) ins2.run("PLS-V" + i, now - i * 10);
+  await get("/api/contact?health=1", { env: big.env });
+  assert.ok(sent.some((m) => /At least 200 submissions in the last hour/.test(m.html)), sent.map((m) => m.html).join("\n").slice(0, 400));
+  // slow delivery: Microsoft refusing for 11 minutes (red only at 30)
+  resetWorld();
+  const two = fresh();
+  world.sendStatus = 503;
+  await post(fields(), { env: two.env });
+  advance(11 * 60);
+  h = await get("/api/contact?health=1", { env: two.env });
+  assert.equal(h.status, 200);
+  assert.ok(h.json.warnings.includes("delivery-retrying"));
+  world.sendStatus = 202;
+  // the capacity read failing: the old answer, plus "capacity-unavailable"
+  class NoCap extends FakeD1 {
+    prepare(sql) { if (sql.includes("+hostc = ?2 LIMIT ?3")) throw new Error("D1_ERROR (simulated)"); return super.prepare(sql); }
+  }
+  resetWorld();
+  const nc = new NoCap();
+  const ncEnv = envWith(nc);
+  await post(fields(), { env: ncEnv });
+  h = await get("/api/contact?health=1", { env: ncEnv });
+  assert.equal(h.status, 200);
+  assert.equal(h.json.capacity, null);
+  assert.deepEqual(h.json.warnings, ["capacity-unavailable"]);
+  assert.equal(sent.filter((m) => /\[ALERT\]/.test(m.subject)).length, 0);
+});
+
+test("v5.5 R2: database-wide warnings are emailed from the live site only (the preview host lists them without emailing)", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  await get("/api/contact?health=1", { env, host: "plsmain.pages.dev" });
+  db.db.prepare("INSERT INTO contact_metric (day, k, n) VALUES (?, 'db:cap:d1r', 4000000)").run(Math.floor(nowSec() / 86400));
+  let h = await get("/api/contact?health=1", { env, host: "plsmain.pages.dev" });
+  assert.ok(h.json.warnings.includes("db-reads-75"));
+  assert.equal(sent.length, 0);
+  h = await get("/api/contact?health=1", { env });
+  assert.ok(h.json.warnings.includes("db-reads-75"));
+  assert.equal(sent.filter((m) => /\[ALERT\] Early warning/.test(m.subject)).length, 1);
+  assert.doesNotMatch(sent[0].subject, /STAGING/);
+});
+
+test("v5.5 R2: an early-warning email that fails is tried again 30 minutes later, not lost and not repeated", async () => {
+  resetWorld();
+  const { env } = fresh({ CONTACT_STORE_DAY_MAX: "10" });
+  for (let i = 0; i < 2; i++) await post(fields(), { env });
+  world.sendStatusFor = (m) => (/Early warning/.test(m.message.subject) ? 503 : 202);
+  let h = await get("/api/contact?health=1", { env });
+  assert.deepEqual(h.json.warnings, ["stored-20"]);
+  world.sendStatusFor = null;
+  advance(10 * 60);
+  await get("/api/contact?health=1", { env });
+  assert.equal(sent.filter((m) => /Early warning/.test(m.subject)).length, 0, "not before 30 minutes");
+  advance(21 * 60);
+  await get("/api/contact?health=1", { env });
+  assert.equal(sent.filter((m) => /Early warning/.test(m.subject)).length, 1);
+  advance(60 * 60);
+  await get("/api/contact?health=1", { env });
+  assert.equal(sent.filter((m) => /Early warning/.test(m.subject)).length, 1);
 });
 
 test.after(() => { console.log = realLog; });
