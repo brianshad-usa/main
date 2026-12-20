@@ -1992,7 +1992,7 @@ export async function onRequestPost(context) {
 
   const now = nowSec();
   const ipId = clientId(request);
-  // Turnstile (fail-open; off unless CONTACT_TURNSTILE=on): the check starts now, alongside the database work, and
+  // Turnstile (fail-open; on while the secret is set, see tsMode): the check starts now, alongside the database work, and
   // is never awaited before the inquiry is stored. It resolves (never rejects) within about TS_TIMEOUT_MS.
   const tsNow = tsKnown(env, tsToken);
   const tsP = tsNow ? Promise.resolve(tsNow) : bounded(verifyTurnstile(env, tsToken, String(f.submission_id || ""), url.hostname),
@@ -2531,7 +2531,7 @@ async function metrics(ctx) {
 }
 
 // GET /api/contact?cfg=1 — asked by the page when a visitor starts using a form: the public Turnstile site key (null
-// while CONTACT_TURNSTILE is off: then the page loads nothing from Cloudflare) and, since v5.4, a fresh confirmation
+// while Turnstile is off or its secret is missing: then the page loads nothing from Cloudflare) and, since v5.4, a fresh confirmation
 // eligibility pass (see issuePass; null on a preview without the Microsoft settings). Never cached: a pass is per
 // browser. Nothing is stored and nothing is counted.
 const TS_APPEARANCE = new Set(["always", "execute", "interaction-only"]);
