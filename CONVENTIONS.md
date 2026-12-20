@@ -271,8 +271,8 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
   that depends on cookies, consent, analytics, ad blockers, VPNs, Private Relay, IP reputation or country.
   **Enforced by `site_guard.py` check 19.** The checkout keeps its Turnstile (payment forms, a separate decision).
 - **The one exception: a fail-open Cloudflare Turnstile *signal*, ON since v5.6 (owner's approval "APPROVED
-  TURNSTILE IMPLEMENTATION AND INBOX PROTECTION", 2026-12-19; v5.3–v5.5 shipped it switched off).** The dedicated
-  **Invisible** widget "prolinksystems.com lead forms" (hostnames prolinksystems.com + www; never Managed; the older
+  TURNSTILE IMPLEMENTATION AND INBOX PROTECTION", 2026-12-19; v5.3–v5.5 shipped it switched off; verifying in
+  production since 2026-12-20, REL-20261220-B).** The dedicated **Invisible** widget "prolinksystems.com lead forms" (hostnames prolinksystems.com + www; never Managed; the older
   Managed widget "prolinksystems contact" belongs to the checkout). It is not a challenge: `/contact-form.js` never
   waits for it and never shows a checkbox (it hides the widget if Cloudflare ever asks for one); the server stores
   every inquiry whatever the token says (missing, failed, expired, reused, timeout, outage, wrong keys, no
