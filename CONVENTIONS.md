@@ -280,7 +280,9 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
   **whether a confirmation email may go out**; a missing or failed token is never on its own a reason for the spam
   digest, a hold, a refusal or a lost conversion. The pages still carry no widget or script (check 19): the script
   loads Cloudflare's only when `GET /api/contact?cfg=1` returns a site key, i.e. while the secret
-  (`CONTACT_TURNSTILE_SECRET`, the owner's) is set. Every switch (`CONTACT_TURNSTILE`, `CONTACT_REVIEW`, the
+  (`CONTACT_TURNSTILE_SECRET`, the owner's, added 2026-12-20) is set. Like every variable, a new or changed secret
+  takes effect only with the next deployment (push a commit, or retry the latest Production deployment), and it is
+  never `TURNSTILE_SECRET_KEY` (the checkout's older widget). Every switch (`CONTACT_TURNSTILE`, `CONTACT_REVIEW`, the
   database switch, `CONTACT_ROUTE`, `CONTACT_CONFIRM`) is documented at the top of `functions/api/contact.js`.
   The privacy policy references Cloudflare's Turnstile Privacy Addendum (a condition of Invisible mode).
   `CONTACT_CONFIRM=script` (v5.3, no third party) instead confirms only submissions sent by the page's own current
