@@ -284,7 +284,9 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
   takes effect only with the next deployment (push a commit, or retry the latest Production deployment), and it is
   never `TURNSTILE_SECRET_KEY` (the checkout's older widget). Its value is the widget's Secret Key, never the Site Key:
   a wrong value makes Cloudflare answer `invalid-input-secret`, the failover below takes over at once (one `[ALERT]`)
-  and nothing is lost (seen on 2026-12-20). Every switch (`CONTACT_TURNSTILE`, `CONTACT_REVIEW`, the
+  and nothing is lost (seen on 2026-12-20). Every refused check renews the failover for 2 hours, so after the value is
+  fixed (and redeployed) the review digest resumes 2 hours after the last refused check. Every switch
+  (`CONTACT_TURNSTILE`, `CONTACT_REVIEW`, the
   database switch, `CONTACT_ROUTE`, `CONTACT_CONFIRM`) is documented at the top of `functions/api/contact.js`.
   The privacy policy references Cloudflare's Turnstile Privacy Addendum (a condition of Invisible mode).
   `CONTACT_CONFIRM=script` (v5.3, no third party) instead confirms only submissions sent by the page's own current
