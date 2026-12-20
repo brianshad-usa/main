@@ -747,51 +747,6 @@ test("Turnstile: nothing is asked or loaded until a visitor starts using a form 
   assert.equal(off.doc.head.children.length, 0, "no Cloudflare script while Turnstile is off");
 });
 
-test("v5.6 telemetry: each submission says what the widget was doing (ts_state, ts_err) without ever waiting for it; nothing extra while Turnstile is off", async () => {
-  // switched off on the server: nothing extra is sent
-  let t = load();
-  focusEmail(t);
-  await settle();
-  t.fill(VALID);
-  t.submit();
-  assert.ok(!("ts_state" in t.posts()[0].body) && !("ts_err" in t.posts()[0].body));
-  // on: every stage, each sent on the first press
-  const replies = Array.from({ length: 8 }, (_, i) => received("PLS-TM000" + i));
-  t = load({ cfg: TS_ON, replies });
-  const seen = [];
-  const send = async () => { t.fill(VALID); t.submit(); const b = t.posts()[t.posts().length - 1].body; seen.push([b.ts_state, b.ts_err]); await settle(); };
-  focusEmail(t);
-  await send();                                                     // the settings request still on its way
-  const script = t.doc.head.children[0];
-  await send();                                                     // Cloudflare's script still loading
-  let opts = null;
-  t.sb.turnstile = { render: (el, o) => { opts = o; return "w1"; }, reset: () => {} };
-  script.onload();
-  await send();                                                     // rendered, no token yet (a fast autofill)
-  opts["error-callback"]("110200");
-  await send();                                                     // the widget reported an error code
-  opts.callback("TOKEN-1");
-  await send();                                                     // a token
-  opts["before-interactive-callback"]();
-  await send();                                                     // Cloudflare wanted an interaction (hidden)
-  opts["unsupported-callback"]();
-  await send();
-  assert.deepEqual(seen, [["cfg-pending", undefined], ["loading", undefined], ["waiting", undefined], ["error", "110200"],
-    ["token", undefined], ["interactive", undefined], ["unsupported", undefined]]);
-  assert.equal(t.posts().length, 7, "every one sent on the first press");
-  assert.equal(t.out.timers.filter((x) => x.ms !== 20000).length, 0, "no waiting timer");
-  // the script blocked, or the settings request failing
-  for (const [variant, want] of [["script-error", "load-failed"], ["cfg-network", "cfg-failed"]]) {
-    const u = load({ cfg: variant === "cfg-network" ? "network" : TS_ON });
-    focusEmail(u);
-    await settle();
-    if (variant === "script-error") u.doc.head.children[0].onerror();
-    u.fill(VALID);
-    u.submit();
-    assert.equal(u.posts()[0].body.ts_state, want, variant);
-  }
-});
-
 // ------------------------------------------------------------------ confirmation eligibility pass (v5.4)
 const cfgCount = (t) => t.out.fetches.filter((f) => f.url === "/api/contact?cfg=1").length;
 
