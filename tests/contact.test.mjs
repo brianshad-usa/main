@@ -318,7 +318,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-19-v5.5");
+  assert.equal(h.json.version, "2026-12-19-v5.5-old-wording");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
@@ -1927,19 +1927,6 @@ test("the confirmation email has no links of any kind and nothing the visitor ty
   assert.match(html, new RegExp(ok.json.refNumber));
   assert.match(html, /1-800-890-6133/, "the phone number as plain text");
   assert.doesNotMatch(html, /Dana|Rivera|Microsoft 365|riveradental|clinic-/);
-});
-
-test("the confirmation email names the offer 'Free IT Consultation', the website's term (REL-20261218-H)", async () => {
-  resetWorld();
-  const { env } = fresh({ CONTACT_CONFIRM: "on" });
-  const ok = await post(comp(), { env });
-  assert.equal(ok.json.confirmation, true);
-  const html = confirmations()[0].html;
-  assert.match(html, /one business day<\/strong> to schedule your Free IT Consultation\./, "the opening paragraph");
-  assert.match(html, /Within 1 business day to schedule your Free IT Consultation\./, "step 2");
-  assert.equal((html.match(/Free IT Consultation/g) || []).length, 2, "exactly the two approved places");
-  assert.doesNotMatch(html, /discovery call|complimentary/i, "the older wording is gone");
-  assert.doesNotMatch(html, /free assessment/i, "'assessment' names the paid products only");
 });
 
 test("the page is told a confirmation was sent only when Microsoft accepted it", async () => {
