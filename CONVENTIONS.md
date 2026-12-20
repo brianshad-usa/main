@@ -271,8 +271,11 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
   that depends on cookies, consent, analytics, ad blockers, VPNs, Private Relay, IP reputation or country.
   **Enforced by `site_guard.py` check 19.** The checkout keeps its Turnstile (payment forms, a separate decision).
 - **The one exception: a fail-open Cloudflare Turnstile *signal*, ON since v5.6 (owner's approval "APPROVED
-  TURNSTILE IMPLEMENTATION AND INBOX PROTECTION", 2026-12-19; v5.3–v5.5 shipped it switched off; verifying in
-  production since 2026-12-20, REL-20261220-B).** The dedicated **Invisible** widget "prolinksystems.com lead forms" (hostnames prolinksystems.com + www; never Managed; the older
+  TURNSTILE IMPLEMENTATION AND INBOX PROTECTION", 2026-12-19; v5.3–v5.5 shipped it switched off; live and verified
+  in production on 2026-12-20, REL-20261220-B).** **The lead-form architecture is FROZEN** from 2026-12-20 for the
+  observation period (owner's instruction): no change to `functions/api/contact.js`, `/contact-form.js`, the forms'
+  fields, the tiers, the signatures or the switches without the owner's approval, except to fix a genuine defect.
+  The dedicated **Invisible** widget "prolinksystems.com lead forms" (hostnames prolinksystems.com + www; never Managed; the older
   Managed widget "prolinksystems contact" belongs to the checkout). It is not a challenge: `/contact-form.js` never
   waits for it and never shows a checkbox (it hides the widget if Cloudflare ever asks for one); the server stores
   every inquiry whatever the token says (missing, failed, expired, reused, timeout, outage, wrong keys, no
@@ -441,7 +444,8 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   **A code rollback to v5.5 or earlier must empty the review queue first** (v5.5 does not know the `review` status):
   set the database switch above, wait for the next sweep (about 5 minutes) to send everything queued in one review
   digest, check `SELECT COUNT(*) FROM inquiry WHERE status = 'review';` returns 0, then roll back (the prepared branch
-  `rollback-v56-2026-12-20`). If that was skipped, run once after the rollback:
+  `rollback-v56-golive-2026-12-20`, reverts on top of the go-live; `rollback-v56-2026-12-20` is superseded). v5.5
+  ignores `CONTACT_TURNSTILE_SECRET`, so the secret can stay. If the queue step was skipped, run once after the rollback:
   `UPDATE inquiry SET status = 'pending', next_try = 0 WHERE status = 'review';` (v5.5 then sends them individually).
 - **Abuse safeguards (nothing is dropped):** more than 10 an hour from one network (IPv6 per /64) or more than
   200 notification emails a day (protects info@'s sending limits) → **held** and delivered in one `[HELD]` digest
