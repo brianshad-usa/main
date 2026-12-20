@@ -432,6 +432,11 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   verification problem` (at most every 6 h); health lists `turnstile-failover` (warnings never change `ok`). The
   failover is per host class: `plsmain.pages.dev` (the production deployment's own address, not on the widget) can
   only trip the `[STAGING]` one. Widening Tier 3 or making a failed check stricter needs the owner's approval.
+  **A code rollback to v5.5 or earlier must empty the review queue first** (v5.5 does not know the `review` status):
+  set the database switch above, wait for the next sweep (about 5 minutes) to send everything queued in one review
+  digest, check `SELECT COUNT(*) FROM inquiry WHERE status = 'review';` returns 0, then roll back (the prepared branch
+  `rollback-v56-2026-12-20`). If that was skipped, run once after the rollback:
+  `UPDATE inquiry SET status = 'pending', next_try = 0 WHERE status = 'review';` (v5.5 then sends them individually).
 - **Abuse safeguards (nothing is dropped):** more than 10 an hour from one network (IPv6 per /64) or more than
   200 notification emails a day (protects info@'s sending limits) → **held** and delivered in one `[HELD]` digest
   an hour (up to 100 each); more than 5,000 stored a day → 503 + one `[ALERT]`. Env overrides
