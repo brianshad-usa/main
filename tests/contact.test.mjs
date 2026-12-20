@@ -318,7 +318,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-20-v5.6");
+  assert.equal(h.json.version, "2026-12-19-v5.5");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
@@ -1260,73 +1260,36 @@ test("Turnstile verified: stored and delivered individually as category A; the t
   for (const where of [row(db, r.json.refNumber).payload, notifications()[0].html, logs.join("\n")]) assert.ok(!where.includes(token));
 });
 
-// v5.6 (owner's approval of 2026-12-19): Tier 2 = the [REVIEW REQUIRED] digest; [ALERT] = the Turnstile failover alert.
-const reviewDigests = () => sent.filter((m) => /\[REVIEW REQUIRED\] Potential Website Inquiries/.test(m.subject));
-const tsAlerts = () => sent.filter((m) => /\[ALERT\] Turnstile verification problem/.test(m.subject));
-const REVIEW_SUBJECT = /^\[REVIEW REQUIRED\] Potential Website Inquiries \((\d+)\) — Pro Link Systems Website$/;
-
-test("FAIL-OPEN (v5.6 tiers): every way the check can fail or be skipped still stores the inquiry on the first press; unverified = the [REVIEW REQUIRED] digest after 15 minutes, never the spam digest; a broken set-up = individual at once", async () => {
-  const R = "review", B = "individual";
+test("FAIL-OPEN: every way the check can fail or be skipped still stores and delivers the inquiry the same way, on the first press", async () => {
   const cases = [
-    ["no token (blocked script, no JavaScript, privacy tools)", {}, TS_PASS, "missing", 0, R, null],
-    ["expired or already used token", {}, () => ({ success: false, "error-codes": ["timeout-or-duplicate"] }), "failed", 1, R],
-    ["invalid token", {}, () => ({ success: false, "error-codes": ["invalid-input-response"] }), "failed", 1, R],
-    ["wrong secret key (a set-up error: an immediate failover and one alert)", {}, () => ({ success: false, "error-codes": ["invalid-input-secret"] }), "error", 1, B],
-    ["Cloudflare internal error (once)", {}, () => ({ success: false, "error-codes": ["internal-error"] }), "error", 1, R],
-    ["Cloudflare unreachable (once)", {}, () => "throw", "error", 1, R],
-    ["Cloudflare answers garbage (once)", {}, () => "not-json", "error", 1, R],
-    ["Cloudflare too slow (once)", { CONTACT_TURNSTILE_TIMEOUT_MS: "60" }, () => "hang", "timeout", 1, R],
-    ["a token from another site", {}, () => ({ success: true, hostname: "other-site.example", action: "contact" }), "failed", 1, R],
-    ["a token from another form (the checkout)", {}, () => ({ success: true, hostname: "prolinksystems.com", action: "checkout" }), "failed", 1, R],
-    ["an error code Cloudflare may add later", {}, () => ({ success: false, "error-codes": ["something-new"] }), "error", 1, R],
-    ["switched on without its secret (half set up)", { CONTACT_TURNSTILE_SECRET: "" }, TS_PASS, "error", 0, B],
-    ["an over-long token", {}, TS_PASS, "failed", 0, R, "y".repeat(3000)],
+    ["no token (blocked script, no JavaScript, privacy tools)", {}, TS_PASS, "missing", 0, null],
+    ["expired or already used token", {}, () => ({ success: false, "error-codes": ["timeout-or-duplicate"] }), "failed", 1],
+    ["invalid token", {}, () => ({ success: false, "error-codes": ["invalid-input-response"] }), "failed", 1],
+    ["wrong secret key", {}, () => ({ success: false, "error-codes": ["invalid-input-secret"] }), "error", 1],
+    ["Cloudflare internal error", {}, () => ({ success: false, "error-codes": ["internal-error"] }), "error", 1],
+    ["Cloudflare unreachable", {}, () => "throw", "error", 1],
+    ["Cloudflare answers garbage", {}, () => "not-json", "error", 1],
+    ["Cloudflare too slow", { CONTACT_TURNSTILE_TIMEOUT_MS: "60" }, () => "hang", "timeout", 1],
+    ["a token from another site", {}, () => ({ success: true, hostname: "other-site.example", action: "contact" }), "failed", 1],
+    ["a token from another form (the checkout)", {}, () => ({ success: true, hostname: "prolinksystems.com", action: "checkout" }), "failed", 1],
+    ["switched on without its keys", { CONTACT_TURNSTILE_SECRET: "" }, TS_PASS, "error", 0],
+    ["an over-long token", {}, TS_PASS, "failed", 0, "y".repeat(3000)],
   ];
-  for (const [name, over, answer, expect, nCalls, path, tok = "TOKEN-abc"] of cases) {
+  for (const [name, over, answer, expect, nCalls, tok = "TOKEN-abc"] of cases) {
     resetWorld();
     world.ts = answer;
     const { db, env } = fresh(withTs(over));
-    const f = fields(tok ? { "cf-turnstile-response": tok } : {});
-    const r = await post(f, { env });
+    const r = await post(fields(tok ? { "cf-turnstile-response": tok } : {}), { env });
     assert.equal(r.status, 200, name);
     assert.equal(r.json.received, true, name);
-    assert.equal(r.json.success, true, name + ": the page's conversion signal is what it was (tiers never change it)");
-    assert.equal(r.json.confirmation, false, name + ": unverified = no confirmation email");
-    assert.equal(world.tsSeen.length, nCalls, name);
+    assert.equal(r.json.success, true, name);
+    assert.equal(notifications().length, 1, name);
+    assert.equal(row(db, r.json.refNumber).status, "sent", name);
     const p = payloadOf(db, r.json.refNumber);
     assert.equal(p.ts.s, expect, name);
-    if (path === R) {
-      assert.deepEqual([p.cat, row(db, r.json.refNumber).status, row(db, r.json.refNumber).confirm], ["R", "review", "skipped:review"], name);
-      assert.equal(notifications().length, 0, name + ": not emailed one by one");
-      advance(14 * 60);
-      nextSweep();
-      let h = await get("/api/contact?health=1", { env });
-      assert.equal(h.status, 200, name + ": waiting for the digest is normal");
-      assert.equal(h.json.queue.review, 1, name);
-      assert.equal(reviewDigests().length, 0, name + ": not before 15 minutes");
-      advance(60);
-      nextSweep();
-      await get("/api/contact?health=1", { env });                    // its sweep sends the digest
-      const dg = reviewDigests();
-      assert.equal(dg.length, 1, name);
-      assert.match(dg[0].subject, REVIEW_SUBJECT, name);
-      assert.equal(dg[0].to, "info@prolinksystems.com", name);
-      for (const v of [r.json.refNumber, f.email, f.phone, "Dana Rivera", "Rivera Dental Group", f.message, "https://prolinksystems.com/contact", " PT"]) {
-        assert.ok(dg[0].html.includes(v), `${name}: the digest shows ${v}`);
-      }
-      assert.match(dg[0].html, /They are not confirmed spam and some may be genuine prospects/, name);
-      assert.equal(row(db, r.json.refNumber).status, "sent", name);
-      assert.equal(spamDigests().length, 0, name + ": never combined with confirmed spam");
-      h = await get("/api/contact?health=1", { env });
-      assert.equal(h.json.queue.review, 0, name);
-    } else {
-      assert.equal(p.cat, "B", name);
-      assert.equal(row(db, r.json.refNumber).status, "sent", name);
-      assert.equal(notifications().length, 1, name + ": individually, at once");
-      assert.match(notifications()[0].html, new RegExp(TS_LINE.source + "not verified"), name);
-      assert.match(notifications()[0].html, /delivered individually because Turnstile/, name);
-    }
-    assert.equal(tsAlerts().length, /wrong secret/.test(name) ? 1 : 0, name + ": the failover alert");
+    assert.equal(p.cat, "B", name + ": unverified = delivered individually, like any inquiry");
+    assert.equal(world.tsSeen.length, nCalls, name);
+    assert.match(notifications()[0].html, new RegExp(TS_LINE.source + "not verified"), name);
   }
 });
 
@@ -1343,9 +1306,8 @@ test("a slow Cloudflare never delays storage: the inquiry is in the database bef
   assert.equal(r.json.received, true);
   assert.ok(ms < 1500, `reply after ${ms} ms`);
   assert.equal(payloadOf(db, r.json.refNumber).ts.s, "timeout");
-  assert.equal(row(db, r.json.refNumber).status, "review", "inconclusive = Tier 2");
-  assert.equal(notifications().length, 0);
-  world.onTsAbort = null;
+  assert.equal(row(db, r.json.refNumber).status, "sent");
+  assert.equal(notifications().length, 1);
 });
 
 test("Turnstile host check: the www and bare domains are one site; Cloudflare's published test secret (it reports example.com) works for tests", async () => {
@@ -1494,33 +1456,18 @@ test("the suspected-automated digest failing keeps every submission and turns he
   assert.equal(spamDigests().length, 1);
 });
 
-test("v5.6 Tier 3: a campaign signature goes to the spam digest even when Turnstile verified it (a high-confidence indicator: never Tier 1); staff tests and staging are labelled there (production TEST C); without a signature nothing does", async () => {
+test("routing never sends a Turnstile-verified visitor, a staff test, a staging submission or an uncertain case to the digest", async () => {
   resetWorld();
   world.ts = TS_PASS;
   let { db, env } = fresh(withTs({ CONTACT_ROUTE: "on" }));
-  nextSweep();
   const verifiedBot = (await post(tefgm(0, { "cf-turnstile-response": "TOKEN-v" }), { env })).json;
-  let p = payloadOf(db, verifiedBot.refNumber);
-  assert.deepEqual([p.ts.s, p.cat, p.route, row(db, verifiedBot.refNumber).confirm], ["verified", "C", "campaign-signature", "skipped:spam-digest"]);
-  assert.equal(notifications().length, 0);
-  // verified, automated-looking, but no campaign signature: individual (and never confirmation-eligible)
-  const odd = (await post({ first_name: "Ivan", email: `promo1@fictional-mailer1.net`, source_page: "contact", "cf-turnstile-response": "TOKEN-o",
-    message: "Лучшие предложения недели https://a.fictional.ru/1 https://b.fictional.ru/2 https://c.fictional.ru/3 casino bonus" }, { env })).json;
-  p = payloadOf(db, odd.refNumber);
-  if (p.shadow.verdict === "likely-automated") assert.deepEqual([p.cat, p.route], ["B", "verified-with-automated-signs"]);
-  else assert.equal(p.cat, "A");
-  assert.notEqual(p.cat, "C");
-  // a staff test and a staging submission shaped like the campaign: the digest, labelled (never counted as leads)
+  const p = payloadOf(db, verifiedBot.refNumber);
+  assert.deepEqual([row(db, verifiedBot.refNumber).status, p.cat, p.route], ["sent", "B", "verified-with-automated-signs"],
+    "verified but automated-looking: individual (and never confirmation-eligible)");
   const staff = (await post(tefgm(1, { email: "qa.tester@prolinksystems.com" }), { env })).json;
-  assert.deepEqual([row(db, staff.refNumber).kind, payloadOf(db, staff.refNumber).cat], ["test", "C"]);
+  assert.equal(row(db, staff.refNumber).status, "sent");
   const staging = (await post(tefgm(2), { env, host: "preview-abc.plsmain.pages.dev" })).json;
-  assert.deepEqual([row(db, staging.refNumber).kind, payloadOf(db, staging.refNumber).cat], ["staging", "C"]);
-  advance(4 * 3600 + 1);
-  nextSweep();
-  await get("/api/contact?health=1", { env });
-  const prodDigest = spamDigests().find((m) => !/\[STAGING\]/.test(m.subject) && m.html.includes(staff.refNumber));
-  assert.ok(prodDigest, "the staff test is in the production spam digest");
-  assert.match(prodDigest.html, /INTERNAL TEST \(not a lead\)/);
+  assert.equal(row(db, staging.refNumber).status, "sent");
   // the pattern check failing or switched off: nothing goes to the digest
   for (const shadow of ["test-error", "off"]) {
     resetWorld();
@@ -1756,369 +1703,49 @@ test("FALSE-POSITIVE VALIDATION §3: shared networks and repeats (corporate VPN,
   }
 });
 
-// ================================================================= v5.6 VALIDATION (owner's approval of 2026-12-19, section 8)
-// Turnstile on (so Tier 2 runs) and routing at the code default, through the REAL Function. Every value is invented.
-// Section 8: "Confirm no historical genuine inquiry is classified as confirmed spam."
-test("v5.6 VALIDATION §8: the 8 genuine inquiries of Jul-Sep 2026 and every single-submission case are never Tier 3: verified = Tier 1 (individual, at once), unverified = Tier 2 (listed in full in the review digest), with or without the page script", async () => {
-  for (const [verified, script] of [[true, true], [false, true], [false, false]]) {
-    for (const c of [...FP_HISTORICAL, ...FP_SINGLE]) {
-      resetWorld();
-      world.ts = TS_PASS;
-      const { db, env } = fresh(TS_ENV);
-      const f = fpScript({ ...c.f, source_page: c.page, page_url: FP_URL(c.page) }, script);
-      if (verified) f["cf-turnstile-response"] = "TOKEN-ok";
-      const j = (await post(f, { env, ip: c.ip })).json;
-      const msg = `${c.id} (${verified ? "verified" : "unverified"}, script ${script})`;
-      const o = fpRecord(db, j, { id: c.id, mode: "v5.6 " + (verified ? "verified" : "unverified"), script });
-      assert.equal(o.received, true, msg);
-      assert.notEqual(o.cat, "C", msg + ": never Tier 3");
-      if (verified) {
-        assert.deepEqual([o.cat, o.status], ["A", "sent"], msg);
-        assert.equal(notifications().length, 1, msg);
-      } else {
-        assert.deepEqual([o.cat, o.status], ["R", "review"], msg);
-        advance(15 * 60);
-        nextSweep();
-        await get("/api/contact?health=1", { env });
-        const dg = reviewDigests();
-        assert.equal(dg.length, 1, msg);
-        for (const v of [j.refNumber, c.f.email, c.f.phone].filter(Boolean)) assert.ok(dg[0].html.includes(v), `${msg}: shows ${v}`);
-        assert.equal(row(db, j.refNumber).status, "sent", msg);
-      }
-      assert.equal(spamDigests().length, 0, msg);
-    }
-  }
-});
-
-// Section 3: the 17 individual info@ notifications of 2026-12-19 (midnight PT until the review; staff tests excluded) as
-// invented look-alikes: 11 link-spam posts with a posting tool's defaults (casino, torrent, darknet, pharma, adult, drugs,
-// a course platform), 1 link in the name field, 2 lead-generation mailers, 2 sales pitches posted directly to the
-// Function, and 1 marketing agency that used the real form. Plus the campaigns of 2026-12-16..18.
-const XR = (i, topic, over = {}) => Object.assign({ first_name: ["Robertdof", "Leonardzog", "Jamesbit", "Ellisnob", "Brucefip", "Oscarhem"][i % 6],
-  company: "google", email: `x${i}@mail${i}.fictional-isp.net`, message: `${topic} https://site${i}.fictional.example/go`, source_page: "contact" }, over);
-const DEC19 = [
-  ...[["casino bonus", 0], ["torrent tracker", 1], ["casino free spins", 2], ["torrent mirror", 3], ["darknet market", 4], ["adult videos onion", 5],
-    ["pharmacy list", 6], ["casino new", 7], ["online course platform", 8], ["casino slon", 9]].map(([t, i]) => {
-    const f = XR(i, t);
-    f.last_name = f.first_name;
-    return { id: "XR " + t, exp: "C", f };
-  }),
-  { id: "XR pharma with HTML links (different names)", exp: "C", f: XR(10, "cheap pills", { first_name: "Mike", last_name: "Parker",
-    message: 'Buy now <a href="https://pills.fictional.example">cheap pills</a> and [url=https://pills.fictional.example]more[/url]' }) },
-  { id: "link in the name ($3k promo lure)", exp: "C", f: { first_name: "Get $3000 https://promo.fictional.example/x", last_name: "Bonus",
-    email: "lure@fictional-mailer.net", message: "Claim today", source_page: "contact" } },
-  ...[1, 2].map((i) => ({ id: "lead-generation mailer " + i, exp: "C", f: { first_name: "Jenna", last_name: "Cole", company: "Growth Partners LLC",
-    email: `jenna${i}@growth-partners.fictional.example`, source_page: "contact",
-    message: "We book qualified sales meetings for IT companies. Interested? To opt out: https://mailer.fictional.example/unsubscribe.aspx?d=AbC123" + i } })),
-  { id: "SEO pitch, direct post", exp: "R", f: { first_name: "Rahul", email: "rahul@rank-agency.fictional.example", source_page: "contact",
-    message: "Hello, I noticed your website is not on the first page of Google. Our SEO team can fix that. Reply for a free audit." } },
-  { id: "virtual-assistant pitch, direct post", exp: "R", f: { first_name: "Mae", last_name: "Santos", email: "mae@va-team.fictional.example", source_page: "contact",
-    message: "We provide virtual assistants for IT companies at $8/hour. Can I send you our rates?" } },
-  { id: "agency pitch through the real form (Turnstile passed)", exp: "A/B", token: true, f: { first_name: "Olivia", last_name: "Grant", company: "Brightline Media",
-    email: "olivia@brightline.fictional.example", phone: "818-555-0182", source_page: "contact", submission_id: "sid-" + uniq(), form_version: "20261218v54",
-    message: "Hi, we help managed IT providers get more clients with video marketing. Would you be open to a quick call next week?" } },
-];
-
-test("v5.6 VALIDATION §3/§8: today's 17 individual notifications (invented look-alikes): 14 confirmed campaigns go to the spam digest (Tier 3), the 2 direct-posted pitches to the review digest (Tier 2), the real-form visitor stays individual; the 12/16-18 campaigns stay Tier 3 even when verified", async () => {
+test("a Turnstile-verified visitor is not held because their network flooded (shared office, VPN); unverified extras still are", async () => {
   resetWorld();
   world.ts = TS_PASS;
   const { db, env } = fresh(TS_ENV);
-  nextSweep();
-  const got = {};
-  for (const c of DEC19) {
-    const f = Object.assign({}, c.f, c.token ? { "cf-turnstile-response": "TOKEN-ok" } : {});
-    const j = (await post(f, { env })).json;
-    assert.equal(j.received, true, c.id);
-    const p = payloadOf(db, j.refNumber);
-    got[c.id] = p.cat;
-    if (c.exp === "A/B") assert.ok(p.cat === "A" || (p.cat === "B" && p.route === "verified-with-automated-signs"), `${c.id}: ${p.cat}`);
-    else assert.equal(p.cat, c.exp, `${c.id}: ${JSON.stringify(p.shadow && p.shadow.reasons)}`);
-    advance(120);
-  }
-  const n = (cat) => Object.values(got).filter((x) => x === cat).length;
-  assert.deepEqual([n("C"), n("R"), n("A") + n("B")], [14, 2, 1]);
-  assert.equal(notifications().length, 1, "17 individual notifications become 1");
-  // and the 12/16-18 campaigns, with a passing Turnstile token as well
-  for (const f of [tefgm(1, { "cf-turnstile-response": "TOKEN-ok" }), { first_name: "SCAM SERVICE 24/7", email: "s@fictional-mailer.net", message: "x",
-    source_page: "contact", "cf-turnstile-response": "TOKEN-ok" }]) {
-    const j = (await post(f, { env })).json;
-    assert.equal(payloadOf(db, j.refNumber).cat, "C");
-  }
-  assert.equal(notifications().length, 1);
-});
-
-test("v5.6 §8 scenarios (Turnstile on): phone only, email only, personal email, a short message, empty optional fields, mobile, no JavaScript, a fast autofill, 5+ minutes on the page, one office: every one received; verified = Tier 1, unverified = Tier 2", async () => {
-  resetWorld();
-  world.ts = (b) => (b.response === "TOKEN-ok" ? TS_PASS() : { success: false, "error-codes": ["timeout-or-duplicate"] });
-  const { db, env } = fresh(TS_ENV);
-  const cases = [
-    ["phone only, verified", { email: "", phone: "(818) 555-0142" }, "TOKEN-ok", "A"],
-    ["phone only, unverified", { email: "", phone: "818.555.0143" }, null, "R"],
-    ["email only, verified", { phone: "" }, "TOKEN-ok", "A"],
-    ["email only, unverified", { phone: "" }, null, "R"],
-    ["personal email", { email: `pat.${uniq()}@gmail.com` }, null, "R"],
-    ["a one-word message", { message: "help" }, "TOKEN-ok", "A"],
-    ["every optional field empty", { first_name: "", last_name: "", company: "", message: "", interest: "" }, null, "R"],
-    ["a fast autofill (sent before the widget had a token)", { ts_state: "waiting" }, null, "R"],
-    ["the widget blocked by a privacy tool", { ts_state: "load-failed" }, null, "R"],
-    ["an expired token after a long pause", {}, "TOKEN-old", "R"],
-  ];
-  for (const [name, over, tok, want] of cases) {
-    const r = await post(fields(Object.assign({}, over, tok ? { "cf-turnstile-response": tok } : {})), { env });
-    assert.equal(r.status, 200, name);
-    assert.equal(r.json.received, true, name);
-    assert.equal(payloadOf(db, r.json.refNumber).cat, want, name);
-  }
-  // mobile
-  const mob = await post(fields({ "cf-turnstile-response": "TOKEN-ok" }), { env, headers: { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile" } });
-  assert.equal(payloadOf(db, mob.json.refNumber).cat, "A");
-  // no JavaScript: the plain HTML form post (303 to the thank-you page) = Tier 2
-  const f = fields();
-  delete f.submission_id;
-  delete f.form_version;
-  const res = await call(onRequestPost, new Request("https://prolinksystems.com/api/contact", { method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html", "CF-Connecting-IP": newIp() }, body: new URLSearchParams(f).toString() }), env);
-  assert.equal(res.status, 303);
-  const ref = res.headers.get("Location").match(/received=(PLS-[A-Z0-9]{6})/)[1];
-  assert.deepEqual([payloadOf(db, ref).cat, row(db, ref).status], ["R", "review"]);
-  // 5+ minutes on the page: the pass still counts and the (auto-refreshed) token verifies: Tier 1 + a confirmation
-  const p = await passFor({ env });
-  advance(6 * 60);
-  const slow = await post(comp({ form_pass: p, "cf-turnstile-response": "TOKEN-ok" }), { env });
-  assert.equal(payloadOf(db, slow.json.refNumber).cat, "A");
-  assert.equal(slow.json.confirmation, true);
-  // several people from one office within minutes, verified: each individually, none held
-  for (let i = 0; i < 4; i++) {
-    const o = await post(fields({ first_name: ["Ana", "Ben", "Cy", "Di"][i], "cf-turnstile-response": "TOKEN-ok" }), { env, ip: "192.0.2.55" });
-    assert.deepEqual([payloadOf(db, o.json.refNumber).cat, row(db, o.json.refNumber).status], ["A", "sent"]);
-  }
-  const k = (await get("/api/contact?health=1", { env })).json;
-  assert.equal(k.ok, true);
-  // nothing in the spam digest, nothing lost
-  assert.equal(db.rows().filter((x) => x.status === "spamq").length, 0);
-  assert.ok(db.rows().every((x) => ["sent", "review"].includes(x.status)));
-  advance(15 * 60);
-  nextSweep();
-  await get("/api/contact?health=1", { env });
-  assert.ok(db.rows().every((x) => x.status === "sent"), "every Tier 2 inquiry went out in the review digest");
-  assert.equal(reviewDigests().length, 1);
-});
-
-test("v5.6 MAXIMUM DELAY: with the uptime monitor's health check every 5 minutes, a Tier 2 inquiry reaches info@ 15-20 minutes after it arrived (measured); health turns red at 45 minutes if the digest cannot be sent, and recovers", async () => {
-  // worst case: the inquiry arrives 1 second after a health check
-  for (const offset of [1, 150, 299]) {
-    resetWorld();
-    const { db, env } = fresh(TS_ENV);
-    nextSweep();
-    await get("/api/contact?health=1", { env });
-    advance(offset);
-    const t0 = nowSec();
-    const j = (await post(fields(), { env })).json;
-    advance(300 - offset);                                         // back on the monitor's 5-minute beat
-    let at = null;
-    for (let i = 0; i < 8 && at === null; i++) {
-      await get("/api/contact?health=1", { env });
-      if (reviewDigests().length) at = nowSec() - t0;
-      else advance(300);
-    }
-    assert.ok(at !== null && at >= 15 * 60 && at <= 20 * 60, `offset ${offset}: sent after ${at} s`);
-    assert.equal(row(db, j.refNumber).status, "sent");
-  }
-  // the digest failing: kept, retried at every sweep; red after 45 minutes; green again once it goes out
-  resetWorld();
-  const { db, env } = fresh(TS_ENV);
-  const j = (await post(fields(), { env })).json;
-  world.sendStatus = 503;
-  advance(16 * 60);
-  nextSweep();
-  let h = await get("/api/contact?health=1", { env });
-  assert.equal(h.status, 200);
-  assert.equal(row(db, j.refNumber).status, "review", "kept");
-  advance(30 * 60);
-  nextSweep();
-  h = await get("/api/contact?health=1", { env });
-  assert.equal(h.status, 503);
-  assert.equal(h.json.reason, "review-undelivered");
-  world.sendStatus = 202;
-  nextSweep();
-  await get("/api/contact?health=1", { env });
-  h = await get("/api/contact?health=1", { env });
-  assert.equal(h.status, 200);
-  assert.equal(row(db, j.refNumber).status, "sent");
-  assert.equal(reviewDigests().length, 1);
-});
-
-test("v5.6 FLOOD: 130 unverified submissions without a campaign signature are all kept; the review digest lists 100 per email (the rest next sweep), health warns while more than 100 wait; a genuine verified visitor in the middle is individual at once", async () => {
-  resetWorld();
-  world.ts = TS_PASS;
-  const { db, env } = fresh(TS_ENV);
-  for (let i = 0; i < 130; i++) {
-    await post(fields({ message: `Promo number ${i}`, email: `p${i}@fictional-mailer${i % 7}.net` }), { env, ip: `203.0.113.${(i % 5) + 1}` });
-    if (i === 64) {
-      const g = (await post(fields({ "cf-turnstile-response": "TOKEN-ok" }), { env })).json;
-      assert.deepEqual([payloadOf(db, g.refNumber).cat, row(db, g.refNumber).status], ["A", "sent"]);
-    }
-  }
-  assert.equal(notifications().length, 1);
-  let h = await get("/api/contact?health=1", { env });
-  assert.equal(h.status, 200);
-  assert.ok(h.json.warnings.includes("review-backlog"), JSON.stringify(h.json.warnings));
-  advance(15 * 60);
-  nextSweep();
-  await get("/api/contact?health=1", { env });
-  nextSweep();
-  await get("/api/contact?health=1", { env });
-  const dg = reviewDigests();
-  assert.equal(dg.length, 2);
-  assert.equal(dg[0].subject.match(REVIEW_SUBJECT)[1], "130");
-  assert.match(dg[0].html, /This email lists the first 100; the next one lists the rest/);
-  assert.equal(dg[1].subject.match(REVIEW_SUBJECT)[1], "30");
-  assert.ok(db.rows().every((x) => x.status === "sent"));
-});
-
-test("v5.6 SWITCHES: CONTACT_REVIEW=off, the database switch and CONTACT_TURNSTILE=off each send unverified inquiries individually again (queued ones at the next sweep) without a redeploy of the code; the health check says why", async () => {
-  // 1) CONTACT_REVIEW=off (Cloudflare Pages + redeploy)
-  resetWorld();
-  let { db, env } = fresh(withTs({ CONTACT_REVIEW: "off" }));
-  let j = (await post(fields(), { env })).json;
-  assert.deepEqual([payloadOf(db, j.refNumber).cat, row(db, j.refNumber).status], ["B", "sent"]);
-  assert.match(notifications()[0].html, /delivered individually because the review digest is switched off \(CONTACT_REVIEW\)/);
-  let h = await get("/api/contact?health=1", { env });
-  assert.ok(h.json.warnings.includes("review-switched-off"));
-  // 2) the database switch (one SQL statement in the D1 console; no redeploy), and back
-  resetWorld();
-  ({ db, env } = fresh(TS_ENV));
-  const queued = (await post(fields(), { env })).json;
-  assert.equal(row(db, queued.refNumber).status, "review");
-  const SRC_TXT = (await import("node:fs")).readFileSync(new URL("../functions/api/contact.js", import.meta.url), "utf8");
-  const offSql = "INSERT INTO contact_state (k, v, exp) VALUES ('switch:review', 'off', 4102444800) ON CONFLICT(k) DO UPDATE SET v = 'off', exp = 4102444800;";
-  const onSql = "DELETE FROM contact_state WHERE k = 'switch:review';";
-  assert.ok(SRC_TXT.includes(offSql) && SRC_TXT.includes(onSql), "the documented statements are the ones tested");
-  db.db.exec(offSql);
-  nextSweep();
-  h = await get("/api/contact?health=1", { env });                  // its sweep flushes the queue
-  assert.ok(h.json.warnings.includes("review-switched-off"));
-  assert.equal(row(db, queued.refNumber).status, "sent");
-  assert.equal(reviewDigests().length, 1, "what was waiting went out at once");
-  j = (await post(fields(), { env })).json;
-  assert.deepEqual([payloadOf(db, j.refNumber).cat, row(db, j.refNumber).status], ["B", "sent"]);
-  db.db.exec(onSql);
-  j = (await post(fields(), { env })).json;
-  assert.equal(payloadOf(db, j.refNumber).cat, "R", "back on");
-  // 3) CONTACT_TURNSTILE=off with the keys still set: exactly v5.5 (no Cloudflare call, no Tier 2, no review queue)
-  resetWorld();
-  world.ts = TS_PASS;
-  ({ db, env } = fresh(withTs({ CONTACT_TURNSTILE: "off" })));
-  j = (await post(fields({ "cf-turnstile-response": "TOKEN-ok" }), { env })).json;
-  assert.equal(world.tsSeen.length, 0);
-  assert.deepEqual([payloadOf(db, j.refNumber).ts.s, payloadOf(db, j.refNumber).cat, row(db, j.refNumber).status], ["off", "B", "sent"]);
-  h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.queue.review, undefined);
-  // 4) unset CONTACT_TURNSTILE with both keys = on (the default once the secret is added)
-  resetWorld();
-  world.ts = TS_PASS;
-  ({ db, env } = fresh({ CONTACT_TURNSTILE_SITEKEY: "0xTEST-SITEKEY", CONTACT_TURNSTILE_SECRET: "0xTEST-SECRET-NOT-REAL" }));
-  j = (await post(fields({ "cf-turnstile-response": "TOKEN-ok" }), { env })).json;
-  assert.equal(payloadOf(db, j.refNumber).cat, "A");
-});
-
-test("v5.6 FAILOVER from the visitors' browsers: a form-page visitor whose widget reports a set-up error (110200: domain not allowed) starts the failover at once; widget load failures need two in an hour; a bot's report without a form-page pass changes nothing", async () => {
-  // a bot (no pass) claiming a set-up error: ignored
-  resetWorld();
-  let { db, env } = fresh(TS_ENV);
-  let j = (await post(fields({ ts_state: "error", ts_err: "110200" }), { env })).json;
-  assert.equal(payloadOf(db, j.refNumber).cat, "R");
-  assert.equal(tsAlerts().length, 0);
-  // a real form-page visitor (valid pass): an immediate failover + one alert
-  let p = await passFor({ env });
-  advance(5);
-  j = (await post(comp({ form_pass: p, ts_state: "error", ts_err: "110200" }), { env })).json;
-  assert.deepEqual([payloadOf(db, j.refNumber).cat, row(db, j.refNumber).status], ["B", "sent"]);
-  assert.equal(tsAlerts().length, 1);
-  assert.match(tsAlerts()[0].html, /not set up correctly \(widget-110200\)/);
-  assert.ok(!("ts_state" in payloadOf(db, j.refNumber).f) && !("ts_err" in payloadOf(db, j.refNumber).f), "never listed as form fields");
-  // widget load failures from form-page visitors: the second in an hour starts it
-  resetWorld();
-  ({ db, env } = fresh(TS_ENV));
-  const cats = [];
-  for (let i = 0; i < 2; i++) {
-    p = await passFor({ env });
-    advance(5);
-    j = (await post(comp({ form_pass: p, ts_state: "load-failed" }), { env })).json;
-    cats.push(payloadOf(db, j.refNumber).cat);
-  }
-  assert.deepEqual(cats, ["R", "B"]);
-  assert.equal(tsAlerts().length, 1);
-});
-
-test("a Turnstile-verified visitor is not held because their network flooded (shared office, VPN); unverified ones go to the review digest (Tier 2 is never held); with Tier 2 off the extras are held as before", async () => {
-  for (const review of ["on", "off"]) {
-    resetWorld();
-    world.ts = TS_PASS;
-    const { db, env } = fresh(withTs(review === "off" ? { CONTACT_REVIEW: "off" } : {}));
-    const ip = "203.0.113.44";
-    const early = [];
-    for (let i = 0; i < 10; i++) early.push((await post(fields(), { ip, env })).json);
-    const unverified = (await post(fields(), { ip, env })).json;
-    const verified = (await post(fields({ "cf-turnstile-response": "TOKEN-office" }), { ip, env })).json;
-    assert.equal(row(db, verified.refNumber).status, "sent", review);
-    if (review === "on") {
-      assert.ok([...early, unverified].every((j) => row(db, j.refNumber).status === "review"), "Tier 2: waiting for the review digest, not held");
-      assert.equal(notifications().length, 1);
-      advance(15 * 60);
-      nextSweep();
-      await get("/api/contact?health=1", { env });
-      assert.equal(reviewDigests().length, 1);
-      assert.equal(reviewDigests()[0].subject.match(REVIEW_SUBJECT)[1], "11");
-    } else {
-      assert.equal(row(db, unverified.refNumber).status, "held");
-      assert.equal(notifications().length, 11);
-    }
-  }
+  const ip = "203.0.113.44";
+  for (let i = 0; i < 10; i++) await post(fields(), { ip, env });
+  const unverified = (await post(fields(), { ip, env })).json;
+  const verified = (await post(fields({ "cf-turnstile-response": "TOKEN-office" }), { ip, env })).json;
+  assert.equal(row(db, unverified.refNumber).status, "held");
+  assert.equal(row(db, verified.refNumber).status, "sent");
+  assert.equal(notifications().length, 11);
 });
 
 test("CONTACT_CONFIRM=verified: only a Turnstile-verified visitor with no automated signs gets a confirmation; the page says so only when it was sent", async () => {
-  let db, env;
-  for (const review of ["on", "off"]) {
-    resetWorld();
-    world.ts = (b) => (b.response === "TOKEN-good" ? TS_PASS() : b.response === "TOKEN-down" ? "throw" : { success: false, "error-codes": ["invalid-input-response"] });
-    ({ db, env } = fresh(withTs(Object.assign({ CONTACT_CONFIRM: "verified" }, review === "off" ? { CONTACT_REVIEW: "off" } : {}))));
-    const ok = await post(fields({ "cf-turnstile-response": "TOKEN-good" }), { env });
-    assert.equal(ok.json.confirmation, true);
-    assert.match(ok.json.message, /We have received your inquiry and sent a confirmation to your email address/);
-    assert.equal(confirmations().length, 1);
-    assert.equal(row(db, ok.json.refNumber).confirm, "sent");
-    assert.doesNotMatch(confirmations()[0].html, /Dana|Rivera|Microsoft 365/, "the confirmation repeats nothing the visitor typed");
-    assert.match(confirmations()[0].html, new RegExp(ok.json.refNumber));
-    const unv = review === "on" ? "skipped:review" : "skipped:unverified";
-    const cases = [
-      ["no token", fields(), unv],
-      ["a rejected token", fields({ "cf-turnstile-response": "TOKEN-bad" }), unv],
-      ["Cloudflare down (once)", fields({ "cf-turnstile-response": "TOKEN-down" }), unv],
-      ["verified but a campaign signature", tefgm(0, { "cf-turnstile-response": "TOKEN-good" }), "skipped:spam-digest"],
-      ["phone only", fields({ email: "", "cf-turnstile-response": "TOKEN-good" }), "skipped:no-email"],
-    ];
-    for (const [name, body, expect] of cases) {
-      const r = await post(body, { env });
-      assert.equal(r.json.received, true, name);
-      assert.equal(r.json.confirmation, false, name);
-      assert.doesNotMatch(r.json.message, /sent a confirmation/, name);
-      assert.equal(row(db, r.json.refNumber).confirm, expect, `${name} (Tier 2 ${review})`);
-    }
-    assert.equal(confirmations().length, 1);
-    if (review === "off") {
-      assert.equal(notifications().length, 5, "every inquiry but the campaign is still delivered individually (Tier 2 off)");
-      assert.match(notifications()[1].html, /No confirmation email was sent to this visitor<\/strong> \(only Turnstile-verified visitors get one/,
-        "the team sees that this visitor got no confirmation, so they reply personally");
-    } else {
-      assert.equal(notifications().length, 2, "verified ones individually; the 3 unverified wait for the review digest");
-      advance(15 * 60);
-      nextSweep();
-      await get("/api/contact?health=1", { env });
-      assert.equal(reviewDigests()[0].subject.match(REVIEW_SUBJECT)[1], "3");
-      assert.match(reviewDigests()[0].html, /none of them got a confirmation email/);
-    }
+  resetWorld();
+  world.ts = (b) => (b.response === "TOKEN-good" ? TS_PASS() : b.response === "TOKEN-down" ? "throw" : { success: false, "error-codes": ["invalid-input-response"] });
+  let { db, env } = fresh(withTs({ CONTACT_CONFIRM: "verified" }));
+  const ok = await post(fields({ "cf-turnstile-response": "TOKEN-good" }), { env });
+  assert.equal(ok.json.confirmation, true);
+  assert.match(ok.json.message, /We have received your inquiry and sent a confirmation to your email address/);
+  assert.equal(confirmations().length, 1);
+  assert.equal(row(db, ok.json.refNumber).confirm, "sent");
+  assert.doesNotMatch(confirmations()[0].html, /Dana|Rivera|Microsoft 365/, "the confirmation repeats nothing the visitor typed");
+  assert.match(confirmations()[0].html, new RegExp(ok.json.refNumber));
+  const cases = [
+    ["no token", fields(), "skipped:unverified"],
+    ["a rejected token", fields({ "cf-turnstile-response": "TOKEN-bad" }), "skipped:unverified"],
+    ["Cloudflare down", fields({ "cf-turnstile-response": "TOKEN-down" }), "skipped:unverified"],
+    ["verified but automated-looking", tefgm(0, { "cf-turnstile-response": "TOKEN-good" }), null],
+    ["phone only", fields({ email: "", "cf-turnstile-response": "TOKEN-good" }), "skipped:no-email"],
+  ];
+  for (const [name, body, expect] of cases) {
+    const r = await post(body, { env });
+    assert.equal(r.json.received, true, name);
+    assert.equal(r.json.confirmation, false, name);
+    assert.doesNotMatch(r.json.message, /sent a confirmation/, name);
+    if (expect) assert.equal(row(db, r.json.refNumber).confirm, expect, name);
+    else assert.match(row(db, r.json.refNumber).confirm, /^skipped:/, name);
   }
+  assert.equal(confirmations().length, 1);
+  assert.equal(notifications().length, 6, "every inquiry is still delivered");
+  assert.match(notifications()[1].html, /No confirmation email was sent to this visitor<\/strong> \(only Turnstile-verified visitors get one/,
+    "the team sees that this visitor got no confirmation, so they reply personally");
   // the pattern check unavailable: no confirmation (eligibility can't be established)
   resetWorld();
   world.ts = TS_PASS;
@@ -2344,17 +1971,8 @@ test("GET ?cfg=1 gives the page the public site key (null while Turnstile is off
     r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, { CONTACT_TURNSTILE_APPEARANCE: v }) });
     assert.equal(r.json.ts.appearance, want, v);
   }
-  // v5.6: without CONTACT_TURNSTILE_SITEKEY the dedicated widget's public key from the code is used...
   r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, { CONTACT_TURNSTILE_SITEKEY: "" }) });
-  assert.deepEqual(r.json.ts, { sitekey: "0x4AAAAAAG4b4g4A9zHneZPX", action: "contact", appearance: "interaction-only" });
-  const code = (await import("node:fs")).readFileSync(new URL("../functions/api/contact.js", import.meta.url), "utf8");
-  assert.match(code, /const TS_SITEKEY = "0x4AAAAAAG4b4g4A9zHneZPX";/);
-  // ...but nothing is loaded while the secret is missing (the release before the owner adds it) or Turnstile is off
-  for (const extra of [{ CONTACT_TURNSTILE_SECRET: "" }, { CONTACT_TURNSTILE_SITEKEY: "", CONTACT_TURNSTILE_SECRET: "" },
-    { CONTACT_TURNSTILE: "off" }, { CONTACT_TURNSTILE: "on", CONTACT_TURNSTILE_SECRET: "" }]) {
-    r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, extra) });
-    assert.equal(r.json.ts, null, JSON.stringify(extra));
-  }
+  assert.equal(r.json.ts, null);
   // a preview without the Microsoft settings has no signing key: no pass (and nothing breaks)
   r = await get("/api/contact?cfg=1", { env: {} });
   assert.deepEqual(r.json, { ts: null, pass: null });
@@ -2452,13 +2070,12 @@ test("the pass is checked and recorded while confirmations are off (CONTACT_CONF
   assert.doesNotMatch(notifications()[0].html, /Confirmation email: due/, "nothing is due while confirmations are off");
 });
 
-test("the default since v5.6 is 'pass-verified' (owner's approval of 2026-12-19, section 6): a confirmation needs a valid unused pass AND Turnstile verification (no links, the 'sent' wording); with Turnstile off nobody gets one; CONTACT_CONFIRM=pass restores the v5.5 rule", async () => {
+test("the default since REL-20261218-G is 'pass': with no CONTACT_CONFIRM set, a valid unused pass gets the confirmation (no links) and the 'sent' wording; without one, none", async () => {
   resetWorld();
-  world.ts = TS_PASS;
-  let { db, env } = fresh(withTs());
+  const { db, env } = fresh({});
   const p = await passFor({ env });
   advance(4);
-  const r = await post(comp({ form_pass: p, "cf-turnstile-response": "TOKEN-ok" }), { env });
+  const r = await post(comp({ form_pass: p }), { env });
   assert.equal(r.json.received, true);
   assert.equal(r.json.confirmation, true);
   assert.match(r.json.message, /We have received your inquiry and sent a confirmation to your email address/);
@@ -2466,36 +2083,18 @@ test("the default since v5.6 is 'pass-verified' (owner's approval of 2026-12-19,
   assert.equal(confirmations().length, 1);
   assert.doesNotMatch(confirmations()[0].html, /<a[\s>]/i, "the confirmation has no links");
   assert.match(notifications()[0].html, /Confirmation email: due to go to the visitor/);
-  // a valid pass but not verified (Tier 2): the on-screen thank-you and reference only
-  const p2 = await passFor({ env });
-  advance(4);
-  const r2 = await post(comp({ form_pass: p2 }), { env });
-  assert.equal(r2.json.received, true);
-  assert.equal(r2.json.confirmation, false);
-  assert.doesNotMatch(r2.json.message, /sent a confirmation/);
-  assert.match(r2.json.refNumber, /^PLS-[A-Z0-9]{6}$/);
-  assert.equal(row(db, r2.json.refNumber).confirm, "skipped:review");
-  // verified but no pass: none
-  const r3 = await post(comp({ "cf-turnstile-response": "TOKEN-ok2" }), { env });
-  assert.equal(row(db, r3.json.refNumber).confirm, "skipped:no-pass");
+  const none = await post(comp(), { env });
+  assert.equal(none.json.received, true);
+  assert.equal(none.json.confirmation, false);
+  assert.doesNotMatch(none.json.message, /sent a confirmation/);
+  assert.equal(row(db, none.json.refNumber).confirm, "skipped:no-pass");
   assert.equal(confirmations().length, 1);
-  // Turnstile off (no keys): nobody is verified, so none even with a valid pass; CONTACT_CONFIRM=pass = the v5.5 rule
-  for (const [over, want] of [[{}, "skipped:unverified"], [{ CONTACT_CONFIRM: "pass" }, "sent"]]) {
-    resetWorld();
-    ({ db, env } = fresh(over));
-    const pp = await passFor({ env });
-    advance(4);
-    const rr = await post(comp({ form_pass: pp }), { env });
-    assert.equal(row(db, rr.json.refNumber).confirm, want, JSON.stringify(over));
-    assert.equal(rr.json.confirmation, want === "sent", JSON.stringify(over));
-    assert.equal(notifications().length, 1, "delivered individually either way");
-  }
+  assert.equal(notifications().length, 2, "both inquiries notified the same way");
 });
 
-test("CONTACT_CONFIRM accepts 'pass-verified' and 'pass'; every plain 'off' word means off; unset or anything unknown means the default 'pass-verified' (v5.6)", async () => {
-  for (const [v, want] of [["pass", "pass"], [" PASS ", "pass"], ["pass-verified", "pass-verified"], [" Pass-Verified ", "pass-verified"],
-    ["off", "off"], ["0", "off"], ["false", "off"], ["no", "off"], ["none", "off"], ["disabled", "off"], ["", "pass-verified"],
-    ["bogus", "pass-verified"], ["on", "on"], ["verified", "verified"], ["script", "script"]]) {
+test("CONTACT_CONFIRM accepts 'pass'; every plain 'off' word means off; unset or anything unknown means the default 'pass' (REL-20261218-G)", async () => {
+  for (const [v, want] of [["pass", "pass"], [" PASS ", "pass"], ["off", "off"], ["0", "off"], ["false", "off"], ["no", "off"], ["none", "off"],
+    ["disabled", "off"], ["", "pass"], ["bogus", "pass"], ["on", "on"], ["verified", "verified"], ["script", "script"]]) {
     resetWorld();
     const { env } = fresh({ CONTACT_CONFIRM: v, CONTACT_ADMIN_TOKEN: "t0ken-for-tests" });
     const m = await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
@@ -2503,46 +2102,20 @@ test("CONTACT_CONFIRM accepts 'pass-verified' and 'pass'; every plain 'off' word
   }
 });
 
-test("v5.6 OUTAGE: with Cloudflare down for every check no inquiry is refused or lost; the 2nd failure in an hour starts the failover (individual delivery, the review queue flushed, ONE alert); health stays green with a warning; metrics show the switches and outcomes, never the keys", async () => {
+test("health ignores Turnstile: with Cloudflare down for every check the form is still green; metrics show the switches and outcomes, never the keys", async () => {
   resetWorld();
   world.ts = () => "throw";
-  const { db, env } = fresh(withTs({ CONTACT_ADMIN_TOKEN: "t0ken-for-tests", CONTACT_ROUTE: "signature" }));
-  const out = [];
-  for (let i = 0; i < 4; i++) {
-    const j = (await post(fields({ "cf-turnstile-response": "TOKEN-" + i }), { env })).json;
-    assert.equal(j.received, true);
-    out.push(j);
-  }
-  assert.deepEqual(out.map((j) => payloadOf(db, j.refNumber).cat), ["R", "B", "B", "B"], "the first waits for the review digest; then the failover");
-  assert.equal(notifications().length, 3, "from the second on: individually, at once");
-  nextSweep();
-  const h = await get("/api/contact?health=1", { env });              // its sweep flushes the review queue
+  const { env } = fresh(withTs({ CONTACT_ADMIN_TOKEN: "t0ken-for-tests", CONTACT_ROUTE: "signature" }));
+  for (let i = 0; i < 3; i++) assert.equal((await post(fields({ "cf-turnstile-response": "TOKEN-" + i }), { env })).json.received, true);
+  const h = await get("/api/contact?health=1", { env });
   assert.equal(h.status, 200);
   assert.equal(h.json.ok, true);
-  assert.ok(h.json.warnings.includes("turnstile-failover"), JSON.stringify(h.json.warnings));
   assert.equal(h.json.queue.spam_digest, 0, "the digest queue is listed while routing is on");
-  assert.equal(reviewDigests().length, 1, "the one already waiting went out at once");
-  assert.equal(reviewDigests()[0].subject.match(REVIEW_SUBJECT)[1], "1");
-  assert.ok(db.rows().every((x) => x.status === "sent"), "nothing left waiting");
-  assert.equal(tsAlerts().length, 1, "one alert");
-  assert.match(tsAlerts()[0].html, /No inquiry is lost or refused/);
   const m = await get("/api/contact?metrics=1", { env, headers: { Authorization: "Bearer t0ken-for-tests" } });
-  assert.deepEqual(m.json.config, { turnstile: "on", review: "failover", route: "signature", confirm: "pass-verified", pattern_check: "on" });
-  const k = Object.fromEntries(m.json.metrics.map((x) => [x.k, x.n]));
-  assert.equal(k["s:ts:error:lead"], 4, JSON.stringify(m.json.metrics));
-  assert.equal(k["s:cat:R:lead"], 1);
-  assert.equal(k["s:cat:B:lead"], 3);
-  assert.equal(k["s:ts_failover:outage"], 1, "counted once, renewed after");
-  assert.equal(k["s:review_items"], 1);
+  assert.deepEqual(m.json.config, { turnstile: "on", route: "signature", confirm: "pass", pattern_check: "on" });
+  assert.ok(m.json.metrics.some((x) => x.k === "s:ts:error:lead" && x.n === 3), JSON.stringify(m.json.metrics));
+  assert.ok(m.json.metrics.some((x) => x.k === "s:cat:B:lead" && x.n === 3));
   assert.ok(!m.text.includes("SECRET") && !m.text.includes("SITEKEY"));
-  // two hours after the last failure the failover ends by itself; a new one needs two new failures
-  advance(2 * 3600 + 60);
-  world.ts = TS_PASS;
-  nextSweep();
-  const h2 = await get("/api/contact?health=1", { env });
-  assert.deepEqual(h2.json.warnings, []);
-  const back = (await post(fields(), { env })).json;
-  assert.equal(payloadOf(db, back.refNumber).cat, "R", "Tier 2 again");
 });
 
 test("database down with Turnstile and routing on: a campaign submission is still sent individually (no digest without the database); the reply never waits for Cloudflare", async () => {
@@ -2591,17 +2164,7 @@ const V55 = {
   purgeWindow: "UPDATE inquiry SET payload = NULL, iph = NULL WHERE created >= ?2 AND created < ?1 AND status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL",
   heldSent: "UPDATE inquiry SET status = 'sent', sent_at = ?2 WHERE ref = ?1 AND status = 'held'",
 };
-// v5.6: the same queue figures plus the Tier 2 review queue (its count and oldest; 'review' added to the statuses read).
-const V56 = {
-  queue: "SELECT SUM(CASE WHEN status IN ('pending','sending') THEN 1 ELSE 0 END) AS pending, " +
-    "SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN status = 'held' THEN 1 ELSE 0 END) AS held, " +
-    "SUM(CASE WHEN status = 'spamq' THEN 1 ELSE 0 END) AS spamq, SUM(CASE WHEN status = 'review' THEN 1 ELSE 0 END) AS review, " +
-    "MIN(CASE WHEN status IN ('pending','sending') THEN created END) AS oldest, " +
-    "MIN(CASE WHEN status = 'held' THEN created END) AS oldest_held, " +
-    "MIN(CASE WHEN status = 'review' THEN created END) AS oldest_review, " +
-    "MIN(CASE WHEN status = 'spamq' THEN created END) AS oldest_spamq FROM inquiry WHERE hostc = ?1 AND status IN ('pending', 'sending', 'failed', 'held', 'review', 'spamq')",
-};
-const SRC =(await import("node:fs")).readFileSync(new URL("../functions/api/contact.js", import.meta.url), "utf8").replace(/"\s*\+\s*"/g, "");
+const SRC = (await import("node:fs")).readFileSync(new URL("../functions/api/contact.js", import.meta.url), "utf8").replace(/"\s*\+\s*"/g, "");
 const EXTRA = ["CREATE INDEX IF NOT EXISTS inquiry_iph_open ON inquiry (iph, created, confirm) " +
   "WHERE iph IS NOT NULL AND (confirm IS NULL OR confirm <> 'skipped:spam-digest')"];
 
@@ -2624,7 +2187,7 @@ async function randomDb(n, days, { indexes = true, ties = false } = {}) {
     let created = now - Math.floor(rnd() * days * 86400);
     if (ties) created -= created % 600;                                  // many equal times
     else { while (used.has(created)) created--; used.add(created); }
-    const status = pick(["sent", "sent", "sent", "sent", "sent", "sent", "pending", "sending", "failed", "held", "spamq", "review"]);
+    const status = pick(["sent", "sent", "sent", "sent", "sent", "sent", "pending", "sending", "failed", "held", "spamq"]);
     const hostc = rnd() < 0.85 ? "prod" : "stage";
     const iph = pick(["net-a", "net-b", "net-c", "net-campaign", null]);
     const confirm = iph === "net-campaign" && rnd() < 0.9 ? "skipped:spam-digest" : pick([null, "sent", "skipped:no-pass", "skipped:held", "skipped:spam-digest"]);
@@ -2646,13 +2209,13 @@ const asQueue = (q, now) => {
 const planOf = (db, sql, ...a) => db.db.prepare("EXPLAIN QUERY PLAN " + sql).all(...a).map((r) => r.detail).join(" | ");
 
 test("v5.5 R8: the code runs exactly these query texts (the equivalence tests below compare the real ones)", () => {
-  for (const [name, sql] of Object.entries({ queue: V56.queue, recent: V55.recent, ipCount: V55.ipCount, metricOld: V55.metricOld,
+  for (const [name, sql] of Object.entries({ queue: V55.queue, recent: V55.recent, ipCount: V55.ipCount, metricOld: V55.metricOld,
     metricAll: V55.metricAll, metricWeek: V55.metricWeek, purgeAll: V55.purgeAll, purgeWindow: V55.purgeWindow, heldSent: V55.heldSent })) assert.ok(SRC.includes(sql), name);
   assert.ok(!SRC.includes(V542.heldSent), "the held digest no longer re-assigns confirm");
   // every place a row becomes 'held' gives it confirm = 'skipped:held' (so the digest has nothing to assign)
   // 13 mentions on 12/19: one assignment (decide(), paired with confirm below), the rest reads and comparisons
   assert.equal((SRC.match(/'held'|"held"/g) || []).length, 13, "the places that mention the held status (re-check this test if it changes)");
-  assert.ok(SRC.includes(`const confirm = c.cat === "C" ? "skipped:spam-digest" : c.cat === "R" ? "skipped:review" : status === "held" ? "skipped:held"`), "decide(): held => skipped:held");
+  assert.ok(SRC.includes(`const confirm = c.cat === "C" ? "skipped:spam-digest" : status === "held" ? "skipped:held" :`), "decide(): held => skipped:held");
   assert.ok(SRC.includes(".bind(now - PURGE_AFTER, now - PURGE_AFTER - 14 * 86400)"), "the purge window: the 14 days before the 7");
   assert.ok(SRC.includes(V55.due.replace("SELECT ref FROM", "")), "due");
   for (const s of EXTRA) assert.ok(SRC.includes(s), s);
@@ -2664,12 +2227,8 @@ test("v5.5 R8: health queue figures, due deliveries, the pattern-check lookup an
     const db = await randomDb(n, days, opts);
     const now = nowSec();
     for (const hostc of ["prod", "stage", "nobody"]) {
-      const a = db.db.prepare(V542.queue).get(hostc), b = db.db.prepare(V56.queue).get(hostc);
+      const a = db.db.prepare(V542.queue).get(hostc), b = db.db.prepare(V55.queue).get(hostc);
       assert.deepEqual(asQueue(b, now), asQueue(a, now), `queue ${hostc} n=${n}`);
-      // v5.6: the review figures are the plain count and oldest of the 'review' rows
-      const rq = db.db.prepare("SELECT COUNT(*) AS n, MIN(created) AS o FROM inquiry WHERE hostc = ? AND status = 'review'").get(hostc);
-      assert.equal(Number(b.review) || 0, Number(rq.n), `review count ${hostc}`);
-      assert.equal(b.oldest_review == null ? null : Number(b.oldest_review), rq.o == null ? null : Number(rq.o), `oldest review ${hostc}`);
       for (const t of [now - 7200, now - 60, now, now + 3600]) {
         const da = db.db.prepare(V542.due).all(null, hostc, t).map((r) => r.ref);
         const dn = db.db.prepare(V55.due).all(null, hostc, t).map((r) => r.ref);
@@ -2800,7 +2359,7 @@ test("v5.5 R8: the held digest leaves every row as v5.4.2 did (sent, confirm 'sk
 test("v5.5 R8: query plans read through indexes (no full scan of the kept records)", async () => {
   const db = await randomDb(3000, 400);
   const now = nowSec();
-  assert.match(planOf(db, V56.queue, "prod"), /USING (COVERING )?INDEX inquiry_due \(hostc=\? AND status=\?\)/);
+  assert.match(planOf(db, V55.queue, "prod"), /USING (COVERING )?INDEX inquiry_due \(hostc=\? AND status=\?\)/);
   assert.match(planOf(db, V542.queue, "prod"), /USING (COVERING )?INDEX inquiry_due \(hostc=\?\)/, "v5.4.2 read every prod record");
   assert.match(planOf(db, V55.due, null, "prod", now), /USING INDEX inquiry_due \(hostc=\? AND status=\?/);
   assert.match(planOf(db, V55.recent, "prod", now - 86400), /SEARCH inquiry USING INDEX inquiry_created \(created>\?\)/);

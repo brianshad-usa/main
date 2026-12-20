@@ -25,40 +25,17 @@
  *   R8: the recurring queries read only what they need (waiting rows, the last day or hour, date ranges, one partial
  *       index), so the database's daily rows read no longer grow with the 400 days of kept records; the held digest no
  *       longer rewrites a value it already has. Every result is the same as before (tests/contact.test.mjs compares).
- * v5.6 (2026-12-20; owner's approval "APPROVED TURNSTILE IMPLEMENTATION AND INBOX PROTECTION" of 2026-12-19): Cloudflare
- * Turnstile ON (fail-open, an Invisible widget; on as soon as CONTACT_TURNSTILE_SECRET is set) and THREE TIERS, decided
- * only AFTER the inquiry is stored (nothing here can refuse, delay storing or drop one):
- *   TIER 1 (A): Turnstile-verified, no campaign signature: one email each, at once, exactly as before. The only visitors
- *     a confirmation can go to (CONFIRM_DEFAULT "pass-verified": verified + a valid form-page pass + every earlier
- *     eligibility rule and outbound limit). A verified one with strong automated signs is B: individual, no confirmation.
- *   TIER 2 (R): not verified (no token, a failed / expired / reused token, Cloudflare unreachable or slow, no JavaScript,
- *     blockers, privacy tools, VPNs, firewalls): stored at once, the usual thank-you and reference on screen, no
- *     confirmation email, then listed in full (contact details, message, page, time, reference, why) in ONE
- *     "[REVIEW REQUIRED] Potential Website Inquiries" email to info@ once the oldest has waited CONTACT_REVIEW_EVERY
- *     (15 minutes). Never mixed with the spam digest. MAXIMUM DELAY: 15 minutes + the gap until the next request to
- *     /api/contact (the uptime monitor's health check comes every 5 minutes) = about 20 minutes; health turns red
- *     ("review-undelivered") at 45 minutes; a failed send is retried at every sweep.
- *   TIER 3 (C): a verified campaign signature (SIGNATURES: the two of 2026-12-18 plus three from the 2026-12-19 mailbox
- *     review, each checked against every stored record), whatever Turnstile said: the 4-hourly "[SPAM DIGEST]". A failed
- *     Turnstile check alone never puts anything here.
- *   Tier 2 runs only while Turnstile is on AND working. Otherwise unverified inquiries are individual again (B, the v5.5
- *   behaviour): CONTACT_TURNSTILE=off or CONTACT_REVIEW=off (+ redeploy), the database switch (contact_state
- *   'switch:review' = 'off': no redeploy, see reviewState), no database, or an automatic FAILOVER (2 hours, renewed while
- *   it lasts, one [ALERT] email; health lists "turnstile-failover"): at once on a configuration error (Cloudflare refuses
- *   our secret; a browser that used the form page reports an invalid site key or an unauthorised domain), or after 2
- *   outage signs in a clock hour (Cloudflare unreachable, slow or failing; the widget not loading in such a browser; its
- *   tokens refused). A failover only ever delivers MORE inquiries individually, so nobody can use it to hide one.
  *
  *   - NO robot check can refuse, delay or drop an inquiry: no CAPTCHA gate, no honeypot that drops anything, no
  *     minimum time, no per-visitor rate limit, no IP / location / VPN / browser / cookie / email-provider rule.
  *     Old pages still cached with the old Turnstile widget or the hidden "botcheck" field are accepted too
  *     (botcheck is only a spam signal now).
- *   - Turnstile (v5.3; ON since v5.6 when CONTACT_TURNSTILE_SECRET is set): it only chooses between Tier 1 and Tier 2.
+ *   - Turnstile (v5.3; off unless CONTACT_TURNSTILE=on with its own site key and secret): a CONFIDENCE SIGNAL ONLY.
  *     The page adds a token when one is ready and never waits for it. The server stores the inquiry first and
  *     checks the token alongside (siteverify, 2.5 s limit, hostname and action "contact" checked, no IP sent).
  *     A missing, expired, reused or invalid token, a blocked script, no JavaScript, a Cloudflare outage, wrong keys
- *     or a mismatch all mean "not verified": the inquiry is stored and goes to Tier 2 (or individually, see above).
- *     The result is a grey line in the notification. Health shows Turnstile only as warnings, never as red.
+ *     or a mismatch all mean "not verified": the inquiry is stored and delivered like any other. The result is a
+ *     grey line in the notification. Health ignores Turnstile entirely.
  *   - Routing (v5.3; CONTACT_ROUTE, see ROUTE_DEFAULT): A = Turnstile-verified with no strong automated signs
  *     (individual email; the only visitors a "verified" confirmation can go to; not held by its network's flood
  *     rule); B = everyone else and every uncertain case (individual email, as before); C = a verified CAMPAIGN
@@ -180,21 +157,11 @@
  *   CONTACT_SHADOW      "off" switches the pattern check off ("test-error" makes it fail: tests only).
  *   v5.3, each independently (unset = off, except CONTACT_ROUTE: ROUTE_DEFAULT; switching one off never needs a code
  *   rollback, only a redeploy):
- *   CONTACT_TURNSTILE_SECRET (Secret) The secret of the DEDICATED Invisible widget (never Managed). v5.6: setting it
- *                       switches Turnstile and Tier 2 on; its public site key is TS_SITEKEY below
- *                       (CONTACT_TURNSTILE_SITEKEY overrides it, e.g. for a new widget).
- *   CONTACT_TURNSTILE   "off" (also 0, false, no, none, disabled) = EMERGENCY STOP: no check, nothing loaded from
- *                       Cloudflare, unverified inquiries individual again (v5.5 + the new campaign signatures; no visitor
- *                       confirmations unless CONTACT_CONFIRM=pass). Unset or "on" = on when the secret is set; "on"
- *                       without a secret = every inquiry "not verified" and delivered individually.
- *                       CONTACT_TURNSTILE_APPEARANCE (always / execute / interaction-only, default interaction-only),
- *                       CONTACT_TURNSTILE_TIMEOUT_MS (default 2500).
- *   CONTACT_REVIEW      v5.6: "off" (the off words above) = unverified inquiries individual again while Turnstile keeps
- *                       running (Tier 1 and confirmations unchanged); the review queue goes out at the next sweep.
- *                       CONTACT_REVIEW_EVERY = seconds an unverified inquiry waits for its digest (default 900).
- *                       The same without a redeploy (Cloudflare dashboard, D1, pls-contact, Console; one line):
- * INSERT INTO contact_state (k, v, exp) VALUES ('switch:review', 'off', 4102444800) ON CONFLICT(k) DO UPDATE SET v = 'off', exp = 4102444800;
- *                       and back on: DELETE FROM contact_state WHERE k = 'switch:review';
+ *   CONTACT_TURNSTILE   "on" + CONTACT_TURNSTILE_SITEKEY + CONTACT_TURNSTILE_SECRET (Secret) of a DEDICATED widget
+ *                       (Invisible or Non-interactive; never Managed) runs the fail-open check. "on" without both
+ *                       keys = every inquiry "not verified" (still delivered). CONTACT_TURNSTILE_APPEARANCE
+ *                       (always / execute / interaction-only, default interaction-only), CONTACT_TURNSTILE_TIMEOUT_MS
+ *                       (default 2500).
  *   CONTACT_ROUTE       "off" (also 0, false, no, none, disabled) = EMERGENCY STOP: every inquiry individual, the
  *                       digest queue released at the next sweep. "signature" (or the retired "on") = verified
  *                       campaigns go to the separate digest. Unset or anything else = ROUTE_DEFAULT.
@@ -204,7 +171,7 @@
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-20-v5.6"; // reported by GET /api/contact?health=1 (release checks); v5.4.1 = REL-20261218-G; v5.4.2 = REL-20261218-H (confirmation wording only: "Free IT Consultation"); v5.5 = REL-20261219-A (capacity checks and query reads; nothing changes for visitors); v5.6 = Turnstile tiers (see the header)
+const VERSION = "2026-12-19-v5.5"; // reported by GET /api/contact?health=1 (release checks); v5.4.1 = REL-20261218-G; v5.4.2 = REL-20261218-H (confirmation wording only: "Free IT Consultation"); v5.5 = REL-20261219-A (capacity checks and query reads; nothing changes for visitors)
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -217,9 +184,7 @@ const GOV = { ipHour: 10, mailDay: 200, storeDay: 5000, digestEvery: 3600, diges
   // per sending network and per recipient company domain, and longer pauses (with one alert) when the daily limit
   // is reached, when Microsoft 365 refuses a confirmation, or when confirmations keep failing.
   spamDigestEvery: 4 * 3600, confirmDay: 10, confirmHour: 3, confirmPause: 6 * 3600,
-  confirmNet: 2, confirmDomain: 3, confirmFailDay: 2, confirmLongPause: 24 * 3600,
-  // v5.6: Tier 2 waits at most this long for its digest; health turns red this much later; Turnstile failover.
-  reviewEvery: 900, reviewLate: 1800, failoverFor: 2 * 3600, failoverAfter: 2, failoverAlert: 6 * 3600 };
+  confirmNet: 2, confirmDomain: 3, confirmFailDay: 2, confirmLongPause: 24 * 3600 };
 // Confirmation eligibility pass (v5.4; see issuePass / checkPass).
 const PASS_FIELD = "form_pass";
 const PASS_TTL = 6 * 3600;        // older = "expired" (the page asks for a fresh one after 3 hours)
@@ -230,13 +195,8 @@ const FREEMAIL = new Set(["gmail.com", "googlemail.com", "yahoo.com", "ymail.com
   "live.com", "msn.com", "icloud.com", "me.com", "mac.com", "aol.com", "proton.me", "protonmail.com", "pm.me", "gmx.com",
   "gmx.us", "mail.com", "zoho.com", "yandex.com", "comcast.net", "att.net", "sbcglobal.net", "verizon.net", "cox.net",
   "charter.net", "earthlink.net", "privaterelay.appleid.com", "duck.com", "fastmail.com", "hey.com"]);
-// Cloudflare Turnstile, FAIL-OPEN (v5.3; v5.6: on when CONTACT_TURNSTILE_SECRET is set): it chooses Tier 1 or 2, never a gate.
+// Cloudflare Turnstile, FAIL-OPEN (v5.3, off unless CONTACT_TURNSTILE=on): a confidence signal, never a gate.
 const TS_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-// The public site key of the dedicated Invisible widget "prolinksystems.com lead forms" (Cloudflare dashboard,
-// Turnstile; hostnames prolinksystems.com + www.prolinksystems.com). Public by design: every page that runs the widget
-// shows it. Its secret is only ever the CONTACT_TURNSTILE_SECRET env var (Secret type). Created 2026-12-20 (owner's
-// approval of 2026-12-19, section 9). The older "prolinksystems contact" widget (Managed) belongs to the checkout pages.
-const TS_SITEKEY = "0x4AAAAAAG4b4g4A9zHneZPX";
 const TS_TIMEOUT_MS = 2500;        // slower than this = "could not be checked" (unverified), never a refusal
 const TS_ACTION = "contact";
 const TS_FIELDS = ["cf-turnstile-response", "ts_token"];
@@ -309,7 +269,6 @@ const CONFIRM_TEXT = {
   "no-script": "only submissions sent from the form page itself get one, and this one was not (no JavaScript, an old page, or a direct post)",
   "auto-signs": "the automated-pattern check found strong signs, or could not run, so it could not be shown to be a person",
   "spam-digest": "it looked automated and went to the suspected-automated digest",
-  review: "it could not be verified automatically, so it was listed in the [REVIEW REQUIRED] digest",
   "address-cap": "this address already got a confirmation today",
   "repeat-target": "the same address was used in another submission in the last 24 hours",
   "day-cap": "today's limit for visitor confirmations was reached",
@@ -329,7 +288,7 @@ const CLICK_IDS = ["gclid", "gbraid", "wbraid", "msclkid", "_gl"];
 const URL_FIELDS = ["page_url", "referrer", "landing_page", "first_referrer"];
 // Fields the notification already shows (or that are technical); everything else is listed under "Other fields".
 const SHOWN = new Set(["first_name", "last_name", "name", "email", "phone", "company", "firm_name", "organization",
-  "interest", "firm_type", "challenge", "firm_size", "message", "botcheck", "cf-turnstile-response", "turnstile_token", "ts_token", "ts_state", "ts_err",
+  "interest", "firm_type", "challenge", "firm_size", "message", "botcheck", "cf-turnstile-response", "turnstile_token", "ts_token",
   "g-recaptcha-response", "h-captcha-response", "submission_id", "form_version", "test", "ad_measurement", ...ATTRIBUTION]);
 const BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -606,22 +565,17 @@ function attribution(f, request) {
 // false, no, none, disabled: the EMERGENCY STOP). Unset or unknown = CONFIRM_DEFAULT. Confirmations were off from
 // v5.2 (2026-12-18 12:00 PT) until REL-20261218-G, which set this default after v5.4 had been verified in production
 // (owner's approval of 2026-12-18, sections 1 and 4). Rollback: revert that commit (default "off" again).
-// v5.6 (owner's approval of 2026-12-19, section 6): "pass-verified" = a valid pass AND Turnstile verification (Tier 1)
-// AND everything "pass" needs. While Turnstile is off nobody is verified, so no confirmations go out;
-// CONTACT_CONFIRM=pass restores the v5.5 rule.
-const CONFIRM_DEFAULT = "pass-verified";
+const CONFIRM_DEFAULT = "pass";
 const CONFIRM_OFF = new Set(["off", "0", "false", "no", "none", "disabled", "disable"]);
-const CONFIRM_MODES = new Set(["on", "pass", "verified", "script", "pass-verified"]);
 function confirmMode(env) {
   const m = String((env && env.CONTACT_CONFIRM) || "").trim().toLowerCase();
   if (CONFIRM_OFF.has(m)) return "off";
-  return CONFIRM_MODES.has(m) ? m : CONFIRM_DEFAULT;
+  return m === "on" || m === "pass" || m === "verified" || m === "script" ? m : CONFIRM_DEFAULT;
 }
 function confirmOn(env) { return confirmMode(env) !== "off"; }
 // The strict modes: none to an address seen in another recent submission even when that can't be checked, and at
 // most 1 per address per day.
-const strictConfirm = (mode) => mode === "pass" || mode === "verified" || mode === "script" || mode === "pass-verified";
-const needsPass = (mode) => mode === "pass" || mode === "pass-verified";
+const strictConfirm = (mode) => mode === "pass" || mode === "verified" || mode === "script";
 
 // Sent by the page's own CURRENT script: a form_version from 2026-12-15 on AND its random submission_id. Only
 // CONTACT_CONFIRM=script reads this (who may get a visitor confirmation); it never affects accepting or delivering.
@@ -639,17 +593,15 @@ function confirmPlan(f, kind, reach, env, cat, autoOk, pass) {
   const mode = confirmMode(env);
   if (mode === "off") return "skipped:disabled";
   if (cat === "C") return "skipped:spam-digest";
-  if (cat === "R") return "skipped:review";
   if (!reach.emailOk) return "skipped:no-email";
   if (RESERVED.test(f.email.split("@").pop())) return "skipped:reserved-domain";
   if (kind === "suspected") return "skipped:suspected-spam";
   if ((kind === "staging" || kind === "test") && !/@prolinksystems\.com$/i.test(f.email)) return "skipped:" + kind;
   if (["first_name", "last_name", "company", "phone", "interest"].some((k) => LINKISH.test(String(f[k] || "")))) return "skipped:linkish";
-  if (needsPass(mode) && !(pass && pass.s === "ok")) return "skipped:no-pass";
+  if (mode === "pass" && !(pass && pass.s === "ok")) return "skipped:no-pass";
   if (mode === "verified" && (cat !== "A" || !autoOk)) return "skipped:unverified";
-  if (mode === "pass-verified" && cat !== "A") return "skipped:unverified";
   if (mode === "script" && !pageScriptRan(f)) return "skipped:no-script";
-  if ((mode === "script" || needsPass(mode)) && !autoOk) return "skipped:auto-signs";
+  if ((mode === "script" || mode === "pass") && !autoOk) return "skipped:auto-signs";
   return "pending";
 }
 
@@ -744,32 +696,14 @@ function takePass(f) {
   return t;
 }
 
-// ---------------------------------------------------------------- Turnstile: FAIL-OPEN (v5.3; tiers since v5.6)
-// The dedicated Invisible widget (TS_SITEKEY, or CONTACT_TURNSTILE_SITEKEY) + CONTACT_TURNSTILE_SECRET. Nothing here can
-// refuse, delay storage of, or drop an inquiry: a missing, expired, reused or invalid token, a blocked script, a
-// Cloudflare outage, wrong keys or a hostname/action mismatch all just mean "not verified" (Tier 2, or individual
-// while Tier 2 is off), and the inquiry is stored like any other.
-// "on" = the secret and a site key are set and CONTACT_TURNSTILE is not an off word; "incomplete" = CONTACT_TURNSTILE=on
-// without them (every inquiry "not verified", delivered individually); "off" otherwise.
-function tsSitekey(env) { return String((env && env.CONTACT_TURNSTILE_SITEKEY) || TS_SITEKEY || "").trim(); }
+// ---------------------------------------------------------------- Turnstile: FAIL-OPEN confidence signal (v5.3)
+// CONTACT_TURNSTILE=on + CONTACT_TURNSTILE_SITEKEY + CONTACT_TURNSTILE_SECRET (a dedicated widget in Invisible or
+// Non-interactive mode). Nothing here can refuse, delay storage of, or drop an inquiry: a missing, expired, reused or
+// invalid token, a blocked script, a Cloudflare outage, wrong keys or a hostname/action mismatch all just mean
+// "not verified", and the inquiry is stored and delivered like any other.
 function tsMode(env) {
-  const m = String((env && env.CONTACT_TURNSTILE) || "").trim().toLowerCase();
-  if (CONFIRM_OFF.has(m)) return "off";
-  const keys = !!(env && env.CONTACT_TURNSTILE_SECRET && tsSitekey(env));
-  if (keys) return "on";
-  return m === "on" ? "incomplete" : "off";
-}
-
-// What the page reports about its widget (v5.6; observation only, read for the failover): state = idle | cfg-pending |
-// cfg-failed | off | loading | load-failed | waiting | token | expired | error | timeout | unsupported | interactive;
-// err = the widget's error code. Taken out of the fields (never shown as "Other fields"). null when the page sent none.
-function takeTsClient(f) {
-  const state = String(f.ts_state || "").trim().toLowerCase();
-  const err = String(f.ts_err || "").trim();
-  delete f.ts_state;
-  delete f.ts_err;
-  const out = { state: /^[a-z-]{2,20}$/.test(state) ? state : "", err: /^[0-9A-Za-z_-]{1,12}$/.test(err) ? err : "" };
-  return out.state || out.err ? out : null;
+  if (String((env && env.CONTACT_TURNSTILE) || "").trim().toLowerCase() !== "on") return "off";
+  return env.CONTACT_TURNSTILE_SITEKEY && env.CONTACT_TURNSTILE_SECRET ? "on" : "incomplete";
 }
 
 // Takes the token out of the fields (it is never stored or shown). "" when none was sent.
@@ -790,30 +724,13 @@ function tsKnown(env, token) {
   return token ? null : { s: "missing", codes: [] };
 }
 
-// The siteverify idempotency key for a submission: the page's submission_id itself when it is a UUID, otherwise a UUID
-// made from it (SHA-256), so a retried POST of the same submission re-checks its token without "duplicate".
-async function tsIdem(idem) {
-  idem = String(idem || "");
-  if (UUID.test(idem)) return idem;
-  if (!/^[A-Za-z0-9_-]{8,64}$/.test(idem)) return "";
-  try {
-    const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("pls-ts-idem:" + idem))).slice(0, 16);
-    b[6] = (b[6] & 0x0f) | 0x40;
-    b[8] = (b[8] & 0x3f) | 0x80;
-    const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
-    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-  } catch (e) { return ""; }
-}
-
-// Resolves (never rejects) to { s: "verified" | "failed" | "error" | "timeout", codes, config? }. "failed" = Cloudflare
+// Resolves (never rejects) to { s: "verified" | "failed" | "error" | "timeout", codes }. "failed" = Cloudflare
 // rejected the token (expired, reused, invalid, another site or form): people cause this too, so it is never treated
-// as proof of automation. "error"/"timeout" = it could not be checked (our keys, Cloudflare trouble, slowness);
-// config: true = Cloudflare refused OUR secret (every check would fail: an immediate failover).
+// as proof of automation. "error"/"timeout" = it could not be checked (our keys, Cloudflare trouble, slowness).
 async function verifyTurnstile(env, token, idem, host) {
   if (token.length > 2048) return { s: "failed", codes: ["token-too-long"] };
   const body = { secret: env.CONTACT_TURNSTILE_SECRET, response: token };
-  const key = await tsIdem(idem);
-  if (key) body.idempotency_key = key;                       // a retried POST re-checks its token without "duplicate"
+  if (idem && UUID.test(idem)) body.idempotency_key = idem;   // a retried POST re-checks its token without "duplicate"
   // remoteip is deliberately not sent: relays, mobile carriers and office proxies change it between widget and POST.
   let r, j;
   try {
@@ -823,13 +740,7 @@ async function verifyTurnstile(env, token, idem, host) {
   try { j = await r.json(); } catch (e) { return { s: "error", codes: ["http-" + r.status] }; }
   const codes = Array.isArray(j && j["error-codes"]) ? j["error-codes"].map((c) => String(c).slice(0, 40)).slice(0, 4) : [];
   if (!j || j.success !== true) {
-    // Cloudflare's documented codes: missing-/invalid-input-secret (our key), bad-request (our request) and
-    // internal-error (Cloudflare) = could not be checked; missing-/invalid-input-response and timeout-or-duplicate
-    // (the visitor's token) = failed. Anything new or no code at all = could not be checked.
-    const known = /^(?:missing-input-response|invalid-input-response|timeout-or-duplicate)$/;
-    const config = codes.some((c) => /^(?:missing|invalid)-input-secret$/.test(c));
-    if (config) return { s: "error", codes, config: true };
-    return { s: codes.length && codes.every((c) => known.test(c)) ? "failed" : "error", codes };
+    return { s: codes.some((c) => /secret|internal-error|bad-request/.test(c)) || !codes.length ? "error" : "failed", codes };
   }
   if (!TS_TEST_SECRET.test(String(env.CONTACT_TURNSTILE_SECRET))) {
     const h = String(j.hostname || "").toLowerCase(), me = String(host || "").toLowerCase();
@@ -858,117 +769,23 @@ function routeMode(env) {
   return ROUTE_DEFAULT;
 }
 
-// v5.6: is Tier 2 (the review digest) running? Only while Turnstile is on, CONTACT_REVIEW is not off, the database
-// switch is not off and no failover is running. rows = the contact_state rows 'switch:review' and 'ts-failover:<host>'
-// (readSwitches); null = they could not be read (then the env switches decide). Returns { on, why }.
-const REVIEW_SWITCH = "switch:review";
-function reviewState(env, rows, now, hostc) {
-  const m = tsMode(env);
-  if (m !== "on") return { on: false, why: "turnstile-" + m };
-  if (CONFIRM_OFF.has(String((env && env.CONTACT_REVIEW) || "").trim().toLowerCase())) return { on: false, why: "env" };
-  for (const r of rows || []) {
-    if (r.k === REVIEW_SWITCH && CONFIRM_OFF.has(String(r.v || "").trim().toLowerCase()) && Number(r.exp) > now) return { on: false, why: "switch" };
-    if (r.k === "ts-failover:" + hostc && Number(r.exp) > now) return { on: false, why: "failover", detail: String(r.v || "").slice(0, 60) };
-  }
-  return { on: true, why: "on" };
-}
-function switchesStmt(d, hostc) {
-  return d.prepare("SELECT k, v, exp FROM contact_state WHERE k IN (?1, ?2)").bind(REVIEW_SWITCH, "ts-failover:" + hostc);
-}
-async function readSwitches(env, d, hostc) {
-  try { const r = await inTime(switchesStmt(d, hostc).all(), env); return (r && r.results) || []; } catch (e) { return null; }
-}
-
-// "A" (TIER 1) = Turnstile-verified with no strong automated signs (individual, immediate; the only confirmation-
-// eligible category). "R" (TIER 2, v5.6) = not verified while Tier 2 runs (stored, then listed in the 15-minute
-// [REVIEW REQUIRED] digest; never with the spam digest). "C" (TIER 3) = a validated campaign signature, whatever
-// Turnstile said (a signature is a high-confidence spam indicator, so a verified submission with one is not Tier 1;
-// stored, then listed in the suspected-automated digest; never discarded). Until v5.5 a Turnstile-verified submission,
-// a staff test and a staging submission were never "C". "B" = everyone else and
-// the default whenever anything is uncertain or unavailable: a verified submission with strong automated signs, and
-// every unverified one while Tier 2 is off (individual, immediate, as v5.5).
-// C needs routing on, a working pattern check and a campaign signature in the submission itself (any kind: a staff
-// test can check the digest; tests and staging stay labelled and are never counted). Never on its own: a missing or
-// failed token, location, network, VPN, timing, missing JavaScript, a short or blank message, unusual names, personal
-// email providers, missing optional fields, or any other automated sign (owner's approvals of 2026-12-18, section 2,
-// and 2026-12-19, section 2: "A failed Turnstile verification alone must never qualify an inquiry for Tier 3").
-// ts = null while a token is still being checked: then neither A nor R yet (decided once the check is done).
-// rv = reviewState(): R only while it is on.
-function categorize(env, s, kind, ts, shadow, rv) {
+// "A" = Turnstile-verified with no strong automated signs (individual, immediate; the only confirmation-eligible
+// category); "C" = a verified campaign signature (stored, then listed in the suspected-automated digest; never
+// discarded); "B" = everyone else, the default whenever anything is uncertain or unavailable (individual, immediate).
+// C needs routing on, a real lead (never a test or staging), NO Turnstile verification, a working pattern check and
+// a campaign signature in the submission itself. Never on its own: a missing or failed token, location, network,
+// VPN, timing, missing JavaScript, a short or blank message, unusual names, personal email providers, missing
+// optional fields, or any other automated sign (owner's approval of 2026-12-18, section 2).
+// ts = null while a token is still being checked: then neither A nor C (C is decided only once the check is done).
+function categorize(env, s, kind, ts, shadow) {
   const verified = !!ts && ts.s === "verified";
   const sh = shadow && shadow.verdict !== "unavailable" && Array.isArray(shadow.reasons) ? shadow : null;
   const mode = routeMode(env);
-  if (mode !== "off" && sh && sh.reasons.some((r) => String(r).startsWith("known-campaign:"))) return { cat: "C", why: "campaign-signature", mode };
-  if (verified) return sh && sh.verdict === "likely-automated" ? { cat: "B", why: "verified-with-automated-signs", mode } : { cat: "A", why: "verified", mode };
-  if (ts && rv && rv.on) return { cat: "R", why: "unverified:" + ts.s, mode };
-  return { cat: "B", why: ts ? ts.s : "pending", mode };
-}
-
-// ---------------------------------------------------------------- Turnstile failover (v5.6)
-// Signs that Turnstile itself is failing (never a visitor's own token, and never a bot's doing on its own):
-//   "config" (an immediate failover): Cloudflare refuses our secret; or a browser that used the form page (a valid
-//     pass) reports a configuration error (110100 / 110110 invalid site key, 110200 domain not authorised, 4000xx
-//     invalid parameters or a disabled site key).
-//   "outage" (a failover at GOV.failoverAfter in one clock hour): siteverify unreachable, slow, failing or answering
-//     garbage; in a browser with a valid pass, the widget not loading (blocked or down: 200500, or its script failing)
-//     or its token refused as invalid.
-// While a failover runs (GOV.failoverFor, renewed by every new sign), unverified inquiries go out individually again.
-const TS_CONFIG_CLIENT = /^(?:110100|110110|110200|4000\d\d)$/;
-function tsTrouble(s, ts) {
-  if (ts && ts.s === "error" && (ts.codes || []).includes("not-configured")) return null;     // "incomplete": Tier 2 is off anyway
-  if (ts && ts.s === "error" && ts.config) return { kind: "config", code: String((ts.codes || [])[0] || "secret") };
-  if (ts && (ts.s === "error" || ts.s === "timeout")) return { kind: "outage", code: ts.s === "timeout" ? "timeout" : String((ts.codes || [])[0] || "error") };
-  const c = s.tsc || {};
-  if (s.pass && s.pass.s === "ok") {
-    if (TS_CONFIG_CLIENT.test(c.err || "")) return { kind: "config", code: "widget-" + c.err };
-    if (c.state === "load-failed" || c.err === "200500") return { kind: "outage", code: "widget-" + (c.err || "load-failed") };
-    if (ts && ts.s === "failed" && (ts.codes || []).includes("invalid-input-response")) return { kind: "outage", code: "token-refused" };
+  if (ts && !verified && mode !== "off" && sh && (kind === "lead" || kind === "suspected")) {
+    if (sh.reasons.some((r) => String(r).startsWith("known-campaign:"))) return { cat: "C", why: "campaign-signature", mode };
   }
-  return null;
-}
-
-// Records a sign; returns true when a failover is (now) running. running = one was already running (it is renewed;
-// only a new one is logged and counted; the alert repeats at most every GOV.failoverAlert while it lasts). Never throws.
-async function noteTrouble(ctx, d, s, t, running) {
-  const { env } = ctx;
-  let trip = t.kind === "config";
-  try {
-    if (!trip) {
-      const r = await inTime(metricStmt(d, s.hostc, "tsx:" + (Math.floor(s.now / 3600) % 24)).first(), env, 1500);
-      trip = (Number(r && r.n) || 0) >= GOV.failoverAfter;
-    }
-    metricLater(ctx, d, s.hostc, `s:ts_trouble:${t.kind}:${t.code}`);
-    if (!trip) return false;
-    await inTime(d.prepare("INSERT INTO contact_state (k, v, exp) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE " +
-      "SET v = excluded.v, exp = MAX(contact_state.exp, excluded.exp)").bind("ts-failover:" + s.hostc, `${t.kind}:${t.code}`, s.now + GOV.failoverFor).run(), env, 1500);
-    if (!running) {
-      log({ outcome: "ts-failover", why: t.kind, code: t.code });
-      metricLater(ctx, d, s.hostc, "s:ts_failover:" + t.kind);
-    }
-    later(ctx, failoverAlert(env, d, s.hostc, t));
-  } catch (e) {}
-  return trip;
-}
-
-async function failoverAlert(env, d, hostc, t) {
-  try {
-    if (!mailConfigured(env) || !(await claimState(env, d, "alert:ts-failover:" + hostc, GOV.failoverAlert))) return;
-    const what = t.kind === "config"
-      ? `Cloudflare Turnstile is not set up correctly (${esc(t.code)}): ${t.code.startsWith("widget-")
-        ? "a visitor's browser reported that the widget's site key is invalid or not allowed on this domain"
-        : "Cloudflare refused the secret key (CONTACT_TURNSTILE_SECRET)"}.`
-      : `Cloudflare Turnstile checks are failing (${esc(t.code)}): Cloudflare did not answer, answered with an error, or the widget did not load in visitors' browsers.`;
-    const token = await graphToken(env);
-    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[ALERT] Turnstile verification problem: website inquiries are being delivered individually — Pro Link Systems Website`,
-      `<p>${what}</p><p><strong>No inquiry is lost or refused.</strong> For the next ${GOV.failoverFor / 3600} hours (longer while the problem ` +
-      `lasts) inquiries that could not be verified are emailed to info@ one by one, as before Turnstile, instead of in the 15-minute ` +
-      `[REVIEW REQUIRED] digest; anything already waiting for that digest goes out now. Confirmed automated campaigns still go to the ` +
-      `[SPAM DIGEST]. Visitor confirmation emails need a verified visitor, so few or none go out meanwhile.</p>` +
-      `<p>To check: Cloudflare dashboard → Turnstile → the "prolinksystems.com lead forms" widget (hostnames prolinksystems.com and ` +
-      `www.prolinksystems.com; mode Invisible), the CONTACT_TURNSTILE_SECRET value in Pages → Settings → Variables and Secrets, and ` +
-      `www.cloudflarestatus.com. Nothing else changes automatically; it switches back by itself once checks work again. To switch ` +
-      `Turnstile off entirely: CONTACT_TURNSTILE = off in Pages (Production) and redeploy.</p>`);
-  } catch (e) {}
+  if (verified && (!sh || sh.verdict !== "likely-automated")) return { cat: "A", why: "verified", mode };
+  return { cat: "B", why: verified ? "verified-with-automated-signs" : ts ? ts.s : "pending", mode };
 }
 
 // Was this email address used in another submission of the last 24 hours (the pattern check's lookup)? null = unknown.
@@ -1003,30 +820,9 @@ const SHADOW_CAPS = { content: 4, identity: 3, origin: 1, behaviour: 4 };
 // Campaigns verified in the D1 records of 2026-12-16..18 (C:\Googleads\ads\BOT_MITIGATION_2026-12-18.md). Both put
 // their marker in the NAME fields, so only the name, company and phone fields are read: a prospect quoting scammers
 // in a message ("calls from a scam service 24/7") never matches (false-positive validation of 2026-12-18, case E3).
-// v5.6 (owner's approval of 2026-12-19, section 3): three more, from the review of every individual info@
-// notification of 2026-12-19. These exact rules were run (read-only) over all 407 production records stored
-// 2026-12-16 19:41 to 2026-12-20 03:55 UTC: 45 matches (xrumer-defaults 32, link-in-name 7, leadgen-template 6; the 6
-// scam-service records also carry a link in the name), every one an automated campaign; no staff test or form-page
-// visitor matched, and the 8 genuine inquiries of Jul-Sep 2026 (tests, FP_HISTORICAL) never do. They catch 14 of the
-// 17 individual notifications of 2026-12-19 (the other 3 were sales pitches). Each needs the campaign's own
-// combination, never one ordinary trait:
-//   xrumer-defaults: a big-brand placeholder company ("google") + a link in the message + either the same single word
-//     as first AND last name, or forum/HTML link markup: the defaults of a link-spam tool (casino, darknet, pharma).
-//   link-in-name: a full link (http:// or https://) pasted into the first or last name (the "$3k PROMOCODE" lure). A
-//     bare "www.…" there does not count: real prospects type their web address into odd fields (case I12, below).
-//   leadgen-template: a lead-generation mailer's opt-out link ("unsubscribe.aspx?d=") in the message.
-// A company field holding a web address (a real prospect's habit: false-positive case I12), "Google" as a freelancer's
-// company with no link (case E5), or one link to the visitor's own site (case E2) never match.
 const SIGNATURES = [
   ["tefgm", (f) => /[a-z]TefGM$/.test(f.first_name) || /[a-z]TefGM$/.test(f.last_name)],
   ["scam-service", (f) => /myxa\.cc|SCAM SERVICE 24\/7/i.test([f.first_name, f.last_name, f.company, f.phone].join(" "))],
-  ["xrumer-defaults", (f) => {
-    const first = String(f.first_name || "").trim(), last = String(f.last_name || "").trim(), msg = String(f.message || "");
-    return FILLER_COMPANY.test(String(f.company || "").trim()) && /https?:\/\/|www\./i.test(msg)
-      && ((first.length >= 4 && !/\s/.test(first) && first.toLowerCase() === last.toLowerCase()) || MARKUP_LINK.test(msg));
-  }],
-  ["link-in-name", (f) => /https?:\/\//i.test(String(f.first_name || "")) || /https?:\/\//i.test(String(f.last_name || ""))],
-  ["leadgen-template", (f) => /unsubscribe\.aspx\?d=/i.test(String(f.message || ""))],
 ];
 // Vendor-pitch wording only (prospects also write "I'm reaching out" or "would you be open to a call", so those
 // are deliberately not here).
@@ -1042,10 +838,6 @@ const TS_TEXT = { verified: "verified",
   failed: "not verified: Cloudflare did not accept the token (expired, already used, or from another page)",
   error: "not verified: the check could not be done (Cloudflare unavailable, or the keys are not set up)",
   timeout: "not verified: Cloudflare did not answer in time", pending: "not verified: the check did not finish" };
-// v5.6: why an unverified inquiry was delivered individually instead of in the review digest.
-const REVIEW_OFF_TEXT = { env: "the review digest is switched off (CONTACT_REVIEW)", switch: "the review digest is switched off (database switch)",
-  failover: "Turnstile itself is failing right now (automatic failover; see the [ALERT] email)", "no-db": "the database was unavailable",
-  "turnstile-incomplete": "Turnstile is only partly set up (CONTACT_TURNSTILE=on without its keys)" };
 // Each stored record keeps its own text fingerprint (payload.shadow.t), so this lookup reads no message text.
 // v5.5 (R8): "+hostc" (the same comparison) keeps SQLite on the date index, newest first, stopping after 100 rows;
 // with "hostc" it chose the host index, read every kept record and sorted them (about 500 rows a submission at 12/19).
@@ -1400,11 +1192,8 @@ function notifyHtml(r, p, now) {
     : "(observation only, it changes nothing)"}: ` +
     `${esc(SHADOW_TEXT[sh.verdict] || sh.verdict)}${Array.isArray(sh.reasons) && sh.reasons.length ? " · " + esc(sh.reasons.join(", ")) : ""}</p>` : "";
   const ts = p.ts && typeof p.ts === "object" && p.ts.s !== "off" ? p.ts : null;
-  // v5.6: an unverified one delivered individually says why it skipped the review digest (switched off, failover...).
-  const offWhy = ts && ts.s !== "verified" && p.review && p.review !== "on" ? REVIEW_OFF_TEXT[p.review] || "" : "";
   const tsLine = ts ? `<p style="margin-top:6px;color:#888;font-size:12px">Cloudflare Turnstile (a confidence signal only, it never blocks an inquiry): ` +
-    `${esc(TS_TEXT[ts.s] || ts.s)}${Array.isArray(ts.codes) && ts.codes.length ? " · " + esc(ts.codes.join(", ")) : ""}` +
-    `${offWhy ? " · delivered individually because " + esc(offWhy) : ""}</p>` : "";
+    `${esc(TS_TEXT[ts.s] || ts.s)}${Array.isArray(ts.codes) && ts.codes.length ? " · " + esc(ts.codes.join(", ")) : ""}</p>` : "";
   // The notification goes out first and is never delayed by the confirmation's checks, so it cannot know the outcome.
   const dueLine = p.confirm === "pending" ? `<p style="margin-top:6px;color:#888;font-size:12px">Confirmation email: due to go to the ` +
     `visitor right after this notice, unless an outbound limit stops it (the ones that went are in info@ Sent Items).</p>` : "";
@@ -1542,12 +1331,10 @@ async function confirmVisitor(env, d, r, p, now, token) {
   const hostc = r.hostc || "prod";
   if (mode === "off") return "skipped:disabled";          // e.g. stored while on, delivered after it was turned off
   if (p.cat === "C") return "skipped:spam-digest";
-  if (p.cat === "R") return "skipped:review";
-  if (needsPass(mode) && !(p.pass && p.pass.s === "ok" && p.pass.n)) return "skipped:no-pass";
+  if (mode === "pass" && !(p.pass && p.pass.s === "ok" && p.pass.n)) return "skipped:no-pass";
   if (mode === "verified" && (p.cat !== "A" || !p.autoOk)) return "skipped:unverified";
-  if (mode === "pass-verified" && p.cat !== "A") return "skipped:unverified";
   if (mode === "script" && !pageScriptRan(p.f)) return "skipped:no-script";
-  if ((mode === "script" || needsPass(mode)) && !p.autoOk) return "skipped:auto-signs";
+  if ((mode === "script" || mode === "pass") && !p.autoOk) return "skipped:auto-signs";
   if (now - r.created > CONFIRM_LATE) return "skipped:late";
   const own = /@prolinksystems\.com$/i.test(p.f.email);
   if (!own && (p.repeatTarget === true || (strictConfirm(mode) && p.repeatTarget !== false))) return "skipped:repeat-target";
@@ -1557,7 +1344,7 @@ async function confirmVisitor(env, d, r, p, now, token) {
   const company = !FREEMAIL.has(domain);
   let outcome = "sent";
   try {
-    if (needsPass(mode) && !(await claimState(env, d, "pass:" + p.pass.n, PASS_TTL + 3600))) return "skipped:pass-reused";
+    if (mode === "pass" && !(await claimState(env, d, "pass:" + p.pass.n, PASS_TTL + 3600))) return "skipped:pass-reused";
     const stmts = [metricStmt(d, hostc, "confirm-addr:" + (await sha("to:" + p.f.email.toLowerCase())))];
     if (shared) {
       stmts.push(metricStmt(d, hostc, "gov:confirm_try"), metricStmt(d, hostc, "confirm-hour:" + (Math.floor(now / 3600) % 24)),
@@ -1647,7 +1434,7 @@ async function sweep(env, d, hostc, force) {
   try {
     await inTime(ready(d), env);
     await extraIndexes(env, d);                       // v5.5: once per isolate; never throws
-    const waiting = await inTime(d.prepare("SELECT status FROM inquiry WHERE hostc = ?1 AND status IN ('pending', 'sending', 'held', 'review', 'spamq') LIMIT 1")
+    const waiting = await inTime(d.prepare("SELECT status FROM inquiry WHERE hostc = ?1 AND status IN ('pending', 'sending', 'held', 'spamq') LIMIT 1")
       .bind(hostc).first(), env);
     if (waiting) {
       // 1) Deliveries that are due (oldest first); a "sending" row whose lease expired is taken over.
@@ -1660,9 +1447,7 @@ async function sweep(env, d, hostc, force) {
       for (const r of (due && due.results) || []) await deliverRow(env, d, r);
       // 2) Held submissions -> one digest email at most every GOV.digestEvery seconds.
       await digest(env, d, hostc, now);
-      // 3) v5.6: unverified submissions (Tier 2) -> the [REVIEW REQUIRED] digest once the oldest has waited 15 minutes.
-      await reviewDigest(env, d, hostc, now);
-      // 4) Suspected-automated submissions (only with CONTACT_ROUTE on) -> their own digest, every 4 hours.
+      // 3) Suspected-automated submissions (only with CONTACT_ROUTE on) -> their own digest, every 4 hours.
       await spamDigest(env, d, hostc, now);
     }
     // 4) Now and then: remove delivered submissions' contents after PURGE_AFTER, and old rows and counters.
@@ -1749,84 +1534,6 @@ async function digest(env, d, hostc, now) {
   log({ outcome: "digest", items: refs.length, held: total });
 }
 
-// The [REVIEW REQUIRED] digest (v5.6, Tier 2): unverified submissions that may well be genuine, each listed in full
-// (contact details, message, page, time, reference, why it is here), apart from the spam digest. Sent once the oldest
-// has waited CONTACT_REVIEW_EVERY (15 minutes), so the longest wait is that plus the gap to the next request to
-// /api/contact (the uptime monitor's health check comes every 5 minutes): about 20 minutes. While Tier 2 is off
-// (switched off, a failover) whatever is queued goes out at once. A failed send is tried again at the next sweep
-// (health turns red after 45 minutes). A one-minute claim keeps two isolates from sending the same rows at once.
-async function reviewDigest(env, d, hostc, now) {
-  const q = await inTime(d.prepare("SELECT COUNT(*) AS n, MIN(created) AS oldest FROM inquiry WHERE hostc = ?1 AND status = 'review'")
-    .bind(hostc).first(), env);
-  const total = Number(q && q.n) || 0;
-  if (!total) return;
-  const rv = reviewState(env, await readSwitches(env, d, hostc), now, hostc);
-  if (rv.on && now - Number(q.oldest) < envNum(env, "CONTACT_REVIEW_EVERY", GOV.reviewEvery)) return;   // not due yet
-  if (!(await claimState(env, d, "reviewdigest:" + hostc, 60))) return;
-  const res = await inTime(d.prepare("SELECT ref, kind, created, spam, reasons, payload FROM inquiry WHERE hostc = ?1 AND status = 'review' " +
-    "ORDER BY created LIMIT ?2").bind(hostc, GOV.digestMax).all(), env);
-  const rows = (res && res.results) || [];
-  if (!rows.length) return;
-  const cell = "padding:3px 12px 3px 0;color:#666;vertical-align:top;white-space:nowrap";
-  const line = (k, v) => (v ? `<tr><td style="${cell}">${esc(k)}</td><td style="font-weight:600">${esc(v)}</td></tr>` : "");
-  const items = rows.map((r, i) => {
-    let p = null;
-    try { p = JSON.parse(r.payload || "null"); } catch (e) {}
-    const f = (p && p.f) || {}, a = (p && p.attr) || {};
-    const name = (String(f.first_name || "") + " " + String(f.last_name || "")).trim();
-    const sh = p && p.shadow && typeof p.shadow === "object" ? p.shadow : null;
-    const ts = p && p.ts && typeof p.ts === "object" ? p.ts : null;
-    const ps = p && p.pass && typeof p.pass === "object" ? p.pass : null;
-    const label = r.kind === "test" ? "INTERNAL TEST (not a lead) · " : r.kind === "staging" ? "STAGING · " : "";
-    const why = [ts ? "Turnstile: " + (TS_TEXT[ts.s] || ts.s) + (Array.isArray(ts.codes) && ts.codes.length ? " (" + ts.codes.join(", ") + ")" : "") : "",
-      ps ? "form-page pass: " + (PASS_TEXT[ps.s] || ps.s).split(" (")[0] : "",
-      sh ? "pattern check: " + (SHADOW_TEXT[sh.verdict] || sh.verdict) + (Array.isArray(sh.reasons) && sh.reasons.length ? " (" + sh.reasons.join(", ") + ")" : "") : "",
-      Number(r.spam) >= 3 ? "possible spam: " + String(r.reasons || "").split(",").filter(Boolean).map((x) => REASON_TEXT[x] || x).join("; ") : ""].filter(Boolean).join(" · ");
-    const msg = String(f.message || "");
-    return `<div style="border:1px solid #d9e2ec;border-left:4px solid #b7791f;border-radius:6px;padding:12px 14px;margin:0 0 14px">` +
-      `<div style="font-size:15px;font-weight:700;margin-bottom:2px">${i + 1}. ${esc(label)}${esc(name || "(no name given)")}${f.company ? " · " + esc(f.company) : ""}</div>` +
-      `<div style="color:#666;font-size:12px;margin-bottom:8px">Ref ${esc(r.ref)} · received ${esc(pt(r.created))} · from ${esc((p && p.page) || "unknown")}` +
-      `${a.channel ? " · " + esc(a.channel) : ""}</div><table style="font-size:13px">` +
-      line("Email", f.email || "(not given)") + line("Phone", f.phone || "(not given)") + line("Service", f.interest) +
-      line("Form page", a.page_url || (p && p.page) || "") + line("Landed on", a.landing_page) + line("Came from", a.first_referrer) +
-      line("Location (approx.)", a.location) + line("Device", a.device) +
-      line("Google click id (gclid)", a.gclid) + line("Microsoft click id (msclkid)", a.msclkid) + `</table>` +
-      `<div style="white-space:pre-wrap;background:#f6f8fb;border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;margin-top:8px">${esc(clip(msg, 6000)) || "(no message)"}</div>` +
-      `${msg.length > 6000 ? `<div style="color:#666;font-size:12px">The message was longer; the full text is kept in the website's database for 7 days (Ref ${esc(r.ref)}).</div>` : ""}` +
-      `<div style="color:#888;font-size:12px;margin-top:6px">Why it is here: ${esc(why || "it could not be verified")}</div></div>`;
-  });
-  const html = `<h2 style="margin:0 0 6px">${total} website ${total === 1 ? "inquiry needs" : "inquiries need"} a quick review</h2>` +
-    `<p>These came through the website forms but could not be verified automatically (Cloudflare Turnstile did not confirm a browser: ` +
-    `no JavaScript, a privacy blocker or firewall, a very quick send, a direct post, or an automated sender). <strong>They are not ` +
-    `confirmed spam and some may be genuine prospects:</strong> please read each one and reply personally to any real prospect ` +
-    `(none of them got a confirmation email; each saw the usual thank-you and their reference on screen). Confirmed automated campaigns ` +
-    `are never listed here: they go to the separate [SPAM DIGEST].${total > rows.length ? ` This email lists the first ${rows.length}; the next one lists the rest.` : ""}</p>` +
-    items.join("") +
-    `<p style="color:#888;font-size:12px">Unverified inquiries are collected for up to ${Math.round(envNum(env, "CONTACT_REVIEW_EVERY", GOV.reviewEvery) / 60)} minutes ` +
-    `and sent together (at most about 20 minutes after the first arrived). Reply-to is not set on this email: reply to each sender's own address.</p>`;
-  try {
-    const token = await graphToken(env);
-    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[REVIEW REQUIRED] Potential Website Inquiries (${total}) — Pro Link Systems Website`, html);
-  } catch (e) {
-    log({ outcome: "error", reason: "review-digest-send", code: (e && e.code) || "error", queued: total });
-    try {
-      await inTime(d.batch([d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind("reviewdigest:" + hostc, now),
-        metricStmt(d, hostc, "s:review_digest_failed")]), env);
-    } catch (x) {}
-    return;
-  }
-  const refs = rows.map((r) => r.ref);
-  const stmts = refs.map((ref) => d.prepare("UPDATE inquiry SET status = 'sent', sent_at = ?2 WHERE ref = ?1 AND status = 'review'").bind(ref, now));
-  // + the longest wait in this digest, for the monitoring reviews (a gauge: the day's maximum, in minutes), and the
-  // claim released with the same write, so anything left (more than 100) goes out at the next sweep.
-  stmts.push(metricStmt(d, hostc, "s:review_items", refs.length), metricStmt(d, hostc, "gov:mailed"),
-    d.prepare(SQL_GAUGE).bind(Math.floor(now / 86400), hostc + ":s:review_wait_max_min",
-      Math.max(0, Math.floor((now - Math.min(...rows.map((r) => Number(r.created)))) / 60))),
-    d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind("reviewdigest:" + hostc, now));
-  try { await inTime(d.batch(stmts), env); } catch (e) {}
-  log({ outcome: "review-digest", items: refs.length, queued: total, why: rv.on ? "due" : "flush:" + rv.why });
-}
-
 // The suspected-automated digest (v5.3; only rows that categorize() put in "C", so only with CONTACT_ROUTE on): every
 // submission is listed with its full details and the reasons, at most every CONTACT_SPAM_DIGEST_EVERY seconds (4 h),
 // 100 per email. Nothing is discarded: a real prospect found here is answered personally.
@@ -1848,8 +1555,7 @@ async function spamDigest(env, d, hostc, now) {
     try { p = JSON.parse(r.payload || "null"); } catch (e) {}
     const f = (p && p.f) || {}, a = (p && p.attr) || {};
     const sh = p && p.shadow && Array.isArray(p.shadow.reasons) ? p.shadow.reasons.join(", ") : "";
-    const why = [r.kind === "test" ? "INTERNAL TEST (not a lead)" : r.kind === "staging" ? "STAGING" : "",
-      p && p.route === "campaign-signature" ? "matches a known automated campaign" : "looks automated (several independent signs; retired rule)",
+    const why = [p && p.route === "campaign-signature" ? "matches a known automated campaign" : "looks automated (several independent signs; retired rule)",
       sh ? "signs: " + sh : "", p && p.ts && p.ts.s !== "off" ? "Turnstile: " + (TS_TEXT[p.ts.s] || p.ts.s).split(":")[0] : ""].filter(Boolean).join(" · ");
     return `<tr><td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top;white-space:nowrap">${esc(r.ref)}<br><span style="color:#666">${esc(pt(r.created))}</span></td>` +
       `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc((f.first_name + " " + f.last_name).trim() || "(no name)")}</strong>` +
@@ -1966,7 +1672,6 @@ export async function onRequestPost(context) {
   f.__message = raw.message || "";                     // the visitor's own text, for the no-JavaScript fix page
   f.email = cleanEmail(f.email);
   const tsToken = takeToken(f);                        // a Turnstile token: checked below, never stored or shown
-  const tsClient = takeTsClient(f);                    // v5.6: what the page says about its widget (observation)
   const passToken = takePass(f);                       // the confirmation pass: checked below, never stored or shown
   const page = slug(f.source_page || f.page_url || "unknown");
   const reach = reachability(f);
@@ -1992,13 +1697,13 @@ export async function onRequestPost(context) {
 
   const now = nowSec();
   const ipId = clientId(request);
-  // Turnstile (fail-open; on while the secret is set, see tsMode): the check starts now, alongside the database work, and
+  // Turnstile (fail-open; off unless CONTACT_TURNSTILE=on): the check starts now, alongside the database work, and
   // is never awaited before the inquiry is stored. It resolves (never rejects) within about TS_TIMEOUT_MS.
   const tsNow = tsKnown(env, tsToken);
   const tsP = tsNow ? Promise.resolve(tsNow) : bounded(verifyTurnstile(env, tsToken, String(f.submission_id || ""), url.hostname),
     envNum(env, "CONTACT_TURNSTILE_TIMEOUT_MS", TS_TIMEOUT_MS) + 500, { s: "timeout", codes: ["no-answer"] });
   const s = {
-    f, reach, page, hostc, now, host: url.hostname, ts: tsNow, tsP, tsc: tsClient,
+    f, reach, page, hostc, now, host: url.hostname, ts: tsNow, tsP,
     attr: attribution(f, request),
     iph: ipId ? await sha("ip:" + ipId) : "",
     idem: /^[A-Za-z0-9_-]{8,64}$/.test(String(f.submission_id || "")) ? "u:" + (await sha("sid:" + f.submission_id)) : null,
@@ -2072,7 +1777,6 @@ async function acceptDurable(ctx, d, s) {
     d.prepare("SELECT COUNT(*) AS n FROM (SELECT 1 FROM inquiry WHERE iph = ?1 AND created > ?2 AND (confirm IS NULL OR confirm <> 'skipped:spam-digest') LIMIT ?3)")
       .bind(s.iph || "-", s.now - 3600, Math.max(envNum(env, "CONTACT_IP_HOUR_MAX", GOV.ipHour), 10)),
     d.prepare("SELECT k, n FROM contact_metric WHERE day = ?1 AND k IN (?2, ?3)").bind(day, s.hostc + ":gov:stored", s.hostc + ":gov:mailed"),
-    switchesStmt(d, s.hostc),                                     // v5.6: the review switch and any running failover
   ]), env);
   const byIdem = rowsOf(res, 0)[0];
   const byContent = rowsOf(res, 1)[0];
@@ -2105,22 +1809,19 @@ async function acceptDurable(ctx, d, s) {
   const shadow = await shadowFor(env, s, ipCount, look);       // never throws; null when switched off
   const recent = look ? await look : null;                      // the same lookup, already settled; null = unavailable
   const autoOk = !!shadow && shadow.verdict !== "unavailable" && shadow.verdict !== "likely-automated";
-  const rv0 = reviewState(env, rowsOf(res, 4), s.now, s.hostc);   // v5.6: is Tier 2 running?
-  // Where it goes, from the Turnstile result (ts = null while the token is still being checked: never A or R then).
-  // A verified visitor (A) is not held because its network flooded (the daily email cap still applies); Tier 2 (R) is
-  // never held either: it already goes out as one digest.
-  const decide = (ts, rv) => {
-    const c = categorize(env, s, kind, ts, shadow, rv);
-    const status = c.cat === "C" ? "spamq" : c.cat === "R" ? "review" : hold && !(hold === "ip-flood" && c.cat === "A") ? "held" : "sending";
-    const confirm = c.cat === "C" ? "skipped:spam-digest" : c.cat === "R" ? "skipped:review" : status === "held" ? "skipped:held"
-      : confirmPlan(s.f, kind, s.reach, env, c.cat, autoOk, s.pass);
+  // Where it goes, from the Turnstile result (ts = null while the token is still being checked: never A or C then).
+  // A verified visitor (A) is not held because its network flooded (the daily email cap still applies).
+  const decide = (ts) => {
+    const c = categorize(env, s, kind, ts, shadow);
+    const status = c.cat === "C" ? "spamq" : hold && !(hold === "ip-flood" && c.cat === "A") ? "held" : "sending";
+    const confirm = c.cat === "C" ? "skipped:spam-digest" : status === "held" ? "skipped:held" : confirmPlan(s.f, kind, s.reach, env, c.cat, autoOk, s.pass);
     return { c, status, confirm };
   };
   const tsPending = { s: "pending", codes: [] };
-  const first = decide(s.ts, rv0);
+  const first = decide(s.ts);
   const payload = { f: s.f, attr: s.attr, page: s.page, reach: s.reach, test: s.test, repeatOf, confirm: first.confirm, host: s.host, cut: !!s.f.__cut,
     ...(shadow ? { shadow } : {}), ts: s.ts || tsPending, cat: first.c.cat, route: first.c.why, routeMode: first.c.mode, autoOk,
-    repeatTarget: repeatTargetOf(s.f, s.reach, recent), pass: s.pass, review: rv0.why, ...(s.tsc ? { tsc: s.tsc } : {}) };
+    repeatTarget: repeatTargetOf(s.f, s.reach, recent), pass: s.pass };
   delete payload.f.__message;
   const sending = (st) => (st === "sending" ? [1, s.now + LEASE] : [0, 0]);   // [attempts, lease]
   try {
@@ -2140,21 +1841,14 @@ async function acceptDurable(ctx, d, s) {
     }
     throw e;
   }
-  // Stored. A token sent with it has been checked alongside: its answer (at most ~3 s) may change where it goes; so may
-  // a sign that Turnstile itself is failing (v5.6: then Tier 2 stops and this one goes out individually at once).
+  // Stored. A token sent with it has been checked alongside: its answer (at most ~3 s) may change where it goes.
   // The update only applies while the row is still as stored, so it can never undo a delivery or a digest.
-  let final = first, taken = false;
-  const tsFinal = s.ts || await s.tsP;
-  let rv = rv0;
-  // Recorded whenever Turnstile is on (a running failover is renewed while the problem lasts; the alert also matters
-  // with Tier 2 switched off, as confirmations need verification); it changes where this one goes only while Tier 2 runs.
-  const trouble = tsMode(env) === "on" ? tsTrouble(s, tsFinal) : null;
-  if (trouble && (await noteTrouble(ctx, d, s, trouble, rv0.why === "failover")) && rv0.on) rv = { on: false, why: "failover", detail: `${trouble.kind}:${trouble.code}` };
-  if (!s.ts || rv !== rv0) {
-    const ts = tsFinal;
-    const next = decide(ts, rv);
-    const before = { ts: payload.ts, cat: payload.cat, route: payload.route, confirm: payload.confirm, review: payload.review };
-    Object.assign(payload, { ts, cat: next.c.cat, route: next.c.why, confirm: next.confirm, review: rv.why });
+  let final = first;
+  if (!s.ts) {
+    const ts = await s.tsP;
+    const next = decide(ts);
+    const before = { ts: payload.ts, cat: payload.cat, route: payload.route, confirm: payload.confirm };
+    Object.assign(payload, { ts, cat: next.c.cat, route: next.c.why, confirm: next.confirm });
     let applied = false;
     try {
       applied = !!(await inTime(d.prepare("UPDATE inquiry SET status = ?2, confirm = ?3, payload = ?4, attempts = ?5, lease = ?6 " +
@@ -2163,21 +1857,17 @@ async function acceptDurable(ctx, d, s) {
     if (applied) final = next;
     else {
       Object.assign(payload, before, { ts });                       // as stored (the answer itself is still shown)
-      taken = first.status !== "sending";                           // already taken by a digest (no inline delivery)
+      if (first.status !== "sending") return { ref, kind, confirm: first.confirm };   // already taken by a digest
     }
+    if (final.status === "spamq" && first.status !== "spamq") metricLater(ctx, d, s.hostc, "s:spamq:" + final.c.why);
     if (first.status === "held" && final.status === "sending") metricLater(ctx, d, s.hostc, "s:released:verified");
-  }
-  if (final.status === "spamq") metricLater(ctx, d, s.hostc, "s:spamq:" + final.c.why);
+  } else if (first.status === "spamq") metricLater(ctx, d, s.hostc, "s:spamq:" + first.c.why);
   log({ outcome: "accepted", kind, hold: final.status === "held" ? hold : undefined, cat: final.c.cat, ts: payload.ts.s, spam: spam.score || undefined,
-    store: "d1", page: s.page, ref, channel: s.attr.channel, review: rv.on ? undefined : rv.why });
+    store: "d1", page: s.page, ref, channel: s.attr.channel });
   if (shadow) metricLater(ctx, d, s.hostc, `s:shadow:${shadow.verdict}:${kind}`);   // separate, after storage
   if (payload.ts.s !== "off") metricLater(ctx, d, s.hostc, `s:ts:${payload.ts.s}:${kind}`);
   if (payload.ts.s !== "off" || final.c.mode !== "off") metricLater(ctx, d, s.hostc, `s:cat:${final.c.cat}:${kind}`);
   if (s.pass) metricLater(ctx, d, s.hostc, `s:pass:${s.pass.s}:${kind}`);   // observation: how often real visitors carry one
-  // v5.6 observation: what the page's widget was doing when the form was sent (a token, still working, blocked...).
-  if (payload.ts.s !== "off" && s.tsc) metricLater(ctx, d, s.hostc, `s:tsclient:${s.tsc.state || "none"}${s.tsc.err ? ":" + s.tsc.err : ""}:${kind}`);
-  if (final.c.cat === "B" && payload.ts.s !== "off" && payload.ts.s !== "verified" && !rv.on) metricLater(ctx, d, s.hostc, `s:review_off:${rv.why}`);
-  if (taken) return { ref, kind, confirm: first.confirm };
   const row = final.status !== "sending" ? null
     : { ref, kind, created: s.now, attempts: 1, spam: spam.score, reasons: spam.reasons.join(","), hostc: s.hostc, iph: s.iph || null,
       payload: JSON.stringify(payload) };
@@ -2214,14 +1904,14 @@ async function acceptDirect(ctx, s) {
   const shadow = await shadowFor(env, s, 0, null);             // no D1: content, identity and origin only
   // Turnstile: only an answer that is already in (this path never waits more than 300 ms for it).
   const ts = s.ts || await bounded(s.tsP, 300, { s: "pending", codes: [] });
-  const c = categorize(env, s, kind, ts, shadow, null);        // no database = no Tier 2 either (rv null: never R)
+  const c = categorize(env, s, kind, ts, shadow);
   const cat = c.cat === "C" ? "B" : c.cat;                     // no database = no digest: delivered individually
   const autoOk = !!shadow && shadow.verdict !== "unavailable" && shadow.verdict !== "likely-automated";
   const plan = confirmPlan(s.f, kind, s.reach, env, cat, autoOk, s.pass);
   const confirm = plan === "pending" ? "skipped:store-unavailable" : plan;   // the per-address cap needs D1
   const payload = { f: s.f, attr: s.attr, page: s.page, reach: s.reach, test: s.test, repeatOf: "", confirm, host: s.host, cut: !!s.f.__cut,
     ...(shadow ? { shadow } : {}), ts, cat, route: c.cat === "C" ? "digest-unavailable" : c.why, routeMode: c.mode, autoOk, repeatTarget: null,
-    pass: s.pass, review: tsMode(env) === "on" ? "no-db" : "turnstile-" + tsMode(env), ...(s.tsc ? { tsc: s.tsc } : {}) };
+    pass: s.pass };
   delete payload.f.__message;
   const row = { ref, kind, created: s.now, attempts: 1, spam: spam.score, reasons: spam.reasons.join(","), hostc: s.hostc };
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -2291,17 +1981,14 @@ async function beacon(ctx) {
 async function queueStatus(env, d, hostc) {
   const q = await inTime(d.prepare("SELECT SUM(CASE WHEN status IN ('pending','sending') THEN 1 ELSE 0 END) AS pending, " +
     "SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN status = 'held' THEN 1 ELSE 0 END) AS held, " +
-    "SUM(CASE WHEN status = 'spamq' THEN 1 ELSE 0 END) AS spamq, SUM(CASE WHEN status = 'review' THEN 1 ELSE 0 END) AS review, " +
+    "SUM(CASE WHEN status = 'spamq' THEN 1 ELSE 0 END) AS spamq, " +
     "MIN(CASE WHEN status IN ('pending','sending') THEN created END) AS oldest, " +
     "MIN(CASE WHEN status = 'held' THEN created END) AS oldest_held, " +
-    "MIN(CASE WHEN status = 'review' THEN created END) AS oldest_review, " +
     "MIN(CASE WHEN status = 'spamq' THEN created END) AS oldest_spamq FROM inquiry " +
-    "WHERE hostc = ?1 AND status IN ('pending', 'sending', 'failed', 'held', 'review', 'spamq')").bind(hostc).first(), env);
+    "WHERE hostc = ?1 AND status IN ('pending', 'sending', 'failed', 'held', 'spamq')").bind(hostc).first(), env);
   const age = (t) => (t == null ? 0 : Math.floor((nowSec() - Number(t)) / 60));
   const out = { pending: Number(q && q.pending) || 0, failed: Number(q && q.failed) || 0, held: Number(q && q.held) || 0,
     oldest_pending_min: age(q && q.oldest), oldest_held_min: age(q && q.oldest_held) };
-  // v5.6: the Tier 2 review queue: listed only while Turnstile is on or something is waiting in it.
-  if (Number(q && q.review) || tsMode(env) === "on") Object.assign(out, { review: Number(q && q.review) || 0, oldest_review_min: age(q && q.oldest_review) });
   // The suspected-automated digest queue: listed only while routing is on or something is waiting in it.
   if (Number(q && q.spamq) || routeMode(env) !== "off") Object.assign(out, { spam_digest: Number(q && q.spamq) || 0, oldest_spam_digest_min: age(q && q.oldest_spamq) });
   return out;
@@ -2353,22 +2040,19 @@ async function health(ctx) {
   // v5.5: today's figures (never throws; null when they can't be read, which changes nothing above).
   const cap = d && out.store === "d1" ? await capacity(env, d, hostc) : null;
   const q = out.queue;
-  // Turnstile itself plays no part in "ok": an outage only means "not verified" (and a failover, a warning below), never
-  // "the form is down". v5.6: the Tier 2 review digest must go out: red once the oldest has waited 15 + 30 minutes.
+  // Turnstile plays no part here: a Turnstile outage only means "not verified", never "the form is down".
   const spamStale = envNum(env, "CONTACT_SPAM_DIGEST_EVERY", GOV.spamDigestEvery) + HELD_STALE;
-  const reviewStale = envNum(env, "CONTACT_REVIEW_EVERY", GOV.reviewEvery) + GOV.reviewLate;
   // R1 (v5.5): red while the daily storage cap is refusing new inquiries, or the daily email cap is holding them for
   // the hourly digest, so the uptime monitor alerts the owner. Checked after every earlier reason, which keep their
   // order and wording.
   const refusing = !!cap && cap.stored >= envNum(env, "CONTACT_STORE_DAY_MAX", GOV.storeDay);
   const holding = !!cap && cap.mailed >= envNum(env, "CONTACT_MAIL_DAY_MAX", GOV.mailDay);
   out.ok = out.mail && out.store === "d1" && !!q && q.failed === 0 && out.login !== "rejected"
-    && q.oldest_pending_min * 60 < STALE && q.oldest_held_min * 60 < HELD_STALE && (q.oldest_review_min || 0) * 60 < reviewStale
-    && (q.oldest_spam_digest_min || 0) * 60 < spamStale && !refusing && !holding;
+    && q.oldest_pending_min * 60 < STALE && q.oldest_held_min * 60 < HELD_STALE && (q.oldest_spam_digest_min || 0) * 60 < spamStale
+    && !refusing && !holding;
   if (!out.ok) out.reason = !out.mail ? "mail-not-configured" : out.store !== "d1" ? "store-" + out.store
     : q.failed ? "delivery-failed" : out.login === "rejected" ? "mail-login-rejected"
     : q.oldest_pending_min * 60 >= STALE ? "delivery-delayed" : q.oldest_held_min * 60 >= HELD_STALE ? "held-undelivered"
-    : (q.oldest_review_min || 0) * 60 >= reviewStale ? "review-undelivered"
     : (q.oldest_spam_digest_min || 0) * 60 >= spamStale ? "spam-digest-undelivered" : refusing ? "store-cap-refusing" : "mail-cap-holding";
   // R2 (v5.5): early warnings never change "ok". Percentages only (no counts), and no key named "ok" in them, so a
   // keyword monitor looking for "ok":true can only ever match the top-level answer.
@@ -2376,13 +2060,6 @@ async function health(ctx) {
     const w = capWarnings(env, q, cap);
     out.capacity = cap ? w.shares : null;
     out.warnings = w.codes;
-    // v5.6: Tier 2 switched off or failing over (warnings only; the inquiries are then delivered individually).
-    const tm = tsMode(env);
-    if (tm === "incomplete") out.warnings.push("turnstile-incomplete");
-    else if (tm === "on") {
-      const rv = reviewState(env, await readSwitches(env, d, hostc), nowSec(), hostc);
-      if (!rv.on) out.warnings.push(rv.why === "failover" ? "turnstile-failover" : "review-switched-off");
-    }
     if (w.alerts.length) later(ctx, earlyAlerts(env, d, hostc, w.alerts));
   }
   return json(out.ok ? 200 : 503, out);
@@ -2443,7 +2120,6 @@ function capWarnings(env, q, cap) {
   if (q) {
     if (q.pending && q.oldest_pending_min >= 10 && q.oldest_pending_min * 60 < STALE) codes.push("delivery-retrying");
     if (q.held > GOV.digestMax) codes.push("held-backlog");
-    if ((q.review || 0) > GOV.digestMax) codes.push("review-backlog");
     if ((q.spam_digest || 0) > GOV.digestMax) codes.push("spam-digest-backlog");
   }
   return { codes, alerts, shares };
@@ -2523,22 +2199,21 @@ async function metrics(ctx) {
     "WHERE hostc = ?1 AND created >= ?2 ORDER BY created DESC LIMIT 500").bind(hostc, since * 86400).all(), env);
   return json(200, { version: VERSION, host: hostc, days,
     // The independent switches (v5.3), as this deployment sees them. Never the keys themselves.
-    config: { turnstile: tsMode(env), review: reviewState(env, await readSwitches(env, d, hostc), nowSec(), hostc).why, route: routeMode(env),
-      confirm: confirmMode(env), pattern_check: shadowMode(env) === "off" ? "off" : "on" },
+    config: { turnstile: tsMode(env), route: routeMode(env), confirm: confirmMode(env), pattern_check: shadowMode(env) === "off" ? "off" : "on" },
     queue: await queueStatus(env, d, hostc),
     metrics: ((m && m.results) || []).map((r) => ({ day: new Date(r.day * 86400000).toISOString().slice(0, 10), k: String(r.k).slice(hostc.length + 1), n: r.n })),
     inquiries: (list && list.results) || [] });
 }
 
 // GET /api/contact?cfg=1 — asked by the page when a visitor starts using a form: the public Turnstile site key (null
-// while Turnstile is off or its secret is missing: then the page loads nothing from Cloudflare) and, since v5.4, a fresh confirmation
+// while CONTACT_TURNSTILE is off: then the page loads nothing from Cloudflare) and, since v5.4, a fresh confirmation
 // eligibility pass (see issuePass; null on a preview without the Microsoft settings). Never cached: a pass is per
 // browser. Nothing is stored and nothing is counted.
 const TS_APPEARANCE = new Set(["always", "execute", "interaction-only"]);
 async function pageConfig(env, request) {
   const on = tsMode(env) === "on";
   const look = String(env.CONTACT_TURNSTILE_APPEARANCE || "").trim().toLowerCase();
-  return json(200, { ts: on ? { sitekey: tsSitekey(env), action: TS_ACTION,
+  return json(200, { ts: on ? { sitekey: String(env.CONTACT_TURNSTILE_SITEKEY), action: TS_ACTION,
     appearance: TS_APPEARANCE.has(look) ? look : "interaction-only" } : null, pass: await issuePass(env, request) },
   { "Cache-Control": "no-store" });
 }
