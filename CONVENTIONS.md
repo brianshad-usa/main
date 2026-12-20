@@ -332,7 +332,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
   conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
   Everything else that was received fires GA4 `form_received_not_counted` only.
-- **Server: `functions/api/contact.js` (`VERSION` 2026-12-19-v5.5). Durable first:** every submission is written
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-18-v5.4.2). Durable first:** every submission is written
   to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
   Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
   30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
@@ -344,8 +344,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   an old page's honeypot field filled, links in the name/phone, a link-heavy message, SEO/crypto pitch phrases,
   random-string fields, 3+ from one network in an hour); `[TEST] ` (an @prolinksystems.com sender, `pls_test=1` on
   the page URL, or "SYNTHETIC TEST" in the message); `[STAGING] ` (any host other than prolinksystems.com / www,
-  e.g. a `*.plsmain.pages.dev` preview); `[HELD] …` (the hourly digest); `[ALERT] …` (the 5,000-a-day cap, and
-  since v5.5 the `[ALERT] Early warning: contact form capacity` emails, below).
+  e.g. a `*.plsmain.pages.dev` preview); `[HELD] …` (the hourly digest); `[ALERT] …` (the 5,000-a-day cap).
 - **Duplicates:** the same `submission_id` → the same reference and one email; the same content within 10 min
   (two tabs, a no-JavaScript resend) → the same reference; later → a new inquiry whose notification names the
   earlier reference.
@@ -407,13 +406,9 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   2,000 characters a field and 20,000 for the message (longer is shortened and marked, never refused), only
   plain top-level values (`__proto__` tricks ignored), everything HTML-escaped in the emails.
 - **Privacy:** the IP is stored only as a salted hash (flood counting); a delivered submission's contents are
-  purged after 7 days (reference, status and page stay 400 days). Since v5.5 each clean-up purges by date (the
-  inquiries that arrived 7 to 21 days ago); about once a day a full pass also catches one delivered more than 2
-  weeks after it arrived (only after a long digest backlog or outage), so such a submission can keep its contents
-  up to about a day longer. Logs (`evt: "contact"`, Cloudflare Pages →
+  purged after 7 days (reference, status and page stay 400 days). Logs (`evt: "contact"`, Cloudflare Pages →
   Functions → real-time logs) never carry the email, the IP or the message.
-- **Monitoring:** `GET /api/contact?health=1` → `{ok, version, mail, store, login, queue, capacity, warnings}`
-  (`ok` stays the first key and the only `"ok":` in the text: the uptime monitor's keyword is `"ok":true`); 503 + `reason` when mail
+- **Monitoring:** `GET /api/contact?health=1` → `{ok, version, mail, store, login, queue}`; 503 + `reason` when mail
   or D1 is missing (`mail-not-configured`, `store-missing`, `store-unavailable`), Microsoft refuses the mail sign-in
   (`mail-login-rejected`, e.g. an expired client secret; checked even with no inquiry waiting, at most every 30
   minutes per set of credentials while it works and every 5 while it doesn't, one caller at a time: a new secret is
@@ -422,9 +417,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   sign-in only, so a removed Mail.Send permission or a wrong `SEND_FROM` still shows as `delivery-delayed` once an
   inquiry has waited 30 minutes), a notification has waited more than 30 min (`delivery-delayed`) or failed
   (`delivery-failed`), or a held inquiry has waited more than 2 hours (`held-undelivered`: its hourly digest keeps
-  failing, or more than 100 are queued), and (v5.5, R1) while the 5,000-a-day storage cap is refusing submissions
-  (`store-cap-refusing`) or the 200-a-day email cap is holding them for the digest (`mail-cap-holding`), until
-  midnight UTC; earlier reasons keep their priority. The timely alert is an external uptime monitor on that URL (owner's account, free plan,
+  failing, or more than 100 are queued). The timely alert is an external uptime monitor on that URL (owner's account, free plan,
   every 5 minutes; each check also runs the retry sweep). `.github/workflows/contact-health.yml` is only a slow
   backup: GitHub has been starting this repo's scheduled jobs 6–21 hours late (Dec 2026). `POST /api/contact?beacon=1` (from the page, no cookies, no personal data) counts
   `form_start`, `validation_error`, `network_error`, `server_error`, `fallback_native`, `offline_wait` and
@@ -435,35 +428,6 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   network / server_NNN / fallback_native), `generate_lead` (key event), `form_received_not_counted`. The SEO-intel
   collector stores `ga4.form_funnel_7d`; the engine raises `LEADS-form-failing` when attempts ≥ 3 with 0 leads,
   or errors ≥ 3, in 7 days.
-- **Capacity and early warnings (v5.5, REL-20261219-A, owner's approval of 2026-12-19, R2).** Health adds
-  `capacity` (today's percent of each limit: `stored_pct` of the storage cap, `emails_pct` of the email cap,
-  `db_reads_pct` / `db_writes_pct` of D1's free 5,000,000 rows read and 100,000 written a day, `db_size_pct` of
-  500 MB, `requests_pct` of the Workers free 100,000 requests a day; `null` without D1) and `warnings` (codes such as
-  `stored-20`, `emails-50`, `db-writes-75`, `velocity` = 100+ stored in the last hour, `fallback-used` /
-  `fallback-refused`, `delivery-retrying`, `held-backlog`, `spam-digest-backlog`, `capacity-unavailable`). **A
-  warning never turns health red and never changes how anything is accepted, stored or delivered.** Levels: 20 / 50
-  / 75 / 90 % of the storage cap, 50 / 75 / 90 % of everything else. Each new level sends ONE combined email to
-  info@, `[ALERT] Early warning: contact form capacity — Pro Link Systems Website`, opening "Early warning, not an
-  outage", at most once per measure and level per UTC day (database size: per week); a failed send is retried by a
-  health check 30 minutes later. Database-wide measures are emailed from the live site only. The D1 and request
-  figures come from a per-server meter (each D1 answer's own rows read / written / size), added to the day's
-  `contact_metric` counters (`db:cap:*`, `db:s:fallback:*`) once an hour, every 15 minutes in heavy use and at once
-  after a direct-email fallback: a lower bound, not a bill. Cloudflare's own figures: dashboard → D1 → pls-contact →
-  Metrics.
-- **Query reads (v5.5, R8): recurring queries read only what they need,** so daily rows read stay about flat as
-  the 400 days of records grow (about 2–3 % of the free plan at 400 days, against more than 100 % by about 45 days
-  before). The health queue figures and the due-delivery sweep read only waiting statuses (`inquiry_due`), the
-  pattern-check lookup reads the last day by date (`inquiry_created`, at most 100 rows), the per-network count stops
-  at the rule's 10 through the partial index `inquiry_iph_open` (created by the sweep, `IF NOT EXISTS`; campaign
-  rows are not in it, so it costs no write for them and about 2 for each other inquiry), the purge and counter
-  clean-ups read a date range, digests count their queue only when due, and the held digest no longer re-assigns
-  `confirm` (it was always `skipped:held`). Every result is the same as before: `tests/contact.test.mjs` compares
-  each new query with the old one on random databases, and the capacity simulation (owner's private folder,
-  `ads/lead-forms-maint-2026-12-19/`) measured both at 30–400 days and in five bot floods. If D1 ever refuses the
-  index, everything still works, only with more reads. **Writes are the scarce resource** (100,000 a day; about 14
-  per stored submission): about 25,000 POSTs in one UTC day from an unrecognised flood would reach the limit, after
-  which inquiries go to the direct-email fallback until midnight UTC. Don't add indexes or per-submission writes
-  without counting them.
 - **Recovering an undelivered inquiry.** After 7 days of failed retries an inquiry is marked `failed`; its contents
   are kept (only delivered ones are purged) and the health check stays red. Fix the mail problem, then in Cloudflare
   → Storage & Databases → D1 → the database bound as `CONTACT_DB` → Console run
