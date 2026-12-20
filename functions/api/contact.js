@@ -234,8 +234,9 @@ const FREEMAIL = new Set(["gmail.com", "googlemail.com", "yahoo.com", "ymail.com
 const TS_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 // The public site key of the dedicated Invisible widget "prolinksystems.com lead forms" (Cloudflare dashboard,
 // Turnstile; hostnames prolinksystems.com + www.prolinksystems.com). Public by design: every page that runs the widget
-// shows it. Its secret is only ever the CONTACT_TURNSTILE_SECRET env var (Secret type).
-const TS_SITEKEY = "";
+// shows it. Its secret is only ever the CONTACT_TURNSTILE_SECRET env var (Secret type). Created 2026-12-20 (owner's
+// approval of 2026-12-19, section 9). The older "prolinksystems contact" widget (Managed) belongs to the checkout pages.
+const TS_SITEKEY = "0x4AAAAAAG4b4g4A9zHneZPX";
 const TS_TIMEOUT_MS = 2500;        // slower than this = "could not be checked" (unverified), never a refusal
 const TS_ACTION = "contact";
 const TS_FIELDS = ["cf-turnstile-response", "ts_token"];
@@ -1003,8 +1004,11 @@ const SHADOW_CAPS = { content: 4, identity: 3, origin: 1, behaviour: 4 };
 // their marker in the NAME fields, so only the name, company and phone fields are read: a prospect quoting scammers
 // in a message ("calls from a scam service 24/7") never matches (false-positive validation of 2026-12-18, case E3).
 // v5.6 (owner's approval of 2026-12-19, section 3): three more, from the review of every individual info@
-// notification of 2026-12-19 and checked against all 406 records stored 2026-12-16..20 (45 matches, every one an
-// automated campaign; no genuine inquiry, staff test or form-page visitor matched). Each needs the campaign's own
+// notification of 2026-12-19. These exact rules were run (read-only) over all 407 production records stored
+// 2026-12-16 19:41 to 2026-12-20 03:55 UTC: 45 matches (xrumer-defaults 32, link-in-name 7, leadgen-template 6; the 6
+// scam-service records also carry a link in the name), every one an automated campaign; no staff test or form-page
+// visitor matched, and the 8 genuine inquiries of Jul-Sep 2026 (tests, FP_HISTORICAL) never do. They catch 14 of the
+// 17 individual notifications of 2026-12-19 (the other 3 were sales pitches). Each needs the campaign's own
 // combination, never one ordinary trait:
 //   xrumer-defaults: a big-brand placeholder company ("google") + a link in the message + either the same single word
 //     as first AND last name, or forum/HTML link markup: the defaults of a link-spam tool (casino, darknet, pharma).

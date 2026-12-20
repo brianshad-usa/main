@@ -2344,8 +2344,17 @@ test("GET ?cfg=1 gives the page the public site key (null while Turnstile is off
     r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, { CONTACT_TURNSTILE_APPEARANCE: v }) });
     assert.equal(r.json.ts.appearance, want, v);
   }
+  // v5.6: without CONTACT_TURNSTILE_SITEKEY the dedicated widget's public key from the code is used...
   r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, { CONTACT_TURNSTILE_SITEKEY: "" }) });
-  assert.equal(r.json.ts, null);
+  assert.deepEqual(r.json.ts, { sitekey: "0x4AAAAAAG4b4g4A9zHneZPX", action: "contact", appearance: "interaction-only" });
+  const code = (await import("node:fs")).readFileSync(new URL("../functions/api/contact.js", import.meta.url), "utf8");
+  assert.match(code, /const TS_SITEKEY = "0x4AAAAAAG4b4g4A9zHneZPX";/);
+  // ...but nothing is loaded while the secret is missing (the release before the owner adds it) or Turnstile is off
+  for (const extra of [{ CONTACT_TURNSTILE_SECRET: "" }, { CONTACT_TURNSTILE_SITEKEY: "", CONTACT_TURNSTILE_SECRET: "" },
+    { CONTACT_TURNSTILE: "off" }, { CONTACT_TURNSTILE: "on", CONTACT_TURNSTILE_SECRET: "" }]) {
+    r = await get("/api/contact?cfg=1", { env: Object.assign({}, env, extra) });
+    assert.equal(r.json.ts, null, JSON.stringify(extra));
+  }
   // a preview without the Microsoft settings has no signing key: no pass (and nothing breaks)
   r = await get("/api/contact?cfg=1", { env: {} });
   assert.deepEqual(r.json, { ts: null, pass: null });

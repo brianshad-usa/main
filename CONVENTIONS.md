@@ -270,17 +270,19 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
   reCAPTCHA or hCaptcha (visible or invisible), no honeypot, no minimum fill time, no behavioral check, nothing
   that depends on cookies, consent, analytics, ad blockers, VPNs, Private Relay, IP reputation or country.
   **Enforced by `site_guard.py` check 19.** The checkout keeps its Turnstile (payment forms, a separate decision).
-- **The one exception, v5.3 (live since REL-20261218-D with Turnstile OFF; the owner's 2026-12-18 approval keeps
-  it off and allows no production widget until he approves it separately):** an optional, **fail-open** Cloudflare
-  Turnstile *signal* (`CONTACT_TURNSTILE=on` with a
-  dedicated Invisible or Non-interactive widget, never Managed). It is not a challenge: `/contact-form.js` never
+- **The one exception: a fail-open Cloudflare Turnstile *signal*, ON since v5.6 (owner's approval "APPROVED
+  TURNSTILE IMPLEMENTATION AND INBOX PROTECTION", 2026-12-19; v5.3–v5.5 shipped it switched off).** The dedicated
+  **Invisible** widget "prolinksystems.com lead forms" (hostnames prolinksystems.com + www; never Managed; the older
+  Managed widget "prolinksystems contact" belongs to the checkout). It is not a challenge: `/contact-form.js` never
   waits for it and never shows a checkbox (it hides the widget if Cloudflare ever asks for one); the server stores
-  and delivers every inquiry whatever the token says (missing, failed, expired, timeout, outage, wrong keys). It may
-  only (a) make a visitor eligible for the confirmation email (`CONTACT_CONFIRM=verified`) and (b) keep a verified
-  visitor out of the flood hold and the digest; a missing or failed token is never a reason on its own for
-  anything. The pages still carry no widget or script (check 19): the script loads Cloudflare's only when
-  `GET /api/contact?cfg=1` returns a site key. Every switch (`CONTACT_TURNSTILE`, `CONTACT_ROUTE`,
-  `CONTACT_CONFIRM`) is documented at the top of `functions/api/contact.js` and turns off with an env var + redeploy.
+  every inquiry whatever the token says (missing, failed, expired, reused, timeout, outage, wrong keys, no
+  JavaScript). The token decides only **which inbox path** an inquiry takes (the tiers, "Lead forms" below) and
+  **whether a confirmation email may go out**; a missing or failed token is never on its own a reason for the spam
+  digest, a hold, a refusal or a lost conversion. The pages still carry no widget or script (check 19): the script
+  loads Cloudflare's only when `GET /api/contact?cfg=1` returns a site key, i.e. while the secret
+  (`CONTACT_TURNSTILE_SECRET`, the owner's) is set. Every switch (`CONTACT_TURNSTILE`, `CONTACT_REVIEW`, the
+  database switch, `CONTACT_ROUTE`, `CONTACT_CONFIRM`) is documented at the top of `functions/api/contact.js`.
+  The privacy policy references Cloudflare's Turnstile Privacy Addendum (a condition of Invisible mode).
   `CONTACT_CONFIRM=script` (v5.3, no third party) instead confirms only submissions sent by the page's own current
   script (its `form_version` and `submission_id`) with no strong automated signs; the December 2026 bots posted
   directly and never sent those fields. They are easy to fake, so the strict outbound limits apply as in "verified".
@@ -332,7 +334,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
   conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
   Everything else that was received fires GA4 `form_received_not_counted` only.
-- **Server: `functions/api/contact.js` (`VERSION` 2026-12-19-v5.5). Durable first:** every submission is written
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-20-v5.6). Durable first:** every submission is written
   to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
   Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
   30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
@@ -345,13 +347,17 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   random-string fields, 3+ from one network in an hour); `[TEST] ` (an @prolinksystems.com sender, `pls_test=1` on
   the page URL, or "SYNTHETIC TEST" in the message); `[STAGING] ` (any host other than prolinksystems.com / www,
   e.g. a `*.plsmain.pages.dev` preview); `[HELD] …` (the hourly digest); `[ALERT] …` (the 5,000-a-day cap, and
-  since v5.5 the `[ALERT] Early warning: contact form capacity` emails, below).
+  since v5.5 the `[ALERT] Early warning: contact form capacity` emails, below). v5.6 adds
+  `[REVIEW REQUIRED] Potential Website Inquiries (N) — Pro Link Systems Website` (Tier 2, below) and
+  `[ALERT] Turnstile verification problem: website inquiries are being delivered individually — …` (the failover).
 - **Duplicates:** the same `submission_id` → the same reference and one email; the same content within 10 min
   (two tabs, a no-JavaScript resend) → the same reference; later → a new inquiry whose notification names the
   earlier reference.
-- **Visitor confirmation emails: `pass` mode by default since REL-20261218-G** (they were OFF from v5.2,
-  2026-12-18 12:00 PT, because bots typed strangers' addresses into the forms and the site emailed third parties).
-  Only a visitor whose browser used the form page (a valid, unused form-page pass, below) can get one; everyone
+- **Visitor confirmation emails: `pass-verified` by default since v5.6** (owner's approval of 2026-12-19, section 6;
+  `pass` from REL-20261218-G; OFF from v5.2, 2026-12-18 12:00 PT, because bots typed strangers' addresses into the
+  forms and the site emailed third parties). Only a **Turnstile-verified Tier 1** visitor whose browser used the form
+  page (a valid, unused form-page pass, below) can get one, within every limit below; `CONTACT_CONFIRM=pass` restores
+  the v5.5 rule (no Turnstile needed). With Turnstile off or failing, few or none go out. Everyone
   else's reply says `confirmation:false`, so the page shows the "we have received your inquiry" wording (never
   "check your inbox"), and the notification carries an amber banner saying why none went. **Emergency stop:
   `CONTACT_CONFIRM=off`** (also 0/false/no/none/disabled; needs a new deployment), or revert the commit that set
@@ -386,11 +392,17 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   D1 lookup has a 300 ms limit; an error or delay records `unavailable` and the inquiry goes on as before.
   `CONTACT_SHADOW=off` switches it off. Using its verdict for anything (e.g. routing to the digest) needs the
   owner's approval after the observation period.
-- **Campaign routing (v5.3; ON since REL-20261218-E, owner's approval of 2026-12-18, sections 2–3):** only a
-  submission carrying a **verified campaign signature** (`SIGNATURES` in `functions/api/contact.js`: names ending
-  "TefGM"; "SCAM SERVICE 24/7" / myxa.cc in the name, company or phone fields) goes to the separate
+- **Campaign routing (v5.3; ON since REL-20261218-E, owner's approval of 2026-12-18, sections 2–3) = TIER 3:** only
+  a submission carrying a **verified campaign signature** (`SIGNATURES` in `functions/api/contact.js`: names ending
+  "TefGM"; "SCAM SERVICE 24/7" / myxa.cc in the name, company or phone fields; since v5.6, from the 2026-12-19
+  mailbox review and validated against every stored record: `xrumer-defaults` (big-brand placeholder company + a
+  link in the message + the same single word as first and last name, or forum/HTML link markup), `link-in-name` (a
+  full http(s) link in a name field; a bare "www." does not count) and `leadgen-template` (a lead-gen mailer's
+  "unsubscribe.aspx?d=" opt-out link)) goes to the separate
   `[SPAM DIGEST]` (stored in full, the first at once, then at most every 4 hours, 100 per email, never discarded,
-  never confirmed). Everything else, every uncertain case, tests and staging stay individual and immediate. Never
+  never confirmed). Since v5.6 that holds **whatever Turnstile said** (a signature is high-confidence; tests and
+  staging carry their label into the digest), but a failed or missing token alone never puts anything there.
+  Everything else and every uncertain case stays out of it (Tier 1 or Tier 2, below). Never
   by location, IP, missing JavaScript, missing verification, personal email, short or blank messages, missing
   optional fields or speed. Routed rows don't count towards their network's flood rule, so a person sharing a
   network with a campaign is not held because of it. **Adding or widening a signature needs the owner's approval
@@ -400,6 +412,26 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   `CONTACT_ROUTE=off` (also 0/false/no/none/disabled) + redeploy. Health stays green while the digest is
   waiting; it turns red only when a routed row has waited more than 6 hours (`spam-digest-undelivered`); the
   30-minute threshold for ordinary inquiries is unchanged.
+- **Turnstile tiers (v5.6, owner's approval of 2026-12-19).** TIER 1 = verified with no campaign signature: emailed
+  individually at once (unchanged format), the only tier that can get a confirmation. **TIER 2 = not verified**
+  (no token: JavaScript off, a blocked or slow widget, a direct POST; or a failed/expired/reused token; or
+  siteverify unreachable): stored, then listed **in full** (contact details, message, page, time, reference, why)
+  in a separate **`[REVIEW REQUIRED] Potential Website Inquiries`** email once the oldest has waited 15 minutes
+  (`CONTACT_REVIEW_EVERY`, seconds); the sweep comes with the 5-minute health check, so **the longest wait is about
+  20 minutes** (tested); never held, never combined with the spam digest, no confirmation, the visitor sees the
+  usual thank-you and reference; the Ads conversion is unchanged (owner, section 7). Health turns red
+  (`review-undelivered`) if one has waited 45 minutes; a failed send is retried at every sweep. TIER 3 = routing
+  above. **Switches (each restores individual delivery of unverified inquiries; anything queued goes out at the next
+  sweep):** `CONTACT_TURNSTILE=off` + redeploy (Turnstile off entirely: nothing loads; also no confirmations unless
+  `CONTACT_CONFIRM=pass`); `CONTACT_REVIEW=off` + redeploy (Turnstile keeps running); **without a redeploy**, in the
+  D1 console of `pls-contact`: `INSERT INTO contact_state (k, v, exp) VALUES ('switch:review', 'off', 4102444800)
+  ON CONFLICT(k) DO UPDATE SET v = 'off', exp = 4102444800;` (undo: `DELETE FROM contact_state WHERE k =
+  'switch:review';`). **Automatic failover:** a set-up error (Cloudflare refuses our secret; a form-page browser's
+  widget reports an invalid site key or a domain not on the widget) at once, or 2 Cloudflare failures in a clock
+  hour, turns Tier 2 off for 2 hours (renewed while it lasts), flushes the queue and sends ONE `[ALERT] Turnstile
+  verification problem` (at most every 6 h); health lists `turnstile-failover` (warnings never change `ok`). The
+  failover is per host class: `plsmain.pages.dev` (the production deployment's own address, not on the widget) can
+  only trip the `[STAGING]` one. Widening Tier 3 or making a failed check stricter needs the owner's approval.
 - **Abuse safeguards (nothing is dropped):** more than 10 an hour from one network (IPv6 per /64) or more than
   200 notification emails a day (protects info@'s sending limits) → **held** and delivered in one `[HELD]` digest
   an hour (up to 100 each); more than 5,000 stored a day → 503 + one `[ALERT]`. Env overrides
