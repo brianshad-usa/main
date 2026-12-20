@@ -16,6 +16,10 @@
  *     is never waited for.
  *   - every success panel shows the owner's standard wording, the reference prominently, and the page's own phone
  *     button; it mentions a confirmation email only when one was actually sent.
+ * v5.6 (2026-12-20, owner's approval of 2026-12-19): Turnstile ON with a dedicated Invisible widget. Still fail-open and
+ *   never waited for: the server sends verified submissions to info@ at once and lists unverified ones in a 15-minute
+ *   review digest (never refused). Each submission adds ts_state/ts_err (what the widget was doing: telemetry for the
+ *   server's outage detection, never a condition). Nothing changes for the visitor.
  *
  * Forms it handles: action="/api/contact" (every lead form since v5), data-lead-form, or an old cached page's
  * .cf-turnstile widget. Listens for "submit" on document in the capture phase.
@@ -47,7 +51,7 @@
  */
 (function () {
   "use strict";
-  var VERSION = "20261218v54";
+  var VERSION = "20261220v56";
   var ENDPOINT = "/api/contact";
   var PROD = /^(www\.)?prolinksystems\.com$/i;
   var FT_KEY = "pls_first_touch";
@@ -514,6 +518,9 @@
     data.submission_id = st.id;
     data.form_version = VERSION;
     if (st.ts) data["cf-turnstile-response"] = st.ts;   // Turnstile (fail-open): only if a token is ready; never waited for
+    var tsr = tsReport(st);                            // v5.6: what the widget was doing (telemetry, never a condition)
+    if (tsr !== "off") data.ts_state = tsr;
+    if (st.tsErr) data.ts_err = st.tsErr;
     if (cfg.pass) data.form_pass = cfg.pass;           // confirmation eligibility only: if one is ready; never waited for
     send(form, data, page, 0);
   }, true);
@@ -541,8 +548,11 @@
   // "interaction-only"); it goes below the Send button, so appearing never moves the button. This script never hides a
   // working widget; only if Cloudflare ever asks for an interaction (a checkbox: a wrongly set-up widget) is it hidden,
   // and the visitor is then simply not verified.
+  // v5.6: the server sorts verified submissions (sent on at once) from unverified ones (a 15-minute review digest); it
+  // never refuses either. Each submission also says what the widget was doing (ts_state, ts_err: telemetry only, used
+  // by the server to notice a Turnstile outage or a set-up error and then send everything individually again).
   var TS_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-  var ts = { state: "idle", cfg: null };            // idle | loading | ready | off | failed
+  var ts = { state: "idle", cfg: null };            // idle | loading | ready | off | cfg-failed | load-failed
 
   // The page's one request to the server before sending (v5.3/v5.4): GET ?cfg=1, same-origin, on the first focus or
   // keystroke in a lead form. It returns the Turnstile site key (null while Turnstile is off) and a confirmation pass.
@@ -563,7 +573,7 @@
       }).catch(function () {
         cfg.busy = false;
         cfg.next = Date.now() + 60000;
-        if (!cfg.tsDone) { cfg.tsDone = true; ts.state = "failed"; }
+        if (!cfg.tsDone) { cfg.tsDone = true; ts.state = "cfg-failed"; }
       });
     } catch (e) { cfg.busy = false; cfg.next = Date.now() + 60000; }
   }
@@ -579,12 +589,12 @@
     s.src = TS_SRC;
     s.async = true;
     s.onload = tsReady;
-    s.onerror = function () { ts.state = "failed"; };   // blocked or offline: forms work exactly as before
+    s.onerror = function () { ts.state = "load-failed"; };   // blocked or offline: forms work exactly as before
     (document.head || document.body || document.documentElement).appendChild(s);
   }
 
   function tsReady() {
-    if (!window.turnstile || typeof window.turnstile.render !== "function") { ts.state = "failed"; return; }
+    if (!window.turnstile || typeof window.turnstile.render !== "function") { ts.state = "load-failed"; return; }
     ts.state = "ready";
     var forms = document.querySelectorAll ? document.querySelectorAll("form") : [];
     for (var i = 0; i < forms.length; i++) if (isLeadForm(forms[i])) tsRender(state(forms[i]));
@@ -598,23 +608,34 @@
       box.setAttribute("style", "max-width:100%;overflow:hidden");   // never wider than a phone-width form
       st.form.appendChild(box);                     // after the Send button
       st.tsBox = box;
+      st.tsState = "waiting";
       st.tsId = window.turnstile.render(box, {
         sitekey: ts.cfg.sitekey, action: ts.cfg.action || "contact", appearance: ts.cfg.appearance || "interaction-only",
         size: "flexible", "response-field": false, "refresh-expired": "auto",
-        callback: function (t) { st.ts = String(t || ""); },
-        "expired-callback": function () { st.ts = ""; },
-        "error-callback": function () { st.ts = ""; return true; },
-        "unsupported-callback": function () { st.ts = ""; },
-        "before-interactive-callback": function () { box.style.display = "none"; }
+        callback: function (t) { st.ts = String(t || ""); st.tsState = "token"; st.tsErr = ""; },
+        "expired-callback": function () { st.ts = ""; st.tsState = "expired"; },
+        "error-callback": function (code) { st.ts = ""; st.tsState = "error"; st.tsErr = String(code == null ? "" : code).slice(0, 12); return true; },
+        "timeout-callback": function () { st.ts = ""; st.tsState = "timeout"; },
+        "unsupported-callback": function () { st.ts = ""; st.tsState = "unsupported"; },
+        "before-interactive-callback": function () { st.tsState = "interactive"; box.style.display = "none"; }
       });
-    } catch (e) {}
+    } catch (e) { st.tsState = "render-failed"; }
   }
 
   // A token is single-use: after every reply the widget makes a fresh one (for a deliberate second inquiry).
   function tsReset(st) {
     if (!st.ts && st.tsId == null) return;
     st.ts = "";
+    if (st.tsId != null) { st.tsState = "waiting"; st.tsErr = ""; }
     try { if (st.tsId != null && window.turnstile) window.turnstile.reset(st.tsId); } catch (e) {}
+  }
+
+  // What the widget was doing when this form was sent (v5.6). "off" = the server has Turnstile off (then nothing is sent).
+  function tsReport(st) {
+    if (st.ts) return "token";
+    if (!cfg.tsDone) return cfg.busy ? "cfg-pending" : "idle";
+    if (ts.state === "ready") return st.tsState || "waiting";
+    return ts.state;                                // off | loading | cfg-failed | load-failed
   }
 
   // Once a message is showing, re-check as the visitor types (a phone number typed after an email message counts too).
