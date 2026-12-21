@@ -1344,8 +1344,8 @@ that I would like to host on our site similarly". Every app follows this one pat
   makes the inquiry form a step before buying. Attribution: `/contact-form.js` writes the session's first touch
   (`pls_first_touch`, consent rules included) on this page, and the order page sends it with the order, so the order
   records this landing page, its UTMs and the gclid. `/assets/apps/checkout.js` (same version as the product page)
-  loads here only to count Bookings clicks (`book_call_click`). Second action: "Discuss Your Assessment" (the Bookings
-  "Security Assessment questions" service, a free 30-minute Teams call); third: the inquiry form and the phone.
+  loads here only to count Bookings clicks (`book_call_click`). Second action: "Discuss Your Assessment" (the same
+  Bookings link as the product page, a free 30-minute Teams call); third: the inquiry form and the phone.
 - **Owner's hero copy (2026-12-21):** H1 "Microsoft 365 Security Assessment for US Organizations"; subheadline
   "Identify security gaps across Microsoft 365, Microsoft Entra ID, Conditional Access, MFA and Exchange Online before
   they become business risks." (the brief's "Entra ID" with Microsoft's full product name); "A comprehensive,
@@ -1363,7 +1363,11 @@ that I would like to host on our site similarly". Every app follows this one pat
   remediation plan or a roadmap); a configuration review, never a penetration test, compliance audit or
   certification; never a "free assessment" (only the review call is complimentary; the consultation is free and
   separate); the Microsoft trademark and non-endorsement notice in the footer. No testimonials: none is documented
-  for the assessment.
+  for the assessment. "Office 365" appears only in the FAQ "Is this an Office 365 security assessment?" (for the
+  campaign's "office 365 ..." keywords) and in the footer's trademark notice. The FAQ says "many" Microsoft plans that
+  were called Office 365 now carry the Microsoft 365 name, because Office 365 E1, E3 and E5 keep the name (Microsoft
+  Learn, "Microsoft 365 and Office 365 plan options"), and it makes no claim about which plans the assessment supports.
+  Elsewhere the copy says Microsoft 365, never M365 or O365.
 - **Form:** the standard v5.6 lead form (`/contact-form.js`, `/api/contact`, both unchanged), below the sample report
   for visitors with questions: Full name (optional), Email, Phone, Company name (optional), Message (optional;
   placeholder "Tell us about your Microsoft 365 environment or security concerns."); email OR phone is the only
