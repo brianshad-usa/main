@@ -311,7 +311,7 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
 
 Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noticing
 (diagnosis: `C:\Googleads\LEAD_DROP_FINDINGS_2026-11-09.md`). Keep the forms simple, durable and measured:
-- **Markup (57 forms; 55 until the IT Support Ads landing page, 2026-12-17; 56 until the Cloud Services Ads landing page, 2026-12-20):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
+- **Markup (58 forms; 55 until the IT Support Ads landing page, 2026-12-17; 56 until the Cloud Services Ads landing page, 2026-12-20; 57 until the Microsoft 365 Security Assessment Ads landing page, 2026-12-21):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
   so it still works when JavaScript or the script doesn't load: `/api/contact` answers a classic POST with a
   thank-you page (303 → `/api/contact?received=PLS-…`) or, when there is no way to reply, a page that names the
   problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels (owner, 2026-12-16):
@@ -320,10 +320,11 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   BOTH an `email` field and a `phone` field, so a visitor can send with either (the Ads landing page got its phone
   field 2026-12-16); and each form's intro ends "Simply provide an email address or phone number so we can get in
   touch." (The IT Support Ads landing page, `/business-it-support`, uses the owner's 2026-12-17 wording instead:
-  "Please provide either your email address or phone number so we can reach you."; so does the Cloud Services Ads
-  landing page, `/los-angeles-cloud-services`, owner 2026-12-20.) Never write "name and email are
+  "Please provide either your email address or phone number so we can reach you."; so do the Cloud Services Ads
+  landing page, `/los-angeles-cloud-services`, owner 2026-12-20, and the Microsoft 365 Security Assessment Ads
+  landing page, `/microsoft-365-security-assessment-us`, owner 2026-12-21.) Never write "name and email are
   required" or "Fields marked * are required" (check 19).
-- **One script: `/contact-form.js?v=…` handles all 57 forms** (contact.html's inline handler and
+- **One script: `/contact-form.js?v=…` handles all 58 forms** (contact.html's inline handler and
   `assets/js/lead-form-ux.js` were retired 2026-12-15). One press sends at once (button disabled while sending);
   a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors
   are retried automatically (1.5 s, 4 s, 9 s; 20 s per request); offline, the message waits for the connection;
@@ -336,7 +337,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   (prominent) and the page's own phone line. Never "check your inbox" when nothing was sent. The script writes it
   over each page's own panel text, so the panel markup and design stay as they are.
 - **Cache-buster:** pages load `/contact-form.js?v=…`. Browsers keep the script for 24 h + 7 d stale
-  (`_headers`), so **bump `?v=` on every page that loads it (62 as of 2026-12-20: the 57 forms + 5 form-less
+  (`_headers`), so **bump `?v=` on every page that loads it (63 as of 2026-12-21: the 58 forms + 5 form-less
   pages) whenever `contact-form.js` changes**; `tests/contact-form-client.test.mjs` fails unless every lead page
   loads the script's own `VERSION`, and an unversioned reference fails check 19.
 - **Conversions:** the Google Ads conversion (`transaction_id` = the reference, one per inquiry), UET
@@ -713,8 +714,11 @@ generator (blog, GBP posts, social, SEO engine).
   and as a `hero-note` line under the hero buttons on `/managed-it-services-pricing-los-angeles`, Woodland Hills,
   Downtown LA and (Brian, 2026-12-14) `/managed-it-services-los-angeles`, plus (Brian, 2026-12-17) the hero badge on
   the IT Support Ads landing page `/business-it-support`, and (Brian's brief, 2026-12-20) the hero badge on the Cloud
-  Services Ads landing page `/los-angeles-cloud-services`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
-  count or rating to blog posts, legal/privacy pages or the security-assessment / self-service pages. The star is
+  Services Ads landing page `/los-angeles-cloud-services`, and (Brian's brief, 2026-12-21) the hero badge on the
+  Microsoft 365 Security Assessment Ads landing page `/microsoft-365-security-assessment-us`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
+  count or rating to blog posts, legal/privacy pages or the security-assessment / self-service pages (the one
+  exception is that Ads landing page, at Brian's explicit request; `/m365-security-assessment`,
+  `/google-workspace-security-assessment`, `/self-service` and their order pages stay without). The star is
   an inline `aria-hidden` SVG directly after the number (a typed ★ there would break the "X average Google
   rating" phrasing). Downtown LA is a `gen_location_pages.py` page, but its body is hand-edited (the generator
   never rewrites an existing page without `--force`).
@@ -1319,6 +1323,56 @@ that I would like to host on our site similarly". Every app follows this one pat
 - **Release decisions (Brian, 2026-12-20):** the visitor confirmation email keeps the frozen "Free IT Consultation"
   wording (no cloud-specific template); inquiries from this page are the `cloud_services` family in the war-room lead
   ledger (no change to conversion definitions or form processing).
+
+## Microsoft 365 Security Assessment Ads landing page (2026-12-21, Brian's brief; staging, not released)
+
+- **`/microsoft-365-security-assessment-us` is the nationwide Google Ads landing page for the "ProLink M365 Security
+  Assessment US 2026" campaign** (staging until Brian approves a release; the ads still point at
+  `/m365-security-assessment`). Built like the two reference pages above (those rules apply word for word): `noindex,
+  follow` with its self canonical, not in `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused
+  header and footer (`OWN_CHROME` in `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads
+  session is told before its URL, form or tags change. Only the Ads session moves the ads' final URLs, and only after
+  Brian approves.
+- **`/m365-security-assessment` stays the organic product page** (`index, follow`, in the menu, footer, `/self-service`,
+  `sitemap.xml` and `llms.txt`): its content, metadata, Service structured data, canonical, links, redirects and its
+  order, thank-you and access-granted pages are untouched. `/m365-security-assessment-us` was rejected as the URL: it
+  starts with the product page's path, so GA4 and landing-page filters (and any future `/m365-security-assessment*`
+  rule) would lump the two together; the chosen URL matches the H1 and the "microsoft 365 security ..." keywords.
+- **Purchase first.** Unlike the consultation pages, the main action is buying: every order button is a same-tab link
+  to the existing `/m365-security-assessment/order` (price, form, Turnstile, Authorize.net, webhook, admin consent and
+  automation all unchanged). The page never copies the checkout, never fires `begin_checkout` or `purchase`, and never
+  makes the inquiry form a step before buying. Attribution: `/contact-form.js` writes the session's first touch
+  (`pls_first_touch`, consent rules included) on this page, and the order page sends it with the order, so the order
+  records this landing page, its UTMs and the gclid. `/assets/apps/checkout.js` (same version as the product page)
+  loads here only to count Bookings clicks (`book_call_click`). Second action: "Discuss Your Assessment" (the Bookings
+  "Security Assessment questions" service, a free 30-minute Teams call); third: the inquiry form and the phone.
+- **Owner's hero copy (2026-12-21):** H1 "Microsoft 365 Security Assessment for US Organizations"; subheadline
+  "Identify security gaps across Microsoft 365, Microsoft Entra ID, Conditional Access, MFA and Exchange Online before
+  they become business risks." (the brief's "Entra ID" with Microsoft's full product name); "A comprehensive,
+  read-only security assessment built for organizations with 10 to 200 employees across the United States." ("built
+  for": never an eligibility limit; the order form takes every size at one price, and the FAQ says so); the order card
+  "$2,500 One-Time Assessment" (never $1,999, discounts, financing, urgency or guarantees). Trust strip: about 80
+  controls and read-only (F022), since 1999 (F012), the synced Google rating, "In-house, US-based engineering team"
+  (F002/F007/F008), "Detailed security report included". Nationwide and remote, no site visit: never Los Angeles,
+  the 15-minute figure or 24/7 on this page; the headquarters address appears in the footer only, and the
+  Organization structured data is the site-wide block, unchanged.
+- **Claims (F022's publishing rule applies in full):** five categories group the product page's 13 areas; "about 80"
+  controls (the number evaluated depends on the tenant; never quote the sample report's counts); deliverables as the
+  product page and the report template show them: "Executive summary and overall risk rating" (never "Executive Risk
+  Scorecard"), "findings prioritized by severity" (never "prioritized recommendations", fix instructions, a
+  remediation plan or a roadmap); a configuration review, never a penetration test, compliance audit or
+  certification; never a "free assessment" (only the review call is complimentary; the consultation is free and
+  separate); the Microsoft trademark and non-endorsement notice in the footer. No testimonials: none is documented
+  for the assessment.
+- **Form:** the standard v5.6 lead form (`/contact-form.js`, `/api/contact`, both unchanged), below the sample report
+  for visitors with questions: Full name (optional), Email, Phone, Company name (optional), Message (optional;
+  placeholder "Tell us about your Microsoft 365 environment or security concerns."); email OR phone is the only
+  requirement; the intro ends "Please provide either your email address or phone number so we can reach you.";
+  button "Request a Consultation"; hidden `source_page` = `microsoft-365-security-assessment-us`. It never asks for
+  tenant details or credentials. The visitor confirmation email keeps the frozen "Free IT Consultation" wording.
+- **Tags:** the same set as `/m365-security-assessment` and the other Ads landing pages (consent, Google tag for Ads +
+  GA4, UET, the click-to-call conversion). The page has no checkout form, thank-you or consent markers, so it needs no
+  `pls-recording` meta (check 24); SiteFootprint loads through `consent.js` as on every page.
 
 ## SiteFootprint session replay (2026-12-17, Brian; live since 2026-12-17, REL-20261217-A)
 

@@ -37,7 +37,11 @@ FOOTER_ONLY = set()   # 2026-11-25: the Managed IT Ads landing page now uses the
 # "IT Support - Problem Aware" ad group, built the same way (own header and footer, no site menu, no pl.js).
 # 2026-12-20 (Brian's Cloud Services landing-page brief, staging): los-angeles-cloud-services.html is the Google Ads
 # landing page for the "Cloud Services LA" ad group, built the same way. /cloud-services stays the organic page.
-OWN_CHROME = {"managed-it-services.html", "business-it-support.html", "los-angeles-cloud-services.html"}
+# 2026-12-21 (Brian's Microsoft 365 Security Assessment landing-page brief, staging): microsoft-365-security-
+# assessment-us.html is the nationwide Google Ads landing page for the "ProLink M365 Security Assessment US 2026"
+# campaign, built the same way. /m365-security-assessment stays the organic product page.
+OWN_CHROME = {"managed-it-services.html", "business-it-support.html", "los-angeles-cloud-services.html",
+              "microsoft-365-security-assessment-us.html"}
 SKIP_DIRS = {".git", ".github", "chrome", "editorial", "functions", "node_modules", "tools", "apps", "videos"}
 
 SOLUTIONS = {
