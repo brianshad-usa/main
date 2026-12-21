@@ -35,7 +35,9 @@ FOOTER_ONLY = set()   # 2026-11-25: the Managed IT Ads landing page now uses the
 # Never put the shared header/footer or pl.js back on it; edit its header, footer and copyright year in the page.
 # 2026-12-17 (Brian's IT Support landing-page brief): business-it-support.html is the Google Ads landing page for the
 # "IT Support - Problem Aware" ad group, built the same way (own header and footer, no site menu, no pl.js).
-OWN_CHROME = {"managed-it-services.html", "business-it-support.html"}
+# 2026-12-20 (Brian's Cloud Services landing-page brief, staging): los-angeles-cloud-services.html is the Google Ads
+# landing page for the "Cloud Services LA" ad group, built the same way. /cloud-services stays the organic page.
+OWN_CHROME = {"managed-it-services.html", "business-it-support.html", "los-angeles-cloud-services.html"}
 SKIP_DIRS = {".git", ".github", "chrome", "editorial", "functions", "node_modules", "tools", "apps", "videos"}
 
 SOLUTIONS = {

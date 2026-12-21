@@ -1,4 +1,4 @@
-// Node tests for the page side of lead forms v5 (2026-12-15): /contact-form.js, the one handler for all 56 lead forms
+// Node tests for the page side of lead forms v5 (2026-12-15): /contact-form.js, the one handler for all 57 lead forms
 // (contact.html included), run in a vm sandbox with a small fake DOM. Run from the repo root:
 //   node --test tests/contact-form-client.test.mjs
 // Proves the lead-capture policy (CONVENTIONS.md "Lead capture first") on the page side:
@@ -150,7 +150,7 @@ function buildPage(doc, o = {}) {
     : { action: "/api/contact", method: "post", id: "cityForm", novalidate: "", "data-lead-form": "" };
   const form = E("form", formAttrs, fields);
   const body = E("div", { class: "form-body", id: "formBody" }, [...(o.lfAlert ? [E("div", { class: "lf-alert", role: "alert", hidden: "" })] : []), form]);
-  // plainPanel = the success panel of 53 of the 56 pages (no reference slot, no email wording); noPanel = none at all.
+  // plainPanel = the success panel of 53 of the 57 pages (no reference slot, no email wording); noPanel = none at all.
   const ok = o.plainPanel ? E("div", { class: "form-success", id: "formSuccess" }, [
     E("div", { class: "success-pill", text: "Request Received" }),
     E("h3", { text: "Thank you for contacting us." }),
@@ -158,7 +158,7 @@ function buildPage(doc, o = {}) {
     E("a", { href: "tel:18008906133", class: "success-cta-phone", text: "Call 1-800-890-6133" }),
   ]) : E("div", { class: "form-success", id: "formSuccess" }, [
     E("h3", { text: "Thank you." }),
-    // contact / managed-it-services / business-it-support: "Thank you, <strong>for reaching out</strong>";
+    // contact / managed-it-services / business-it-support / los-angeles-cloud-services: "Thank you, <strong>for reaching out</strong>";
     // emptyName = healthcare / law-firm / manufacturing: "Thank you, <strong></strong>."
     E("p", { class: "success-greeting" }, [new Txt("Thank you, "), E("strong", { id: "successName", text: o.emptyName ? "" : "for reaching out" }),
       E("span", { "data-noconfirm": " and will reply to you personally", text: " and sent a confirmation to your email" })]),
@@ -307,7 +307,7 @@ test("received but not countable (suspected spam / test): thank-you shown, no co
   assert.ok(!/confirmation|inbox/i.test(t.page.ok.textContent));
 });
 
-test("panels without a reference slot (53 of the 56 pages): the standard wording, then the reference, then the phone button", async () => {
+test("panels without a reference slot (53 of the 57 pages): the standard wording, then the reference, then the phone button", async () => {
   const t = load({ page: { plainPanel: true }, replies: [received("PLS-REF123", { confirmation: false })] });
   t.fill(VALID);
   t.submit();
@@ -885,7 +885,8 @@ test("every lead page posts to /api/contact without JavaScript, loads this scrip
     assert.ok(html.includes(`/contact-form.js?v=${VERSION}`), f + " loads /contact-form.js?v=" + VERSION);
     assert.ok(!/cf-turnstile|challenges\.cloudflare\.com|name="botcheck"|lead-form-ux/.test(html), f + " has no challenge/honeypot");
   }
-  assert.equal(forms, 56); // 55 until 2026-12-17, + the IT Support Ads landing page (business-it-support.html)
+  assert.equal(forms, 57); // 55 until 2026-12-17, + the IT Support Ads landing page (business-it-support.html),
+  // + the Cloud Services Ads landing page (los-angeles-cloud-services.html, 2026-12-20)
   const contact = readFileSync(new URL("contact.html", ROOT), "utf8");
   assert.ok(!contact.includes("getElementById('contact-form')"), "contact.html's old inline handler is gone");
   assert.equal((contact.match(/data-noconfirm=/g) || []).length, 2);
