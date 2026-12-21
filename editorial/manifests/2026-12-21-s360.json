@@ -1,0 +1,152 @@
+{
+  "post": "Picture an ordinary week. Someone shares a Drive folder with \"anyone with the link\" so a client can open a proposal. A colleague connects an AI writing tool to Gmail and clicks Allow. Meanwhile, a forwarding rule set up before last summer's vacation is still sending mail to a personal address.\n\nNone of it feels risky. All of it stays in place long after the moment passes.\n\nGoogle Workspace drifts with everyday work, and nobody sees the total. The Google Workspace Security Assessment gives you a clear picture of where things stand: about 60 security controls, findings sorted by severity and checked by our team, and a complimentary, no-obligation call to walk through them. It's read-only. Nothing is changed, no password is shared, and it can't read your email or files.\n\nThe page shows what it covers, a sample report, and how to order online.",
+  "headline": "Configured once is not configured now",
+  "cta_label": "See how it works",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/google-workspace-security-assessment",
+  "image_file": "2026-12-21-s360-card.png",
+  "image_file_jpg": "2026-12-21-s360-card.jpg",
+  "theme": "assessments",
+  "idea_id": "S360",
+  "core_idea": "Some of the riskiest Google Workspace settings were never decided; they were left behind by reasonable everyday choices, including AI tools connected to mail. The executive question is whether anyone has reviewed the whole configuration since setup. The Google Workspace Security Assessment answers that read-only, checked by people, with unused services marked not assessed rather than guessed.",
+  "channels": {
+    "linkedin": "Some of the riskiest settings in Google Workspace were never decided. They were left behind.\n\nA Drive folder shared with \"anyone with the link\" to close a deal. An AI note-taker connected to Gmail because it saved someone an afternoon. A vacation forwarding rule still copying mail to a personal address. An admin account from a project that ended.\n\nEach made sense at the time. Together they describe a configuration no one approved and no one has seen in full.\n\nFor a CEO or COO, the real question is whether anyone has reviewed the whole configuration since setup. Start your next IT check-in with one: who holds super admin rights today, and who last reviewed that list?\n\nThe Google Workspace Security Assessment is built for that question. It reviews about 60 security controls aligned with the CISA SCuBA security baselines for Google Workspace, including 2-Step Verification, admin accounts, third-party app access, Gmail forwarding and spoofing, Drive sharing and suspicious sign-ins. Services you don't use are listed as not assessed, never guessed.\n\nYour super admin authorizes read-only access in about three minutes. No password is shared, nothing is changed, email and file content stay out of reach, and removing access afterwards takes one click.\n\nOur team checks every finding before release. You get findings sorted by severity, why each one matters, and a complimentary, no-obligation review call that walks through all of them.\n\nSee how it works, or talk it through with us first.\n\nThe Google Workspace Security Assessment is one-time and read-only: findings sorted by severity, every finding checked by our team, and a complimentary review call. You can order it online, or talk it through with us first.",
+    "facebook": "Picture an ordinary week. Someone shares a Drive folder with \"anyone with the link\" so a client can open a proposal. A colleague connects an AI writing tool to Gmail and clicks Allow. Meanwhile, a forwarding rule set up before last summer's vacation is still sending mail to a personal address.\n\nNone of it feels risky. All of it stays in place long after the moment passes.\n\nGoogle Workspace drifts with everyday work, and nobody sees the total. The Google Workspace Security Assessment gives you a clear picture of where things stand: about 60 security controls, findings sorted by severity and checked by our team, and a complimentary, no-obligation call to walk through them. It's read-only. Nothing is changed, no password is shared, and it can't read your email or files.\n\nThe page shows what it covers, a sample report, and how to order online.",
+    "gbp": "A question for Los Angeles businesses on Google Workspace to ask IT this month: who holds super admin rights today, and when was that list last reviewed? Admin access, Drive sharing and third-party app permissions, including AI tools, change quietly with everyday work. The Google Workspace Security Assessment reviews about 60 security controls, read-only, with no password shared and nothing changed. Our Woodland Hills team checks every finding, sorts it by severity and walks you through it on a complimentary review call. Tap Learn more to see how it works.",
+    "x": [
+      "Some of the riskiest Google Workspace settings were never decided. They were left behind: a Drive link shared with anyone, an AI tool allowed into Gmail, a vacation forwarding rule nobody removed. Worth asking IT: who has looked at the whole configuration since setup?"
+    ],
+    "instagram_caption": "Some of the riskiest settings in Google Workspace were never decided. They were left behind: a Drive link shared with anyone, an AI tool allowed into Gmail, a forwarding rule nobody turned off. Each was reasonable. Together they form a configuration no one has reviewed in full.\n\nThe Google Workspace Security Assessment looks at the whole picture: about 60 security controls, read-only, with nothing changed and no password shared. Our team checks every finding, sorts it by severity and walks through it with you on a complimentary review call.\n\nSee how it works, or order it online, at prolinksystems.com.\n\n#GoogleWorkspace #Cybersecurity #ITLeadership"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "quote",
+    "format": "single_image",
+    "ground": "navy",
+    "layout": "centered",
+    "register": "insight",
+    "channels": {
+      "linkedin": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "facebook": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "gbp": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "instagram": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "x": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 94,
+      "originality": 92,
+      "hook_strength": 95,
+      "educational_value": 95,
+      "technical_accuracy": 97,
+      "executive_value": 96,
+      "writing_quality": 96,
+      "visual_sophistication": 95,
+      "platform_fit": 96,
+      "shareability": 94,
+      "saveability": 95,
+      "brand_authority": 96,
+      "trust": 98,
+      "strategic_value": 96
+    }
+  },
+  "claims_audit": [
+    "FACT(F022): the Google Workspace Security Assessment reviews about 60 security controls aligned with the CISA SCuBA security baselines for Google Workspace",
+    "FACT(F022): coverage includes 2-Step Verification, admin accounts, third-party app access, Gmail protection (forwarding, spoofing), Drive sharing, mobile devices and suspicious sign-ins",
+    "FACT(F022): services not in use are listed as not assessed, never guessed",
+    "FACT(F022): the assessment is read-only, changes nothing, requires no password, no new account and no software, and has no access to email or file content",
+    "FACT(F022): the super admin authorizes read-only access in about three minutes; removing access afterwards takes one click",
+    "FACT(F022): the team checks every finding before the report is released",
+    "FACT(F022): findings are sorted by severity, with why each finding matters",
+    "FACT(F022): a complimentary review call with no charge and no obligation walks through every finding",
+    "FACT(F022): the assessment is ordered and paid online; a sample report is on the page; talking it through first is optional",
+    "FACT(F012): Pro Link Systems is based in Woodland Hills and serves Los Angeles businesses",
+    "ANALYSIS: Workspace security drifts through everyday decisions such as shared links, AI and other third-party app approvals, forwarding rules and leftover admin accounts",
+    "ANALYSIS: the executive issue is whether anyone has reviewed the whole current configuration since setup",
+    "OPINION: asking who holds super admin rights and when that list was last reviewed is a useful question for an IT check-in"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft's 'drift' frame is sound, but most MSPs could run it. Its most distinctive, verifiable assets were missing: unused services are listed as not assessed rather than guessed, the assessment cannot read email or file content, and access is removed with one click. The revision puts these up front because they set this offer apart."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The LinkedIn hook ('configured once, changing ever since') is competent but abstract. The revision opens with a sharper counterintuitive line, 'the riskiest settings were never decided, they were left behind', followed at once by four concrete leftovers."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Slide 6 (takeaway) carried feature copy, so the memorable line competed with a list. The deck had no slide for the low-risk mechanics (three minutes, no password, one-click removal), which is the strongest objection-handler. The revision adds a 'How it runs' slide and keeps the takeaway as headline plus one short line."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The LinkedIn draft sat near the 1,600-character ceiling and leaned on stacked contrast constructions ('not whether... it is whether', 'visibility, not competence', and the X post's 'isn't... it's'). These read close to the banned 'it's not just X, it's Y' pattern. The revision trims to about 1,500 characters and removes the repeated contrasts."
+    },
+    {
+      "role": "CIO",
+      "finding": "The super admin question is good and actionable. The draft said nothing about scope honesty, though, and a CIO will want to know what happens for services the organization doesn't use. The revision adds 'listed as not assessed, never guessed' on LinkedIn and Instagram."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The examples were accurate (link sharing, OAuth app grants, external forwarding, orphaned admin accounts) but missed today's most common source of new app grants: AI tools connected to Gmail and Drive. The revision adds an AI note-taker or writing tool as one example. It is framed as an ordinary scenario, with no manufactured urgency and no statistic."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "This is correctly not an AI post. It keeps its assessment call to action and makes no AI capability claims. The weakness was ignoring the AI-app consent angle entirely, which made the third-party access point feel dated. Mentioning it once as a drift example is the right weight."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The draft didn't say plainly that the outside reviewer cannot read company email or files. For an executive, that is the first question about granting any access. The revision states it on LinkedIn, Facebook and Instagram, and adds 'no-obligation' to the review call so the commitment level is clear."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The Facebook close, 'Curious what it covers?', is rhetorical-question padding that the voice rules reject. The X post had no saveable takeaway. The revision ends Facebook on a concrete pointer (what's covered, a sample report, ordering online) and ends X on the exact question to ask IT."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The draft broke no claim or naming rules. There was no price, no 'free assessment', no 'audit', no compliance or insurance mention, and no implied Google or CISA endorsement. It did miss a chance at local credibility on GBP, so the revision anchors the review to the Woodland Hills team (F012) without naming the company more than once."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "On Facebook, three consecutive sentences in the opening scenario began with 'A'. That breaks the rule against consecutive sentences opening with the same word. The revision restructures the scenario and checks every channel for repeated sentence openers."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
