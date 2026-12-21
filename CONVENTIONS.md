@@ -1280,8 +1280,12 @@ that I would like to host on our site similarly". Every app follows this one pat
 - **Tags:** the same set as `/it-help-desk` (consent, Google tag for Ads + GA4, UET, the click-to-call conversion). No
   Hotjar or Clarity. SiteFootprint loads through `consent.js` here as on every page (next section).
 
-## Cloud Services Ads landing page (2026-12-20, Brian's brief; STAGING until he approves a release)
+## Cloud Services Ads landing page (2026-12-20, Brian's brief; released 2026-12-20, REL-20261220-C)
 
+- **Reference implementation (Brian, 2026-12-20):** `/los-angeles-cloud-services` and `/business-it-support` are the two
+  standardized PPC landing pages. The remaining Ads landing-page projects copy their structure: own header and footer,
+  hero with the form beside it, trust strip, three problem/delivery/benefit cards, pain-to-resolution table, approved
+  local proof, FAQ, closing CTA, the unchanged v5.6 form with a hidden `source_page`, and the same tags.
 - **`/los-angeles-cloud-services` is the Google Ads landing page for the "Cloud Services LA" ad group**, built the same
   way as `/business-it-support` and `/managed-it-services` (rules above apply word for word): `noindex, follow` with its
   self canonical, not in `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused header and footer
@@ -1299,9 +1303,12 @@ that I would like to host on our site similarly". Every app follows this one pat
   managed-service clients" (F001); the synced Google rating badge.
 - **Claims:** capability cards in the order cloud & hybrid migration, Microsoft 365 & Azure administration, cloud
   backup & disaster recovery (Azure infrastructure leads; Microsoft 365 licensing never does). No zero-downtime promise
-  (the only "zero downtime" is the Cooke's engagement wording F018 approves), no "immutable" (not a verified fact), no
-  recovery-time guarantee, no pricing, no savings figures; products named exactly as F021. Client proof: CR&R, Snitzer
-  and Cooke's in their `editorial/clients.json` wording (F018), with no links off the page.
+  (the only "zero downtime" is the Cooke's engagement wording F018 approves), no "immutable" (Brian 2026-12-20: only
+  for a backup service that a verified fact says is configured that way; no fact does yet), no recovery-time
+  guarantee, no pricing, no savings figures; products named exactly as F021. Client proof: CR&R, Snitzer and Cooke's in
+  their `editorial/clients.json` wording (F018), with no links off the page. Snitzer's card also gives its approved
+  `metric` ("over 90% of the firm's environment runs on Microsoft Azure"; Brian 2026-12-20): one client's result,
+  never a promise to a prospect.
 - **Form:** the standard v5.6 lead form (`/contact-form.js`, `/api/contact`, both unchanged): Full name (optional),
   Email, Phone, Company name (optional), Message (optional; placeholder "Tell us about your cloud environment, migration
   plans or current IT challenges."); email OR phone is the only requirement; button "Request a Free Cloud
@@ -1309,6 +1316,9 @@ that I would like to host on our site similarly". Every app follows this one pat
   the notification and the database even when JavaScript is off.
 - **Tags:** the same set as `/cloud-services` and `/business-it-support` (consent, Google tag for Ads + GA4, UET, the
   click-to-call conversion). No Hotjar or Clarity; SiteFootprint through `consent.js` as on every page.
+- **Release decisions (Brian, 2026-12-20):** the visitor confirmation email keeps the frozen "Free IT Consultation"
+  wording (no cloud-specific template); inquiries from this page are the `cloud_services` family in the war-room lead
+  ledger (no change to conversion definitions or form processing).
 
 ## SiteFootprint session replay (2026-12-17, Brian; live since 2026-12-17, REL-20261217-A)
 
