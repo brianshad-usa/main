@@ -311,7 +311,7 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
 
 Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noticing
 (diagnosis: `C:\Googleads\LEAD_DROP_FINDINGS_2026-11-09.md`). Keep the forms simple, durable and measured:
-- **Markup (57 forms; 55 until the IT Support Ads landing page, 2026-12-17; 56 until the Cloud Services Ads landing page, 2026-12-20):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
+- **Markup (56 forms; 55 until the IT Support Ads landing page, 2026-12-17):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
   so it still works when JavaScript or the script doesn't load: `/api/contact` answers a classic POST with a
   thank-you page (303 → `/api/contact?received=PLS-…`) or, when there is no way to reply, a page that names the
   problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels (owner, 2026-12-16):
@@ -320,10 +320,9 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   BOTH an `email` field and a `phone` field, so a visitor can send with either (the Ads landing page got its phone
   field 2026-12-16); and each form's intro ends "Simply provide an email address or phone number so we can get in
   touch." (The IT Support Ads landing page, `/business-it-support`, uses the owner's 2026-12-17 wording instead:
-  "Please provide either your email address or phone number so we can reach you."; so does the Cloud Services Ads
-  landing page, `/los-angeles-cloud-services`, owner 2026-12-20.) Never write "name and email are
+  "Please provide either your email address or phone number so we can reach you.") Never write "name and email are
   required" or "Fields marked * are required" (check 19).
-- **One script: `/contact-form.js?v=…` handles all 57 forms** (contact.html's inline handler and
+- **One script: `/contact-form.js?v=…` handles all 56 forms** (contact.html's inline handler and
   `assets/js/lead-form-ux.js` were retired 2026-12-15). One press sends at once (button disabled while sending);
   a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors
   are retried automatically (1.5 s, 4 s, 9 s; 20 s per request); offline, the message waits for the connection;
@@ -336,7 +335,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   (prominent) and the page's own phone line. Never "check your inbox" when nothing was sent. The script writes it
   over each page's own panel text, so the panel markup and design stay as they are.
 - **Cache-buster:** pages load `/contact-form.js?v=…`. Browsers keep the script for 24 h + 7 d stale
-  (`_headers`), so **bump `?v=` on every page that loads it (62 as of 2026-12-20: the 57 forms + 5 form-less
+  (`_headers`), so **bump `?v=` on every page that loads it (61 as of 2026-12-17: the 56 forms + 5 form-less
   pages) whenever `contact-form.js` changes**; `tests/contact-form-client.test.mjs` fails unless every lead page
   loads the script's own `VERSION`, and an unversioned reference fails check 19.
 - **Conversions:** the Google Ads conversion (`transaction_id` = the reference, one per inquiry), UET
@@ -712,8 +711,7 @@ generator (blog, GBP posts, social, SEO engine).
   (hero fact + reviews block), `/managed-it-services` (hero fact), `/why-pro-link-systems` (testimonials lead),
   and as a `hero-note` line under the hero buttons on `/managed-it-services-pricing-los-angeles`, Woodland Hills,
   Downtown LA and (Brian, 2026-12-14) `/managed-it-services-los-angeles`, plus (Brian, 2026-12-17) the hero badge on
-  the IT Support Ads landing page `/business-it-support`, and (Brian's brief, 2026-12-20) the hero badge on the Cloud
-  Services Ads landing page `/los-angeles-cloud-services`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
+  the IT Support Ads landing page `/business-it-support`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
   count or rating to blog posts, legal/privacy pages or the security-assessment / self-service pages. The star is
   an inline `aria-hidden` SVG directly after the number (a typed ★ there would break the "X average Google
   rating" phrasing). Downtown LA is a `gen_location_pages.py` page, but its body is hand-edited (the generator
@@ -1279,46 +1277,6 @@ that I would like to host on our site similarly". Every app follows this one pat
   With an IT Expert". No employee-count, business-email or qualification questions on this page.
 - **Tags:** the same set as `/it-help-desk` (consent, Google tag for Ads + GA4, UET, the click-to-call conversion). No
   Hotjar or Clarity. SiteFootprint loads through `consent.js` here as on every page (next section).
-
-## Cloud Services Ads landing page (2026-12-20, Brian's brief; released 2026-12-20, REL-20261220-C)
-
-- **Reference implementation (Brian, 2026-12-20):** `/los-angeles-cloud-services` and `/business-it-support` are the two
-  standardized PPC landing pages. The remaining Ads landing-page projects copy their structure: own header and footer,
-  hero with the form beside it, trust strip, three problem/delivery/benefit cards, pain-to-resolution table, approved
-  local proof, FAQ, closing CTA, the unchanged v5.6 form with a hidden `source_page`, and the same tags.
-- **`/los-angeles-cloud-services` is the Google Ads landing page for the "Cloud Services LA" ad group**, built the same
-  way as `/business-it-support` and `/managed-it-services` (rules above apply word for word): `noindex, follow` with its
-  self canonical, not in `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused header and footer
-  (`OWN_CHROME` in `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads session is told before
-  its URL, form or tags change. Only the Ads session moves the ad's final URL, and only after Brian approves.
-- **`/cloud-services` stays the organic cloud page** (`index, follow`, in the menu, footer, `sitemap.xml` and
-  `llms.txt`); its content, metadata, structured data, links and redirects are untouched, and the campaign sitelink
-  "Cloud Solutions LA" keeps pointing there. `/cloud-migration-services-la` was rejected as the URL: the `_redirects`
-  rule `/cloud-migration*` sends it to `/cloud-services`.
-- **Owner's hero copy (2026-12-20):** H1 "Los Angeles Cloud Services, Migration & Management"; subheadline "Secure
-  Microsoft 365, Azure, hybrid cloud infrastructure, and restore-tested cloud backups for Los Angeles and Woodland
-  Hills businesses with 10 to 200 employees."; "Call Now: 1-800-890-6133"; CTA "Request a Free Cloud Consultation"
-  (never a free assessment or a free migration plan); trust strip "15-minute average ticket first-response time"
-  (F003: a ticket metric, never a response promise for new inquiries), "Since 1999" (F012), "24/7 response for
-  managed-service clients" (F001); the synced Google rating badge.
-- **Claims:** capability cards in the order cloud & hybrid migration, Microsoft 365 & Azure administration, cloud
-  backup & disaster recovery (Azure infrastructure leads; Microsoft 365 licensing never does). No zero-downtime promise
-  (the only "zero downtime" is the Cooke's engagement wording F018 approves), no "immutable" (Brian 2026-12-20: only
-  for a backup service that a verified fact says is configured that way; no fact does yet), no recovery-time
-  guarantee, no pricing, no savings figures; products named exactly as F021. Client proof: CR&R, Snitzer and Cooke's in
-  their `editorial/clients.json` wording (F018), with no links off the page. Snitzer's card also gives its approved
-  `metric` ("over 90% of the firm's environment runs on Microsoft Azure"; Brian 2026-12-20): one client's result,
-  never a promise to a prospect.
-- **Form:** the standard v5.6 lead form (`/contact-form.js`, `/api/contact`, both unchanged): Full name (optional),
-  Email, Phone, Company name (optional), Message (optional; placeholder "Tell us about your cloud environment, migration
-  plans or current IT challenges."); email OR phone is the only requirement; button "Request a Free Cloud
-  Consultation". A hidden `source_page` = `los-angeles-cloud-services` (the contact page's pattern) names the page in
-  the notification and the database even when JavaScript is off.
-- **Tags:** the same set as `/cloud-services` and `/business-it-support` (consent, Google tag for Ads + GA4, UET, the
-  click-to-call conversion). No Hotjar or Clarity; SiteFootprint through `consent.js` as on every page.
-- **Release decisions (Brian, 2026-12-20):** the visitor confirmation email keeps the frozen "Free IT Consultation"
-  wording (no cloud-specific template); inquiries from this page are the `cloud_services` family in the war-room lead
-  ledger (no change to conversion definitions or form processing).
 
 ## SiteFootprint session replay (2026-12-17, Brian; live since 2026-12-17, REL-20261217-A)
 
