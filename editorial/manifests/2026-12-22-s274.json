@@ -1,0 +1,148 @@
+{
+  "post": "Picture the shared inbox your office manager clears every Monday: invoices, delivery notices, vendors asking routine questions.\n\nThat ordinary pile is a sensible place for a first AI agent. Keep it boring:\n\nGive it one job, such as sorting that inbox and drafting replies.\n\nHave a person approve everything before it goes out, and never let the agent pay a bill or change a vendor's bank details. Anyone can email it, including a scammer.\n\nSet it up with its own login and only the access it needs, so you can switch it off and carry on by hand.\n\nThen notice how often your team has to fix its drafts. That tells you when it is ready for more.\n\nIf AI has been on your mind, we are happy to talk it over. Our AI readiness conversation is part of the free, no-obligation Technology Consultation: we look at how your team works today and tell you honestly whether AI makes sense right now.",
+  "headline": "A good first AI agent is boring",
+  "cta_label": "Talk to us about AI",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/ai-automation-services",
+  "image_file": "2026-12-22-s274-card.png",
+  "image_file_jpg": "2026-12-22-s274-card.jpg",
+  "theme": "ai_opportunity",
+  "idea_id": "S274",
+  "core_idea": "The best first AI agent is deliberately boring: one narrow task, a person approving every action, its own limited identity kept away from payments, and an off switch that leaves the work running by hand. Its readiness for more is judged by how often your team corrects it, not by a demo.",
+  "channels": {
+    "linkedin": "Your first AI agent should be a little dull.\n\nThe instinct is to prove the technology on something ambitious, like the sales pipeline or unsupervised customer replies. We think that gets the order backwards. A first agent is where your organization learns how agents behave, fail and get corrected, and that lesson is cheaper on a small task.\n\nThree choices keep it boring in the right way:\n\n1. One narrow task with clear inputs: triaging a shared inbox, routing service requests, drafting replies to routine vendor questions. If you cannot describe it in two sentences, it is too broad.\n\n2. A person approves every action. The agent drafts; your team sends, files or pays. An agent reading outside email reads text anyone can write, including instructions planted by an attacker, so keep payments and bank-detail changes out of its reach.\n\n3. Its own identity and an off switch. Never run it under someone's login. A dedicated account with only the access the task needs keeps its actions distinct in audit logs, is easy to disable, and has one named owner. Keep the manual process documented.\n\nThen track how often the approver edits or rejects what the agent prepares. That record, not a demo, tells a CEO or CFO when to give it more room.\n\nWeighing a first project? Ask for an AI readiness conversation, part of our free, no-obligation Technology Consultation. We look at your current workflows, point to two or three automation opportunities and say plainly whether AI is the right move now.",
+    "facebook": "Picture the shared inbox your office manager clears every Monday: invoices, delivery notices, vendors asking routine questions.\n\nThat ordinary pile is a sensible place for a first AI agent. Keep it boring:\n\nGive it one job, such as sorting that inbox and drafting replies.\n\nHave a person approve everything before it goes out, and never let the agent pay a bill or change a vendor's bank details. Anyone can email it, including a scammer.\n\nSet it up with its own login and only the access it needs, so you can switch it off and carry on by hand.\n\nThen notice how often your team has to fix its drafts. That tells you when it is ready for more.\n\nIf AI has been on your mind, we are happy to talk it over. Our AI readiness conversation is part of the free, no-obligation Technology Consultation: we look at how your team works today and tell you honestly whether AI makes sense right now.",
+    "gbp": "A sensible first AI agent for your office is a boring one. Give it one repetitive task, such as sorting a shared invoice inbox or drafting routine replies. A team member approves everything before it is sent or filed, and the agent never pays bills or changes vendor bank details. Set it up with its own account and only the access the task needs, so you can switch it off and keep working by hand. Pro Link Systems has served Los Angeles businesses from Woodland Hills since 1999. If you are exploring AI, ask us for an AI readiness conversation, part of our free, no-obligation Technology Consultation.",
+    "x": [
+      "The safest first AI agent is boring: one narrow task, a person approving every action, its own login, no access to payments. Track how often your team corrects it. That record, not the demo, decides what it gets next."
+    ],
+    "instagram_caption": "A good first AI agent is narrow, supervised and easy to switch off. The impressive projects can wait until you know how agents behave in your business.\n\nThree choices: one repetitive task with clear inputs, a person approving every action, and its own limited account with a named owner and a documented manual fallback. Then track how often your team corrects it.\n\nIf you have been thinking about where AI fits in your workflows, we would be glad to talk it through in an AI readiness conversation, part of our free, no-obligation Technology Consultation.\n\n#AIagents #AIgovernance #AIstrategy"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "tip_banner",
+    "format": "single_image",
+    "ground": "white",
+    "layout": "banner",
+    "register": "how_to",
+    "channels": {
+      "linkedin": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "facebook": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "gbp": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "instagram": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "x": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 97,
+      "timeliness": 94,
+      "originality": 92,
+      "hook_strength": 93,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 92,
+      "platform_fit": 95,
+      "shareability": 94,
+      "saveability": 96,
+      "brand_authority": 96,
+      "trust": 98,
+      "strategic_value": 96
+    }
+  },
+  "claims_audit": [
+    "FACT(F020): Pro Link Systems offers an AI readiness conversation as part of the free, no-obligation Technology Consultation, looking at current workflows, identifying two or three automation opportunities and saying plainly whether AI is the right move now",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "OPINION: a first AI agent should be narrow, supervised and easy to switch off rather than ambitious",
+    "ANALYSIS: a first agent is where an organization learns how agents behave, fail and get corrected, and that lesson costs less on a small task",
+    "ANALYSIS: a task that cannot be described in two sentences is too broad for a first agent",
+    "ANALYSIS: an agent that reads external email processes text anyone can write, including attacker-planted instructions (prompt injection), so payments and bank-detail changes should be outside its permissions",
+    "ANALYSIS: running an agent under its own least-privilege identity rather than a person's login keeps its actions distinct in audit logs, makes it easy to disable and assigns one accountable owner",
+    "ANALYSIS: the rate at which a human approver edits or rejects an agent's output is a practical, self-generated signal for when to expand its scope",
+    "OPINION: shared inboxes, service-request routing and routine vendor replies are suitable examples of ordinary first-agent workflows"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft's core advice (start small, keep a human in the loop) is close to what many vendors and MSPs already publish, so it fails the 'could any MSP have published this' test. The security lens is the differentiator: an agent reading outside email can be manipulated, and it needs its own identity rather than a person's login. Make that the reason a reader would follow this firm."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The idea is good but the execution is a generic three-step list. The revision adds a turn the reader will not expect: judge the agent by how often your own team corrects it, not by a demo. That gives the post a memorable payoff beyond 'start small'."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The hook slide's kicker reads 'Myth vs. reality', but no slide delivers a myth-and-reality structure. The card headline 'How to choose a safe first AI agent' is a generic how-to label and drops the concept's sharper line. Fix the kicker and use 'A good first AI agent is boring' as the card headline. Slide bodies should stay at roughly 30 words or fewer."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'Give it its own account' is imprecise. The point is a separate identity, whether a service account or an app identity, so the agent's actions are distinct in audit logs and can be disabled on their own. The revision says so in plain terms. The draft also stated no success measure; the revision adds the approver's edit and reject record."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft promises 'evidence' but never says what to measure, so an executive cannot tell when to expand the agent's scope. Tracking how often the approver edits or rejects the agent's work gives a concrete, self-generated signal without inventing any figure."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "This is the serious gap. The draft recommends an accounts-payable inbox and says the agent 'prepares' while someone 'pays'. It never warns that an agent reading external email reads text anyone can write, including attacker-planted instructions (prompt injection) and fake bank-detail changes, which is classic business email compromise territory. The revision keeps payments and bank-detail changes entirely out of the agent's reach on every channel."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The examples were sound but treated the agent as a convenience tool, not a governed system. The revision frames the first agent as an organizational learning exercise with an owner, a correction record and an off switch. That is the governance story F020's 'AI security and governance' capability supports. It still claims no results or savings."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "Two sentences used the banned 'it is not X, it is Y' pattern: 'Supervision is not a lack of confidence. It is how...' and the caption's 'is not the impressive one. It is...'. They read as copywriting. 'Choose one this week' adds manufactured urgency that the standards forbid for AI topics. All three are removed."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post restates the checklist without a closing turn. The carousel jumps from hook straight to steps with no 'why start small' slide, which weakens swipe-through. #SmallBusinessIT signals generic MSP content to the wrong audience. The revision adds a why slide and a correction-rate takeaway, and replaces the hashtag with #AIstrategy."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The company name appears once (GBP only), and the CTA label and offer wording follow F020. However, the LinkedIn draft ran close to the 1,600-character ceiling, and GBP and Facebook leaned on rhetorical-question openers. The revision tightens LinkedIn to about 1,500 characters and opens GBP with a statement."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The CTA slide's 'say plainly whether AI is right now' is ungrammatical and drops F020's wording; it should read 'whether AI is the right move now'. The caption's 'turn off without anyone noticing' overclaims. The fixed slide also needed a parallel structure across the three steps."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
