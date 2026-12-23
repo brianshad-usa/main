@@ -1,0 +1,163 @@
+{
+  "post": "Picture the Friday before a holiday weekend. Everyone leaves early, and a bookkeeper's stolen password gets used from somewhere it has never been used before.\n\nYour security software notices and sends an alert. It lands in an inbox nobody opens until Tuesday, and by then the intruder has had days to look around and copy files.\n\n24/7 SOC monitoring closes that gap: a security operations center watches alerts from your computers, email and logins and reviews the suspicious ones, holidays included.\n\nWhoever does the watching, decide before you close who may lock an account without calling you first. Tell them which staff will be traveling.\n\nIf your after-hours plan is mostly hope, our team can talk it through with you in a free, no-obligation Technology Consultation.",
+  "headline": "What will you do at 3 a.m. without calling me?",
+  "cta_label": "Talk to our team",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/cybersecurity-services",
+  "image_file": "2026-12-23-s341-card.png",
+  "image_file_jpg": "2026-12-23-s341-card.jpg",
+  "theme": "solutions",
+  "idea_id": "S341",
+  "core_idea": "Attackers favor long weekends because nobody reads the alerts. 24/7 SOC monitoring puts people on those alerts, but it only changes the outcome if the organization has answered one question in advance: what may be done at 3 a.m. without calling anyone?",
+  "channels": {
+    "linkedin": "An alert that fires at 11 p.m. on the Friday before a long weekend is only as useful as the person who reads it, and what that person is allowed to do.\n\nMost growing organizations own reasonable security tools: endpoint protection, MFA, Microsoft 365 logging. Fewer have anyone watching them once the office empties. An intruder who gets in Friday evening and is spotted Tuesday morning has had days to move between accounts, find the file shares that matter and copy data out.\n\n24/7 SOC monitoring is built for that gap. A security operations center pulls signals from endpoints, identity and email into a SIEM, connects related events and has people review what the tools flag, holidays included.\n\nWatching is half the answer. A service that can only email you at 3 a.m. has moved the unread inbox, not removed it.\n\nThe useful question for any provider, ours included: what will you do at 3 a.m. without calling me, and what will you only tell me about?\n\nPut the answer in writing before the next closure:\n- Reversible steps, pre-approved: isolating a laptop, disabling an account, signing out active sessions.\n- One executive reachable for anything bigger, such as shutting down a server.\n- A list of who is traveling and where, so their logins abroad are not chased as an intruder's.\n\nPro Link Systems deploys and manages 24/7 SOC and SIEM monitoring as part of managed security. If you want to pressure-test your after-hours plan, talk with our team in a free, no-obligation Technology Consultation.",
+    "facebook": "Picture the Friday before a holiday weekend. Everyone leaves early, and a bookkeeper's stolen password gets used from somewhere it has never been used before.\n\nYour security software notices and sends an alert. It lands in an inbox nobody opens until Tuesday, and by then the intruder has had days to look around and copy files.\n\n24/7 SOC monitoring closes that gap: a security operations center watches alerts from your computers, email and logins and reviews the suspicious ones, holidays included.\n\nWhoever does the watching, decide before you close who may lock an account without calling you first. Tell them which staff will be traveling.\n\nIf your after-hours plan is mostly hope, our team can talk it through with you in a free, no-obligation Technology Consultation.",
+    "gbp": "Los Angeles offices empty out for the holidays, and the quiet suits an intruder: an account taken over Friday night and noticed Tuesday has had days to spread. Before your closure, ask your IT team or provider one question: what will you do at 3 a.m. without calling me? Then settle three things in writing: who reads after-hours alerts, who may lock an account or isolate a laptop without approval, and which staff will be traveling. 24/7 SOC monitoring, part of managed security, puts a security operations center on those alerts nights, weekends and holidays. Our Woodland Hills team can talk through your coverage in a free, no-obligation Technology Consultation.",
+    "x": [
+      "Ask your security provider one question before the long weekend: what will you do at 3 a.m. without calling me? If the answer is \"email you,\" the unread inbox has moved, not gone. Pre-approved authority to act is what makes 24/7 SOC monitoring worth having."
+    ],
+    "instagram_caption": "Long weekends are good for your team and, unfortunately, good for intruders. An account taken over after everyone leaves on Friday can be misused until Tuesday before anyone reads the alert. Swipe through for how 24/7 SOC monitoring changes that, the one question to ask whoever watches your alerts, and what to put in writing before the next holiday closure. If you would like a second set of eyes on your after-hours plan, talk with our team as part of a free, no-obligation Technology Consultation. #Cybersecurity #ManagedSecurity #SmallBusinessIT"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "stat",
+    "format": "single_image",
+    "ground": "navy",
+    "layout": "stat_hero",
+    "register": "stat_insight",
+    "channels": {
+      "linkedin": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "facebook": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "gbp": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "instagram": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      },
+      "x": {
+        "style": "stat",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "stat_hero",
+        "register": "stat_insight"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 95,
+      "originality": 92,
+      "hook_strength": 94,
+      "educational_value": 96,
+      "technical_accuracy": 97,
+      "executive_value": 97,
+      "writing_quality": 95,
+      "visual_sophistication": 93,
+      "platform_fit": 96,
+      "shareability": 95,
+      "saveability": 96,
+      "brand_authority": 96,
+      "trust": 97,
+      "strategic_value": 96
+    }
+  },
+  "claims_audit": [
+    "FACT(F021): Pro Link Systems deploys and manages 24/7 SOC (security operations center) and SIEM monitoring as part of managed security.",
+    "FACT(F021 rule): '24/7' is used only for SOC monitoring. No phone, on-site, in-house SOC team, analyst count, response-time or containment-capability claims are made about Pro Link Systems. 'Ours included' invites the reader to question us and asserts nothing about our answer.",
+    "FACT(F012): Woodland Hills location is referenced in GBP.",
+    "GENERAL EXPLANATION: a SOC collects signals from endpoints, identity and email into a SIEM, correlates events and has people review flagged activity. This is a category description, not a Pro Link performance claim.",
+    "GENERAL EXPLANATION: device isolation, account disabling and session sign-out are reversible containment steps; server shutdown is a larger business decision. This is standard practice, not a product claim.",
+    "ANALYSIS: unattended nights, weekends and holidays give an intruder time before detection. Argued qualitatively, with no statistic.",
+    "ANALYSIS: an intrusion starting Friday night and found Tuesday allows days of lateral movement and data exfiltration.",
+    "ANALYSIS: many growing organizations own security tools but have no one watching them after hours. Qualitative, with no number.",
+    "OPINION: monitoring without pre-agreed authority to act relocates the unread inbox rather than removing it.",
+    "ANALYSIS: holiday travel produces legitimate unusual-location logins that should be communicated in advance.",
+    "ANALYSIS: the question to ask and the written-authority advice apply with or without Pro Link Systems.",
+    "BRAND RULE: one invitation per channel, framed as part of the free, no-obligation Technology Consultation and worded differently on each channel. It is never called an assessment or audit, and no client is named or implied. The company is named once, on LinkedIn only."
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft's insight stops at 'nobody reads the alert,' which almost any MSP could post before a holiday. The revision adds a sharper argument: a monitoring service that can only email you at 3 a.m. has moved the unread inbox, not removed it. Containment authority and a reachable executive are the real decisions."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The LinkedIn line 'That is reasoning rather than a statistic, but it is hard to argue with' is defensive and breaks the voice. It is cut. The truth discipline now shows through plain qualitative argument instead of commentary about it."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel has no slide for the turn. It goes from 'how it works' straight to 'questions.' The revision adds an insight slide ('Watching is half of it') so the progression matches the guide: hook, problem, why it matters, insight, what to do, takeaway, CTA. Body copy stays within roughly two lines per panel."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "LinkedIn ran past the 1,600-character ceiling. It is tightened to about 1,500. In Facebook, consecutive sentences across the first paragraph break both opened with 'The' ('The office closes...' / 'The security software...'). Both are fixed."
+    },
+    {
+      "role": "CIO",
+      "finding": "The three questions omitted the decision that actually stalls containment over a holiday: which executive is reachable when a call exceeds pre-approved authority. They also ignored holiday travel, which floods monitoring with legitimate unusual-location logins. Both are now in the guidance."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft is technically sound but implied detection alone solves the problem. The revision makes clear that the value depends on agreed containment authority. It also keeps 'copy data out before anything is encrypted,' which correctly reflects modern exfiltration-first ransomware. It does not claim Pro Link's SOC performs any containment action, because F021 does not support that."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The draft correctly avoids 'AI-powered SOC' language that F021 does not support, and none is added. The remaining weakness is that automated triage is a live 2026 question. It is deliberately left out rather than asserted without a source."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "'Ask your IT provider' excluded readers with internal IT staff, the website's stated audience since the redesign. It now reads 'your IT team or provider.' The CTAs on LinkedIn, Facebook, GBP and Instagram were nearly identical ('our team is glad to'). Each is now worded differently."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post restated the hook instead of compressing the strongest idea. It now leads with the 'moved the unread inbox' observation, which is more quotable and more shareable. The travel tip gives Facebook and Instagram a concrete, saveable action."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "GBP lacked any local anchor beyond 'Los Angeles offices.' It now places the team in Woodland Hills (F012). The company is named once only, on LinkedIn. 24/7 is used solely for SOC monitoring, and nothing is called an assessment or audit. The draft's 'review your coverage' on GBP edged toward assessment language and is reworded to 'talk through.'"
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The claims audit's 'FACT(F012-adjacent...)' label was imprecise, and the general SOC explanation was mislabeled as a verified fact. The audit is relabeled. The card headline is also sharpened from a descriptive tagline into a statement of the post's argument."
+    },
+    {
+      "role": "Senior Technology Editor / Copy Editor",
+      "finding": "Three channels sat at or past their doctrine limits. LinkedIn ran close to the 1,600-character ceiling, Facebook was at or over 900, and GBP was near 700, with room only for a generic list. Each channel has been tightened to sit inside its range with margin. The Facebook duplicate ('That alert lands... Long weekends give an intruder days') has been merged into one sentence."
+    },
+    {
+      "role": "CIO / Executive Audience Representative (originality, the any-MSP test)",
+      "finding": "The pre-agreed-authority angle was right but stated passively ('settle three things'), so it still read like a holiday checklist any MSP could post. The revision gives executives one portable question to ask any provider, 'ours included': what will you do at 3 a.m. without calling me, and what will you only tell me about? That question becomes the spine on LinkedIn, X, GBP and the carousel turn. It is the line a reader forwards. It also signals confidence that a generic vendor post would not."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "'Isolate a laptop or disable an account' was the only definition of pre-approved action. It did not separate reversible containment from decisions that need an executive. The revision names reversible steps (isolate a device, disable an account, sign out active sessions) as the pre-approved tier. It names shutting down a server as the kind of call that needs a reachable executive. This is accurate, practical guidance that works without us, and it makes no claim about Pro Link Systems' response actions or times."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
