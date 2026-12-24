@@ -1,0 +1,178 @@
+{
+  "post": "Picture a Monday morning when the system that runs your orders won't start.\n\nIn one version, everyone scrambles. Nobody knows how long the fix will take, and customers start calling before you have an answer.\n\nIn the other, your IT team says it will be back by early afternoon, with only this morning's entries to redo. They can say that because they have restored it before, timed it, and checked that people could log in and work afterward.\n\nThe difference comes from answering two questions ahead of time: how long can the business go without this system, and how much recent work could we afford to redo? Those answers are really promises to your customers.\n\nOne question worth asking IT this week: when did we last actually restore it, and what has changed since?",
+  "headline": "Your real recovery time is the last one you measured",
+  "cta_label": "Schedule a consultation",
+  "cta_type": "BOOK",
+  "cta_url": "https://prolinksystems.com/contact",
+  "image_file": "2026-12-24-s096-card.png",
+  "image_file_jpg": "2026-12-24-s096-card.jpg",
+  "theme": "ransomware",
+  "idea_id": "S096",
+  "core_idea": "A business's real recovery time objective is whatever its last restore test measured, and that number is the fine print on promises it already makes to customers. The number also expires: every migration, new cloud app or sign-in change since the test makes it less true. Proving it means restoring the whole path, including identity and dependencies, not reading backup reports.",
+  "channels": {
+    "linkedin": "Your real recovery time objective is whatever your last restore test took. If nobody has run one, the number is unknown, and your customers will be the ones who measure it.\n\nRecovery time objective (how long a system can be down) and recovery point objective (how much recent work you can afford to lose) sound like IT vocabulary. In practice they are the fine print on promises you already make: orders ship when you said, client files arrive on schedule, payroll lands.\n\nThat reframing changes who sets the targets. A CFO knows which customer promise breaks first if the order system is out for an afternoon. An operations lead knows how much of yesterday's work would be painful to re-enter. IT owes the business a backup schedule that matches the second answer and evidence for the first.\n\nEvidence means restoring, not reading job reports. A restore shows how long recovery takes and whether the data is usable. It also exposes dependencies. Today the order system is often a cloud app reached through a single sign-in, so a restored database is no use if identity, MFA or the network are not back. After ransomware, confirming which copies are clean adds time too.\n\nThe measured number also expires. Every migration, new SaaS tool or sign-in change since the last test makes it a little less true.\n\nThis is why Pro Link Systems verifies backups by restore testing rather than trusting job reports.\n\nWorth an hour this quarter: list your three most important customer promises, then ask IT what recovery time each implies, when it was last proven, and what has changed since.",
+    "facebook": "Picture a Monday morning when the system that runs your orders won't start.\n\nIn one version, everyone scrambles. Nobody knows how long the fix will take, and customers start calling before you have an answer.\n\nIn the other, your IT team says it will be back by early afternoon, with only this morning's entries to redo. They can say that because they have restored it before, timed it, and checked that people could log in and work afterward.\n\nThe difference comes from answering two questions ahead of time: how long can the business go without this system, and how much recent work could we afford to redo? Those answers are really promises to your customers.\n\nOne question worth asking IT this week: when did we last actually restore it, and what has changed since?",
+    "gbp": "Los Angeles business owners: your recovery plan is really a list of promises to your customers. Take each key system and ask two plain questions. First, how long could we be without it before a customer notices? Second, how much recent work could we afford to re-enter? Then ask your IT provider when that system was last restored from backup, how long it took, whether people could sign in and work afterward, and what has changed since. Pro Link Systems verifies backups by restore testing rather than job reports, so recovery time is known before it is needed. To talk through your own answers, Schedule a Technology Consultation.",
+    "x": [
+      "The recovery time in your plan is a hope. The time your last restore test took is the fact. Every system change since then makes that fact a little older. If no one has run a test, your customers will measure it for you."
+    ],
+    "instagram_caption": "Recovery time and recovery point objectives sound like IT jargon. In practice they are promises your business already makes: orders ship when you said, appointments happen, invoices go out on time.\n\nTwo plain questions set the targets for each key system. First, how long can we be without it? Second, how much recent work could we afford to redo?\n\nProving them takes a real restore, timed, with people signing in and working afterward. A backup report only says a copy exists. And every change since the last test makes the answer a little older.\n\nSave this for your next conversation with IT.\n\n#BusinessContinuity #CyberResilience #ITLeadership"
+  },
+  "carousel": {
+    "png": [
+      "2026-12-24-s096-01.png",
+      "2026-12-24-s096-02.png",
+      "2026-12-24-s096-03.png",
+      "2026-12-24-s096-04.png",
+      "2026-12-24-s096-05.png",
+      "2026-12-24-s096-06.png",
+      "2026-12-24-s096-07.png"
+    ],
+    "jpg": [
+      "2026-12-24-s096-01.jpg",
+      "2026-12-24-s096-02.jpg",
+      "2026-12-24-s096-03.jpg",
+      "2026-12-24-s096-04.jpg",
+      "2026-12-24-s096-05.jpg",
+      "2026-12-24-s096-06.jpg",
+      "2026-12-24-s096-07.jpg"
+    ]
+  },
+  "variety": {
+    "style": "photo_light",
+    "format": "carousel",
+    "ground": "photo",
+    "layout": "photo",
+    "register": "client_value",
+    "channels": {
+      "linkedin": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "facebook": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "gbp": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "instagram": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      },
+      "x": {
+        "style": "photo_light",
+        "format": "carousel",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "client_value"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 90,
+      "originality": 94,
+      "hook_strength": 95,
+      "educational_value": 96,
+      "technical_accuracy": 97,
+      "executive_value": 96,
+      "writing_quality": 96,
+      "visual_sophistication": 94,
+      "platform_fit": 95,
+      "shareability": 94,
+      "saveability": 96,
+      "brand_authority": 96,
+      "trust": 98,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "FACT(F013): Pro Link Systems verifies backups by restore testing, not job reports",
+    "FACT: 'Schedule a Technology Consultation' / 'Schedule a consultation' is the website's own CTA wording; the consultation is not described as an assessment or as free",
+    "ANALYSIS: recovery time objective means how long a system can be down; recovery point objective means how much recent work can be lost",
+    "ANALYSIS: backup frequency determines achievable recovery point; restore testing provides evidence for recovery time",
+    "ANALYSIS: many business systems are now cloud apps reached through one sign-in, so identity, MFA and network are part of the recovery path",
+    "ANALYSIS: system changes made after a restore test (migrations, new SaaS tools, sign-in changes) reduce confidence in the measured recovery time",
+    "ANALYSIS: ransomware recovery adds time to confirm which backup copies are clean (no figure given)",
+    "ANALYSIS: business leaders, not IT alone, are best placed to set recovery targets based on customer commitments",
+    "OPINION: an untested recovery time is effectively unknown, and customers experience the real one",
+    "OPINION: listing three key customer promises and asking what recovery time each implies is a worthwhile quarterly exercise",
+    "NO NUMBERS: no statistics used; no client named or implied; company named once per channel; no vendor or product named"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft does not clear the 'could any MSP publish this' test. 'RTO and RPO are customer promises' is a sound reframe but a familiar one, and only the F013 restore-testing line marks it as ours. The revision needs a sharper, ownable insight: your real recovery time is whatever your last restore test measured, and a restored system is not the same as a working one."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The same lines repeat across channels: 'tell customers something true', 'proof turns a target into a promise' and 'calm'. The doctrine requires a distinct expression per channel, so each channel now carries a different facet: the measured-versus-assumed RTO on LinkedIn and X, the Monday scenario on Facebook, the dependency catch on Instagram, and the provider questions on GBP."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The card headline 'Know exactly when you're back, before anything breaks' overpromises with 'exactly' and reads as a slogan. The carousel has no visual turn after the proof slide. The revision gives the card a declarative, website-register headline and adds a 'restored is not working' slide, so the sequence has a real reversal for the renderer's hierarchy to carry."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "RPO is never connected to backup frequency, which is the one lever that actually sets it. The revision states that IT owes the business a backup schedule matching the work-loss answer, plus evidence for the downtime answer."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft treats recovery as restoring one server. In practice, recovery time is set by the dependency chain: sign-in, network and connected cloud apps. A restored order system that no one can log into is still down. The revision adds this, which is the most useful and least generic point in the package."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft mentions ransomware but implies a restore test fully predicts ransomware recovery. It does not, because confirming which copies are clean adds time before restoration begins. The revision says so plainly, without inventing figures."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "No weakness, for a specific reason: this is correctly a resilience post, not an AI post. Forcing AI into it would manufacture relevance, which the standards forbid. It keeps the normal consultation call to action, as it should."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The closing exercise is good but open-ended ('list your most important customer promises'). Bounding it to three promises and an hour this quarter makes it something an executive will actually do and forward."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post is a compressed LinkedIn paragraph with no edge. The Instagram caption gives no save prompt even though the content is a reusable checklist for an IT conversation. The revision sharpens X to a plan-versus-fact contrast and adds a plain save line on Instagram."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The X post uses the banned 'isn't X. It's Y' construction. The draft also leans on 'peace of mind' and 'reward is calm', which drift toward soft marketing. The revision removes the construction and lets the operational detail carry the reassurance. The company name still appears at most once per channel, and the single CTA is consultation wording from the website."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The GBP post opens two consecutive sentences with 'For' ('For Los Angeles business owners...' / 'For each key system...'), and the LinkedIn revision risked two consecutive 'A' openers. Both are fixed. LinkedIn was also near the 1,600-character ceiling; the revision is about 1,480."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The 'never open consecutive sentences with the same word' rule is broken in three places. The GBP post and the Instagram caption both run two questions back to back that start with 'How', and slide 3's headline repeats the same pattern. Fixed with 'First / Second' framing and a reworded headline."
+    },
+    {
+      "role": "Senior Technology Editor / CIO",
+      "finding": "Timeliness and originality were the weakest dimensions. The draft could have run in 2019. It treated the measured recovery time as permanent, and it described dependencies only generically. The revision adds two ideas. First, a measured recovery time expires: every migration, new SaaS tool or sign-in change since the last test makes it less true. Second, today's order system is usually a cloud app reached through one sign-in, so identity and MFA sit on the recovery path. That gives the piece a 2026 angle a generic MSP backup post lacks."
+    },
+    {
+      "role": "Executive Audience Representative / Social Growth Strategist",
+      "finding": "The Facebook post diagnosed the problem but ended on a lecture, leaving the reader nothing to do. It now closes with one specific question to ask IT this week. The LinkedIn exercise and the Instagram expiry slide carry the same 'what has changed since' prompt, which gives the reader a reason to save the post."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
