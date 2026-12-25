@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- PL:CONSENT --><script src="/assets/js/consent.js?v=20261217c"></script><!-- /PL:CONSENT -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-1068497497"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'AW-1068497497');
+    gtag('config', 'G-SYTKYHZHWJ'); // GA4 — property 507517385
+  </script>
+
+  <!-- Microsoft UET tag (Bing Ads) — tag 97275167 -->
+  <script>
+      (function(w, d, t, u, o) {
+          w[u] = w[u] || [], o.ts = (new Date).getTime();
+          var n = d.createElement(t);
+          n.src = "https://bat.bing.net/bat.js?ti=" + o.ti + ("uetq" != u ? "&q=" + u : "");
+          n.async = 1, n.onload = n.onreadystatechange = function() {
+              var s = this.readyState;
+              s && "loaded" !== s && "complete" !== s ||
+              (o.q = w[u], w[u] = new UET(o), w[u].push("pageLoad"),
+              n.onload = n.onreadystatechange = null)
+      };
+          var i = d.getElementsByTagName(t)[0];
+          i.parentNode.insertBefore(n, i);
+      })(window, document, "script", "uetq", {
+          ti:"97275167",
+          enableAutoSpaTracking: true
+      });
+  </script>
+  <!-- Google Ads call-conversion tracking (click-to-call) -->
+  <script>
+    document.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+      if (!link) return;
+      if (typeof gtag === 'function') {
+        gtag('event', 'conversion', { 'send_to': 'AW-1068497497/LKCuCL275MkcENn0v_0D' });
+        window.uetq = window.uetq || [];
+        window.uetq.push('event', 'phone_call_click', {});
+      }
+    });
+  </script>
+  <!-- Tags: the same set as /google-workspace-security-assessment and the other Ads landing pages (consent, Google tag for Ads + GA4,
+       UET, the click-to-call conversion); no recording tag in the page and no other vendor. The inquiry form's conversions
+       fire from /contact-form.js; /assets/apps/checkout.js (unchanged) only records the first touch and counts the
+       Bookings clicks (GA4 book_call_click). The purchase conversion fires only on the order thank-you page, after the
+       payment is verified: this page never fires a purchase or checkout event. -->
+
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <title>Google Workspace Security Assessment for US Organizations | Pro Link Systems</title>
+  <meta name="description" content="A one-time, read-only Google Workspace security assessment for US organizations: about 60 controls, findings by severity and a complimentary review call.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://prolinksystems.com/google-workspace-security-assessment-us">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://prolinksystems.com/google-workspace-security-assessment-us">
+  <meta property="og:title" content="Google Workspace Security Assessment for US Organizations | Pro Link Systems">
+  <meta property="og:description" content="A one-time, read-only Google Workspace security assessment for US organizations: about 60 controls, findings by severity and a complimentary review call.">
+  <meta property="og:image" content="https://prolinksystems.com/assets/apps/google-workspace-security-assessment/sample-report-page1-935.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@ProLink_Systems">
+  <meta name="twitter:title" content="Google Workspace Security Assessment for US Organizations | Pro Link Systems">
+  <meta name="twitter:description" content="A one-time, read-only Google Workspace security assessment for US organizations: about 60 controls, findings by severity and a complimentary review call.">
+  <meta name="twitter:image" content="https://prolinksystems.com/assets/apps/google-workspace-security-assessment/sample-report-page1-935.webp">
+
+  <link rel="preload" href="/assets/fonts/Manrope-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="_shared.css?v=20261125s">
+  <style>
+    /* Google Workspace Security Assessment, nationwide Ads landing page (2026-12-25). Same page system as the
+       site's other Ads landing pages (focused header, no site menu, minimal footer, components from _shared.css, page-level
+       layout only). Purchase first: price and order button beside the headline, the inquiry form further down for
+       visitors with questions. Added here: Google's product icons, three-part scope cards, the CISA SCuBA
+       panel and the "what the assessment reads" box. */
+    .lp-header { position: sticky; top: 0; z-index: 200; background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); }
+    .lp-header .pl-wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; }
+    .lp-logo { display: block; flex: 0 1 auto; min-width: 0; }
+    .lp-logo img { display: block; width: 157px; max-width: 100%; height: auto; }
+    .lp-header-cta { display: flex; align-items: center; gap: 22px; flex: none; }
+    .lp-phone { display: inline-flex; align-items: center; gap: 8px; font: 600 1.02rem/1 var(--font-sans); color: var(--ink); white-space: nowrap; }
+    .lp-phone svg, .lp-ico { width: 18px; height: 18px; flex: none; }
+    .lp-phone svg { color: var(--navy); }
+    .lp-phone:hover span { text-decoration: underline; text-underline-offset: 3px; }
+    .lp-header .btn { margin: 0; padding: 13px 20px; white-space: nowrap; }
+    .lp-header .lp-header-call { display: none; }
+    .lp-hero .pl-hero2-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 56px; align-items: start; min-height: 0; padding-block: 44px 64px; }
+    .lp-kicker { margin: 0 0 14px; font: 600 .76rem/1.4 var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--gold-hero); }
+    .lp-hero .pl-h1 { font-size: clamp(2rem, 3.2vw, 2.75rem); max-width: 16em; text-wrap: balance; }
+    .lp-sub { margin-top: 18px; max-width: 36rem; font-size: clamp(1.05rem, 1.3vw, 1.16rem); line-height: 1.58; color: rgba(255,255,255,.88); }
+    .lp-fit { margin-top: 14px; max-width: 36rem; font-size: 1rem; line-height: 1.6; color: rgba(255,255,255,.74); }
+    .lp-hero .pl-actions { margin-top: 24px; flex-wrap: wrap; gap: 12px; }
+    .lp-hero .pl-actions .btn { margin: 0; }
+    .lp-hero .lp-stack-actions { display: none; } /* shown when the order card drops below the headline (tablets, phones) */
+    .lp-hours { margin-top: 14px; font-size: .9rem; line-height: 1.5; color: rgba(255,255,255,.68); }
+    /* Trust strip: about 60 controls and read-only (verified fact F022, the product page's own words), since 1999 (F012) */
+    .lp-stats { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-dark); border-bottom: 1px solid var(--line-dark); max-width: 40rem; }
+    .lp-stats li { display: flex; flex-direction: column; gap: 5px; padding: 15px 16px 15px 0; }
+    .lp-stats li + li { padding-left: 16px; border-left: 1px solid var(--line-dark); }
+    .lp-stats strong { font: 650 clamp(1.3rem, 1.9vw, 1.62rem)/1.1 var(--font-display); letter-spacing: -.02em; color: var(--gold-hero); }
+    .lp-stats span { font-size: .9rem; line-height: 1.4; color: rgba(255,255,255,.86); }
+    .lp-badge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 20px 0 0; font-size: .9rem; line-height: 1.4; color: rgba(255,255,255,.86); }
+    .lp-badge > span { display: inline-block; padding: 7px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 2px; background: rgba(255,255,255,.04); }
+    .lp-badge strong { color: #fff; }
+    .lp-badge a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+    .lp-star { display: inline-block; width: 1.05em; height: 1.05em; margin-right: 6px; vertical-align: -.17em; fill: var(--gold-hero); }
+    /* Google Workspace services covered: Google's own product icons (assets/apps/brand, artwork unmodified) on a white strip */
+    .lp-copy { position: relative; }
+    .lp-apps { list-style: none; position: absolute; top: -7px; right: 0; display: flex; gap: 10px; margin: 0; padding: 5px 10px; background: #fff; border-radius: 2px; }
+    .lp-apps img { display: block; width: 22px; height: 22px; }
+    .lp-buy-note, .lp-hours { text-wrap: pretty; }
+    .pl-head .pl-h2, .lp-ask .pl-h2, .lp-trust .pl-h2 { text-wrap: balance; }
+    .lp-cta .pl-h2 + p { margin-top: 14px; }
+    .lp-cta .lp-hours a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+    html { scroll-padding-top: 84px; } /* the sticky header never covers a focused field or a section */
+    /* Order card: price, what the fixed price includes, the order button, then the optional call */
+    .lp-buy { background: #fff; color: var(--text); padding: 28px 30px 24px; border-top: 3px solid var(--gold-hero); box-shadow: 0 24px 60px rgba(0,0,0,.28); }
+    .lp-buy-label { margin: 0 0 10px; font: 600 .74rem/1.3 var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); }
+    .lp-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; font-family: var(--font-display); color: var(--ink); }
+    .lp-price-num { font-weight: 700; font-size: clamp(2.4rem, 3.4vw, 3rem); line-height: 1; letter-spacing: -.03em; }
+    .lp-price-txt { font-weight: 650; font-size: 1.2rem; line-height: 1.3; letter-spacing: -.01em; }
+    .lp-buy-list { list-style: none; margin: 18px 0 20px; padding: 0; display: grid; gap: 9px; }
+    .lp-buy-list li { display: flex; gap: 10px; align-items: flex-start; font-size: .96rem; line-height: 1.5; color: var(--text); }
+    .lp-buy-list svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--navy); }
+    .lp-buy-btn { width: 100%; margin: 0; padding: 17px 20px; font-size: 1.04rem; }
+    .lp-buy-note { margin: 10px 0 0; font-size: .86rem; line-height: 1.5; text-align: center; color: var(--text-muted); }
+    .lp-buy-alt { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .lp-buy-alt p { margin: 0 0 12px; font-size: .92rem; line-height: 1.55; color: var(--text-muted); }
+    .lp-buy-alt p strong { color: var(--ink); font-weight: 600; }
+    .lp-buy-alt .btn { width: 100%; margin: 0; padding: 14px 20px; }
+    .lp-buy-alt p.lp-buy-call { margin: 12px 0 0; text-align: center; }
+    .lp-buy-call a { display: inline-block; padding-block: 4px; color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    /* What the assessment covers: six categories, on the shared .pl-grid-3 / .pl-tile */
+    .lp-caps.pl-grid { gap: 24px; }
+    .lp-caps .pl-tile { display: flex; flex-direction: column; padding: 26px 26px 24px; border: 1px solid var(--line); border-top: 3px solid var(--navy); background: #fff; }
+    .lp-cap-ico { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 18px; color: var(--navy); background: var(--mist); }
+    .lp-cap-ico svg { width: 22px; height: 22px; }
+    .lp-caps .pl-tile h3 { font-weight: 650; font-size: 1.24rem; letter-spacing: -.01em; margin-bottom: 8px; }
+    .lp-caps .pl-tile p { margin: 0; font-size: .98rem; line-height: 1.62; color: var(--text); }
+    .lp-caps .pl-tile h3 { text-wrap: balance; }
+    .lp-cap-icos { display: flex; gap: 8px; }
+    .lp-cap-app { background: #fff; border: 1px solid var(--line); } /* Google's product icons, artwork unmodified */
+    .lp-cap-app img { width: 26px; height: 26px; }
+    .lp-caps .pl-tile .lp-cap-k { margin: 8px 0 9px; font: 600 .74rem/1.3 var(--font-sans); letter-spacing: .09em; text-transform: uppercase; color: var(--accent-ink); }
+    .lp-cap-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 7px; }
+    .lp-cap-list li { position: relative; padding-left: 19px; font-size: .97rem; line-height: 1.5; color: var(--text); }
+    .lp-cap-list li::before { content: ""; position: absolute; left: 0; top: .72em; width: 10px; height: 2px; background: var(--accent); }
+    .lp-caps .pl-tile .lp-cap-why { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: .94rem; line-height: 1.58; color: var(--text-muted); }
+    .lp-caps .pl-tile .lp-cap-list + .lp-cap-why { margin-top: auto; }
+    .lp-caps .pl-tile .lp-cap-why + .lp-cap-why { margin-top: 12px; }
+    .lp-cap-why strong { color: var(--ink); font-weight: 650; }
+    /* CISA SCuBA alignment: text only, no seal */
+    .lp-scuba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px 56px; align-items: start; margin-top: 28px; padding: 32px 34px; background: var(--ink); color: var(--text-inv); }
+    .lp-scuba-k { margin: 0 0 12px; font: 600 .74rem/1.3 var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--gold-hero); }
+    .lp-scuba h3 { margin: 0; font: 650 1.38rem/1.32 var(--font-display); letter-spacing: -.012em; color: #fff; text-wrap: balance; }
+    .lp-scuba p { margin: 0; font-size: 1rem; line-height: 1.68; }
+    .lp-scuba p + p { margin-top: 12px; }
+    .lp-scuba .lp-scuba-k { font-size: .74rem; line-height: 1.3; margin-bottom: 12px; }
+    .lp-scuba .lp-scuba-fine { font-size: .92rem; line-height: 1.6; color: rgba(255,255,255,.7); }
+    .lp-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 56px; margin-top: 32px; }
+    .lp-notes h3 { margin: 0 0 6px; font: 650 1.08rem/1.35 var(--font-display); color: var(--ink); }
+    .lp-notes p { margin: 0; font-size: .98rem; line-height: 1.65; color: var(--text-muted); }
+    .lp-notes h3, .lp-steps h3, .lp-why dt { text-wrap: balance; }
+    /* What you receive: included (left) and not included (right) */
+    .lp-get { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+    .lp-inc { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .lp-inc li { padding: 18px 0; border-bottom: 1px solid var(--line); }
+    .lp-cell { display: flex; gap: 12px; align-items: flex-start; font-size: 1rem; line-height: 1.6; color: var(--text); }
+    .lp-cell svg { flex: none; width: 18px; height: 18px; margin-top: 4px; }
+    .lp-cell strong { color: var(--ink); font-weight: 650; }
+    .lp-x { color: #9a4a3a; }
+    .lp-ok { color: var(--navy); }
+    .lp-exc { padding: 26px 28px; border: 1px solid var(--line); background: var(--mist); }
+    .lp-exc h3 { margin: 0 0 14px; font: 650 1.2rem/1.3 var(--font-display); color: var(--ink); }
+    .lp-exc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .lp-exc .lp-cell { font-size: .97rem; }
+    .lp-exc p { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: .95rem; line-height: 1.65; color: var(--text-muted); }
+    .lp-exc p strong { color: var(--ink); }
+    /* Sample report: three page previews (optimized WebP, lazy), the full PDF ungated, then the order button */
+    .lp-samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 0; padding: 0; list-style: none; }
+    .lp-samples figure { margin: 0; }
+    .lp-samples a { display: block; border: 1px solid var(--line); background: #fff; box-shadow: 0 12px 30px rgba(11,26,43,.08); transition: box-shadow .15s; }
+    .lp-samples a:hover { box-shadow: 0 16px 36px rgba(11,26,43,.16); }
+    .lp-samples img { display: block; width: 100%; height: auto; }
+    .lp-samples figcaption { margin-top: 12px; font-size: .93rem; line-height: 1.5; color: var(--text-muted); }
+    .lp-sample-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; margin-top: 40px; padding: 26px 28px; border: 1px solid var(--line); border-top: 3px solid var(--navy); background: #fff; }
+    .lp-sample-cta p { margin: 0; max-width: 34rem; font-size: 1rem; line-height: 1.55; color: var(--text-muted); }
+    .lp-sample-cta p strong { display: block; margin-bottom: 4px; font: 650 1.2rem/1.3 var(--font-display); color: var(--ink); }
+    .lp-sample-cta .pl-actions { margin: 0; gap: 12px; }
+    .lp-sample-cta .btn { margin: 0; }
+    /* How it works: five steps */
+    .lp-steps { list-style: none; counter-reset: lps; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .lp-steps li { counter-increment: lps; padding: 26px 22px 0 0; }
+    .lp-steps li + li { padding-left: 22px; border-left: 1px solid var(--line); }
+    .lp-steps li::before { content: counter(lps, decimal-leading-zero); display: block; margin-bottom: 16px; font: 600 .82rem/1 var(--font-sans); letter-spacing: .1em; color: var(--accent-ink); }
+    .lp-steps h3 { margin: 0 0 8px; font: 650 1.12rem/1.3 var(--font-display); color: var(--ink); }
+    .lp-steps p { margin: 0; font-size: .95rem; line-height: 1.62; color: var(--text-muted); }
+    .lp-selfserve { margin: 36px 0 0; font-size: 1rem; line-height: 1.6; color: var(--ink); font-weight: 600; }
+    /* Security, privacy and why Pro Link Systems */
+    .lp-trust { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 72px; align-items: start; }
+    .lp-trust .pl-checks { margin-top: 26px; }
+    .lp-trust .pl-checks li { font-size: 1rem; }
+    .lp-trust .pl-checks strong { color: var(--ink); font-weight: 650; }
+    .lp-privacy { margin-top: 24px; font-size: .97rem; line-height: 1.65; color: var(--text-muted); }
+    .lp-privacy a { color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .lp-reads h3.lp-reads-no { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .lp-why { margin-top: 64px; padding-top: 36px; border-top: 1px solid var(--line); }
+    .lp-why h3 { margin: 0 0 24px; font: 650 1.5rem/1.3 var(--font-display); letter-spacing: -.012em; color: var(--ink); }
+    .lp-why dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 36px; margin: 0; }
+    .lp-why dt { margin: 0 0 6px; font-weight: 650; font-size: 1.02rem; line-height: 1.4; color: var(--ink); }
+    .lp-why dd { margin: 0; font-size: .97rem; line-height: 1.62; color: var(--text-muted); }
+    /* Questions before ordering: the inquiry form (/contact-form.js, unchanged) */
+    .lp-ask { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 64px; align-items: start; }
+    .lp-ask-copy .pl-lead { margin-top: 18px; }
+    .lp-ask-ways { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--line); }
+    .lp-ask-ways li { padding: 16px 0; border-bottom: 1px solid var(--line); font-size: .98rem; line-height: 1.6; color: var(--text-muted); }
+    .lp-ask-ways strong { display: block; color: var(--ink); font-weight: 650; }
+    .lp-ask-ways a { color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .lp-form { scroll-margin-top: 8px; }
+    .lp-form:focus { outline: none; }
+    .lp-form.pl-formcard { padding: 30px 32px 26px; }
+    .lp-form .contact-options-head .lp-form-title { font-family: var(--font-display); font-weight: 650; font-size: 1.38rem; line-height: 1.25; letter-spacing: -.015em; color: var(--ink); margin: 0 0 6px; }
+    .lp-form .contact-options-head p { margin-bottom: 16px; font-size: .9rem; line-height: 1.55; }
+    .lp-form .form-row { gap: 14px; }
+    .lp-form .form-group { margin-bottom: 13px; }
+    .lp-form textarea { min-height: 0; height: auto; resize: vertical; }
+    .lp-form .opt { font-weight: 400; color: var(--text-muted); }
+    .lf-alert { border: 1px solid #a3361f; border-left-width: 4px; background: #fdf3f1; color: #7a2716; padding: 12px 14px; margin: 0 0 18px; font-size: .92rem; line-height: 1.5; }
+    .lf-alert:focus { outline: 2px solid #a3361f; outline-offset: 2px; }
+    .lp-faq { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 72px; align-items: start; }
+    .lp-cta .pl-wrap { align-items: start; }
+    .pl-cta p.lp-hours { margin-top: 14px; font-size: .9rem; color: rgba(255,255,255,.66); }
+    .lp-footer-top { max-width: var(--wrap); margin: 0 auto; padding: 40px var(--gutter) 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 40px; font-size: .9rem; line-height: 1.6; color: rgba(255,255,255,.72); }
+    .lp-footer-top p { margin: 0; }
+    .lp-footer-top strong { color: #fff; font-weight: 600; }
+    .lp-tm { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter) 22px; font-size: .8rem; line-height: 1.55; color: rgba(255,255,255,.56); }
+    .lp-header .lp-phone { padding-block: 8px; } /* larger tap targets (WCAG 2.5.8) */
+    .lp-footer-top a, .lp-footer .pl-footer-bottom nav a { display: inline-block; padding-block: 4px; }
+    @media (max-width: 1180px) {
+      .lp-hero .pl-hero2-grid { gap: 40px; padding-block: 40px 60px; }
+      .lp-buy { padding: 24px 24px 22px; }
+      .lp-caps .pl-tile { padding: 24px 22px 22px; }
+      .lp-steps { grid-template-columns: minmax(0, 1fr); border-top: 0; }
+      .lp-steps li, .lp-steps li + li { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 8px; padding: 18px 0; border-left: 0; border-top: 1px solid var(--line); }
+      .lp-steps li:last-child { border-bottom: 1px solid var(--line); }
+      .lp-steps li::before { grid-row: span 2; margin: 4px 0 0; }
+    }
+    @media (min-width: 901px) and (max-height: 740px) {
+      /* short screens (1536x864, 1366x768, 1280x720): the price, both order-card buttons and the trust strip stay as high
+         as possible; the "Fixed price · Fixed scope" label is dropped (the price line and the first bullet say it) */
+      .lp-hero .pl-hero2-grid { padding-block: 20px 52px; }
+      .lp-kicker { margin-bottom: 8px; }
+      .lp-hero .pl-h1 { font-size: clamp(2rem, 3vw, 2.5rem); }
+      .lp-sub { margin-top: 12px; font-size: 1.04rem; line-height: 1.52; }
+      .lp-fit { margin-top: 8px; font-size: .96rem; line-height: 1.52; }
+      .lp-hours { margin-top: 10px; }
+      .lp-apps { top: -6px; padding: 4px 9px; }
+      .lp-apps img { width: 20px; height: 20px; }
+      .lp-stats { margin-top: 14px; }
+      .lp-stats li { padding-block: 10px; }
+      .lp-badge { margin-top: 12px; }
+      .lp-buy { padding: 20px 26px 18px; }
+      .lp-buy-label { display: none; }
+      .lp-price-num { font-size: 2.5rem; }
+      .lp-buy-list { margin: 12px 0 14px; gap: 6px; }
+      .lp-buy-list li { font-size: .93rem; line-height: 1.42; }
+      .lp-buy-btn { padding: 14px 20px; }
+      .lp-buy-note { margin-top: 8px; }
+      .lp-buy-alt { margin-top: 12px; padding-top: 12px; }
+      .lp-buy-alt p { margin-bottom: 10px; font-size: .88rem; line-height: 1.48; }
+      .lp-buy-alt .btn { padding: 12px 20px; }
+      .lp-buy-alt p.lp-buy-call { margin-top: 8px; }
+    }
+    @media (min-width: 901px) and (max-width: 1140px) {
+      .lp-badge > span:nth-child(3) { order: 1; } /* the two short badges share a row */
+      .lp-badge > span:nth-child(2) { order: 2; }
+      .lp-badge > span:nth-child(4) { order: 3; }
+    }
+    @media (min-width: 901px) and (max-height: 620px) {
+      /* very short screens (1280x720): the whole trust strip stays in view */
+      .lp-hero .pl-hero2-grid { padding-top: 16px; }
+      .lp-sub { margin-top: 9px; }
+      .lp-fit { margin-top: 6px; }
+      .lp-hours { margin-top: 7px; }
+      .lp-stats { margin-top: 10px; }
+      .lp-stats li { padding-block: 7px; }
+      .lp-badge { margin-top: 9px; gap: 7px; }
+      .lp-badge > span { padding-block: 5px; }
+    }
+    @media (max-width: 1024px) {
+      .lp-trust, .lp-faq, .lp-ask, .lp-get { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+      .lp-why { margin-top: 48px; }
+      .lp-why dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .lp-hero .pl-hero2-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 36px 56px; }
+      .lp-hero .lp-stack-actions { display: flex; }
+      .lp-buy { max-width: 640px; }
+      .lp-caps.pl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+      .lp-samples { gap: 16px; }
+      .lp-scuba, .lp-notes { grid-template-columns: minmax(0, 1fr); }
+      .lp-scuba { padding: 26px 24px; }
+    }
+    @media (max-width: 700px) {
+      .lp-header .pl-wrap { height: 62px; gap: 10px; }
+      .lp-logo img { width: 124px; }
+      .lp-header-cta { gap: 8px; }
+      .lp-header .lp-phone { display: none; }
+      .lp-header .lp-header-call { display: inline-flex; width: 44px; height: 44px; padding: 0; }
+      .lp-header .lp-header-order { padding: 12px 14px; font-size: .9rem; }
+      .lp-hero .pl-hero2-grid { padding-block: 24px 48px; }
+      .lp-hero .pl-h1 { margin-bottom: 0; }
+      .lp-sub { margin-top: 16px; font-size: 1rem; line-height: 1.55; }
+      .lp-hero .pl-actions { margin-top: 20px; gap: 10px; }
+      .lp-hero .pl-actions .btn { flex: 1 1 100%; }
+      .lp-stats { grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
+      .lp-stats li, .lp-stats li + li { flex-direction: row; align-items: baseline; gap: 10px; padding: 11px 0; border-left: 0; }
+      .lp-stats li + li { border-top: 1px solid var(--line-dark); }
+      .lp-stats strong { flex: none; min-width: 5.4em; font-size: 1.3rem; }
+      .lp-buy { padding: 22px 20px 20px; }
+      .lp-form.pl-formcard { padding: 22px 20px 20px; }
+      .lp-form .form-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .lp-caps.pl-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .lp-caps .pl-tile { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 20px 20px 18px; }
+      .lp-cap-ico { width: 34px; height: 34px; margin: 0; }
+      .lp-cap-ico svg { width: 19px; height: 19px; }
+      .lp-caps .pl-tile h3 { margin: 0; font-size: 1.14rem; }
+      .lp-caps .pl-tile h3 { grid-column: 2; }
+      .lp-caps .pl-tile > p, .lp-caps .pl-tile > ul { grid-column: 1 / -1; }
+      .lp-caps .pl-tile .lp-cap-k { margin-top: 14px; }
+      .lp-cap-list { gap: 5px; margin-bottom: 14px; }
+      .lp-caps .pl-tile .lp-cap-why + .lp-cap-why { margin-top: 10px; padding-top: 10px; }
+      .lp-apps { position: static; width: max-content; margin-top: 16px; } /* phones: below the buttons, so they stay high */
+      .lp-cap-icos { gap: 0; }
+      .lp-cap-icos .lp-cap-ico + .lp-cap-ico { display: none; }
+      .lp-cap-app img { width: 21px; height: 21px; }
+      .lp-why dl { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+      .lp-scuba { padding: 24px 20px; }
+      .lp-scuba h3 { font-size: 1.24rem; }
+      .lp-exc { padding: 22px 20px; }
+      .lp-sample-cta { padding: 22px 20px; }
+      .lp-sample-cta .pl-actions, .lp-sample-cta .btn { width: 100%; }
+      /* phones: the three report pages scroll sideways instead of stacking three tall images */
+      .lp-samples { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; }
+      .lp-samples > li { scroll-snap-align: start; }
+    }
+    @media (max-width: 520px) {
+      .lp-header .lp-long { display: none; } /* "Order — $2,500": the visible text stays the link's whole name */
+    }
+    @media (max-width: 480px) {
+      .lp-kicker { font-size: .72rem; letter-spacing: .04em; }
+      .lp-buy { margin-inline: calc(-1 * var(--gutter)); border-left: 0; border-right: 0; padding: 22px 16px 20px; }
+      .lp-form.pl-formcard { margin-inline: calc(-1 * var(--gutter)); border-left: 0; border-right: 0; padding: 22px 16px 20px; }
+    }
+    @media (max-width: 370px) {
+      .lp-logo img { width: 108px; }
+      .lp-header .lp-header-order { padding: 12px 11px; font-size: .86rem; }
+    }
+    .pl-hero2 :focus-visible, .pl-cta :focus-visible, .pl-dark :focus-visible { outline-color: #fff; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "https://prolinksystems.com/#organization",
+    "name": "Pro Link Systems",
+    "alternateName": "ProLink",
+    "url": "https://prolinksystems.com",
+    "logo": "https://prolinksystems.com/logo.png",
+    "description": "Managed IT and cybersecurity for Los Angeles businesses since 1999.",
+    "foundingDate": "1999",
+    "telephone": "+1-800-890-6133",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "21241 Ventura Blvd #193",
+      "addressLocality": "Woodland Hills",
+      "addressRegion": "CA",
+      "postalCode": "91364",
+      "addressCountry": "US"
+    },
+    "areaServed": {
+      "@type": "AdministrativeArea",
+      "name": "Los Angeles metropolitan area"
+    },
+    "sameAs": [
+      "https://www.linkedin.com/company/pro-link-systems",
+      "https://www.facebook.com/prolinksys",
+      "https://www.instagram.com/prolinksystems",
+      "https://www.youtube.com/channel/UCm0_oUdW9jLC_HX7pxpIAWA",
+      "https://x.com/ProLink_Systems",
+      "https://share.google/hAuEcyoS7rZY1tMtA",
+      "https://www.bbb.org/us/ca/woodland-hills/profile/managed-service-provider/pro-link-systems-1216-1000069937",
+      "https://www.cloudtango.net/providers/8076/pro-link-systems"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": "https://prolinksystems.com/google-workspace-security-assessment-us#webpage",
+    "url": "https://prolinksystems.com/google-workspace-security-assessment-us",
+    "name": "Google Workspace Security Assessment for US Organizations | Pro Link Systems",
+    "description": "A one-time, read-only Google Workspace security assessment for US organizations: about 60 controls, findings by severity and a complimentary review call.",
+    "about": { "@id": "https://prolinksystems.com/google-workspace-security-assessment#service" },
+    "publisher": { "@id": "https://prolinksystems.com/#organization" }
+  }
+  </script>
+</head>
+<body>
+<!-- GOOGLE WORKSPACE SECURITY ASSESSMENT ADS LP HEADER (2026-12-25): focused header for ad visitors: logo, phone, the order
+     button, no site menu. chrome/apply_chrome.py leaves this page's header and footer alone (OWN_CHROME); edit them here. -->
+<a class="pl-skip" href="#pl-main">Skip to content</a>
+<header class="lp-header" id="pl-header">
+  <div class="pl-wrap">
+    <span class="lp-logo"><img src="/logo.png" alt="Pro Link Systems" width="157" height="40"></span>
+    <div class="lp-header-cta">
+      <a class="lp-phone" href="tel:18008906133" aria-label="Call 1-800-890-6133"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>1-800-890-6133</span></a>
+      <a class="btn btn-outline-navy lp-header-call" href="tel:18008906133" aria-label="Call 1-800-890-6133"><svg class="lp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      <a class="btn btn-primary lp-header-order" href="/google-workspace-security-assessment/order"><span>Order<span class="lp-long"> Assessment</span> &mdash; $2,500</span></a>
+    </div>
+  </div>
+</header>
+<main id="pl-main" tabindex="-1">
+
+<!-- 1. HERO: headline, who it is for, nationwide and remote delivery, the order button, Google's product icons
+     (assets/apps/brand, artwork unmodified), the trust strip, the Google rating (kept current by the daily review sync) and
+     the order card (price, what it includes, the order button, then the optional call). -->
+<section class="pl-hero2 lp-hero" aria-labelledby="page-h1">
+  <div class="pl-wrap pl-hero2-grid">
+    <div class="lp-copy">
+      <p class="lp-kicker">Available nationwide &middot; Delivered remotely</p>
+      <h1 class="pl-h1" id="page-h1">Google Workspace Security Assessment for US Organizations</h1>
+      <p class="lp-sub">Identify Super Admin privilege risks, 2-Step Verification gaps, external Google Drive sharing and third-party OAuth application risks across your Google Workspace environment.</p>
+      <p class="lp-fit">A comprehensive, read-only security assessment for organizations with 10 to 200 employees across the United States.</p>
+      <div class="pl-actions lp-stack-actions">
+        <a href="/google-workspace-security-assessment/order" class="btn btn-light">Order Assessment &mdash; $2,500</a>
+        <a href="https://bookings.cloud.microsoft/book/ProLinkSystems5%40prolinksystems.com/s/h8xDlz--4UCck9_XQwbM6g2?ismsaljsauthenabled" class="btn btn-outline-white" data-bookings-link="gws-security-assessment" target="_blank" rel="noopener">Discuss Your Assessment</a>
+      </div>
+      <p class="lp-hours">No site visit: you order online, and your Super Admin authorizes read-only access in the Google Admin console in about three minutes.</p>
+      <ul class="lp-apps" aria-label="Google Workspace services covered">
+        <li><img src="/assets/apps/brand/google-gmail.svg" alt="Gmail" width="22" height="22"></li>
+        <li><img src="/assets/apps/brand/google-drive.svg" alt="Google Drive" width="22" height="22"></li>
+        <li><img src="/assets/apps/brand/google-calendar.svg" alt="Google Calendar" width="22" height="22"></li>
+        <li><img src="/assets/apps/brand/google-chat.svg" alt="Google Chat" width="22" height="22"></li>
+      </ul>
+      <ul class="lp-stats" aria-label="The assessment at a glance">
+        <li><strong>About 60</strong> <span>security controls checked across 10 areas</span></li>
+        <li><strong>Read-only</strong> <span>nothing in your environment is changed</span></li>
+        <li><strong>Since 1999</strong> <span>supporting businesses</span></li>
+      </ul>
+      <p class="lp-badge"><span><svg class="lp-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><strong>4.9</strong> average Google rating from <a href="https://share.google/ab8YpK16DxCYbt1Hd" target="_blank" rel="noopener">47 Google reviews</a></span><span>US-based engineering team</span><span>Aligned with applicable CISA SCuBA baselines</span><span>Detailed security report included</span></p>
+    </div>
+
+    <!-- ORDER CARD: the order button goes to the existing checkout (/google-workspace-security-assessment/order, unchanged:
+         same price, form, payment and checks). The inquiry form is never a step before buying. -->
+    <aside class="lp-buy" aria-labelledby="buy-h">
+      <p class="lp-buy-label">Fixed price &middot; Fixed scope</p>
+      <h2 class="lp-price" id="buy-h"><span class="lp-price-num">$2,500</span> <span class="lp-price-txt">One-Time Assessment</span></h2>
+      <ul class="lp-buy-list">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Fixed scope: about 60 security controls across 10 areas</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Read-only: nothing is changed, and email and file content can&rsquo;t be read</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>No account or password shared with us</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Detailed report: rating, score and findings by severity</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Human-reviewed findings, complimentary review call</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>No ongoing managed services commitment</span></li>
+      </ul>
+      <a class="btn btn-primary lp-buy-btn" href="/google-workspace-security-assessment/order">Order Assessment &mdash; $2,500</a>
+      <p class="lp-buy-note">One-time fee, paid when you order. Full refund if we decline the engagement.</p>
+      <div class="lp-buy-alt">
+        <!-- Bookings: the shared "Pro Link Systems" page's "Security Assessment questions" service (CONVENTIONS.md, App #1);
+             the @ is written %40 so Cloudflare's email obfuscation can't rewrite it. checkout.js counts the clicks. -->
+        <p><strong>Prefer to talk first?</strong> Book a free 30-minute online call about scope, requirements and timing. It&rsquo;s optional.</p>
+        <a class="btn btn-outline-navy" href="https://bookings.cloud.microsoft/book/ProLinkSystems5%40prolinksystems.com/s/h8xDlz--4UCck9_XQwbM6g2?ismsaljsauthenabled" data-bookings-link="gws-security-assessment" target="_blank" rel="noopener">Discuss Your Assessment</a>
+        <p class="lp-buy-call">Or call <a href="tel:18008906133">1-800-890-6133</a> &middot; <a href="#questions">Send us a question</a></p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 2. WHAT IT COVERS: six categories. List only what the assessment checks. Drive items are organization-wide sharing
+     settings, not individual files. A configuration review, not a penetration test. -->
+<section class="pl-section" aria-labelledby="checks-h">
+  <div class="pl-wrap">
+    <div class="pl-head">
+      <div>
+        <p class="pl-eyebrow">Assessment scope</p>
+        <h2 class="pl-h2" id="checks-h">What your Google Workspace Security Assessment covers.</h2>
+      </div>
+      <p class="pl-lead">About 60 security controls across 10 areas of your Google Workspace environment, grouped here into six categories.</p>
+    </div>
+    <div class="pl-grid pl-grid-3 lp-caps">
+      <article class="pl-tile">
+        <span class="lp-cap-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg></span>
+        <h3>Google Admin console and Super Admin security</h3>
+        <p class="lp-cap-k">What we examine</p>
+        <ul class="lp-cap-list">
+          <li>Number of Super Admin accounts</li>
+          <li>Admins without 2-Step Verification</li>
+          <li>Admin accounts unused for 30+ days</li>
+          <li>User accounts unused for 90+ days</li>
+          <li>Second approval for sensitive changes</li>
+        </ul>
+        <p class="lp-cap-why"><strong>Why it matters:</strong> one poorly protected Super Admin account puts your whole environment at risk.</p>
+        <p class="lp-cap-why"><strong>What you learn:</strong> which admin accounts need attention, and whether you have too many or too few Super Admins.</p>
+      </article>
+      <article class="pl-tile">
+        <span class="lp-cap-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><polyline points="9 11.5 11.2 13.7 15.2 9.2"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></svg></span>
+        <h3>2-Step Verification and access controls</h3>
+        <p class="lp-cap-k">What we examine</p>
+        <ul class="lp-cap-list">
+          <li>2-Step Verification enrollment</li>
+          <li>Enforcement and allowed methods</li>
+          <li>Password length, strength and reuse</li>
+          <li>Web session length</li>
+          <li>Account recovery settings</li>
+        </ul>
+        <p class="lp-cap-why"><strong>Why it matters:</strong> without it, a stolen password can be enough to take over an account.</p>
+        <p class="lp-cap-why"><strong>What you learn:</strong> which active users aren&rsquo;t enrolled, and which settings leave gaps.</p>
+      </article>
+      <article class="pl-tile">
+        <span class="lp-cap-ico lp-cap-app"><img src="/assets/apps/brand/google-drive.svg" alt="Google Drive" width="26" height="26" loading="lazy" decoding="async"></span>
+        <h3>Google Drive and shared drive data exposure</h3>
+        <p class="lp-cap-k">What we examine</p>
+        <ul class="lp-cap-list">
+          <li>Sharing outside your organization</li>
+          <li>Public and &ldquo;anyone with the link&rdquo; access</li>
+          <li>Sharing with non-Google accounts</li>
+          <li>Default access for new files</li>
+          <li>Outside access to new shared drives</li>
+        </ul>
+        <p class="lp-cap-why"><strong>Why it matters:</strong> anyone who gets an open link can open the file, and you may never know.</p>
+        <p class="lp-cap-why"><strong>What you learn:</strong> how far your sharing settings let data travel. We review settings, not individual files.</p>
+      </article>
+      <article class="pl-tile">
+        <span class="lp-cap-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><line x1="17.5" y1="3" x2="17.5" y2="10"/><line x1="14" y1="6.5" x2="21" y2="6.5"/></svg></span>
+        <h3>Third-party OAuth and Marketplace application access</h3>
+        <p class="lp-cap-k">What we examine</p>
+        <ul class="lp-cap-list">
+          <li>Access by unreviewed third-party apps</li>
+          <li>Google Workspace Marketplace installs</li>
+          <li>Apps given access to mail, files or admin data in the last 30 days</li>
+          <li>Automatic trust for internal apps</li>
+        </ul>
+        <p class="lp-cap-why"><strong>Why it matters:</strong> an app with access to Gmail or Drive can copy company data for as long as it keeps that access.</p>
+        <p class="lp-cap-why"><strong>What you learn:</strong> which apps recently gained access, and whether users can add more without review.</p>
+      </article>
+      <article class="pl-tile">
+        <span class="lp-cap-ico lp-cap-app"><img src="/assets/apps/brand/google-gmail.svg" alt="Gmail" width="26" height="26" loading="lazy" decoding="async"></span>
+        <h3>Gmail security and email authentication</h3>
+        <p class="lp-cap-k">What we examine</p>
+        <ul class="lp-cap-list">
+          <li>SPF, DKIM and DMARC records</li>
+          <li>Spoofing and impersonation protection</li>
+          <li>Attachment and link protection</li>
+          <li>Automatic external forwarding</li>
+          <li>POP, IMAP and mailbox delegation</li>
+        </ul>
+        <p class="lp-cap-why"><strong>Why it matters:</strong> weak settings make it easier to send fake email in your company&rsquo;s name.</p>
+        <p class="lp-cap-why"><strong>What you learn:</strong> which protections are off, and how well your domains resist impersonation.</p>
+      </article>
+      <article class="pl-tile">
+        <span class="lp-cap-icos"><span class="lp-cap-ico lp-cap-app"><img src="/assets/apps/brand/google-chat.svg" alt="Google Chat" width="26" height="26" loading="lazy" decoding="async"></span><span class="lp-cap-ico lp-cap-app"><img src="/assets/apps/brand/google-calendar.svg" alt="Google Calendar" width="26" height="26" loading="lazy" decoding="async"></span></span>
+        <h3>Additional Google Workspace security controls</h3>
+        <p class="lp-cap-k">What we examine</p>
+        <ul class="lp-cap-list">
+          <li>Google Chat with external users</li>
+          <li>External Google Calendar sharing</li>
+          <li>Google Groups access and membership</li>
+          <li>Mobile device security settings</li>
+          <li>Suspicious sign-ins in the last 30 days</li>
+        </ul>
+        <p class="lp-cap-why"><strong>Why it matters:</strong> an open group, shared calendar or unprotected phone can expose company data.</p>
+        <p class="lp-cap-why"><strong>What you learn:</strong> which tools are more open than you expect, and which recent sign-ins Google flagged.</p>
+      </article>
+    </div>
+
+    <!-- CISA SCuBA alignment is partial, so the panel says "most" and "not every". Text only: no seal, endorsement,
+         certification or compliance claim. -->
+    <div class="lp-scuba">
+      <div>
+        <p class="lp-scuba-k">Measured against published guidance</p>
+        <h3>Assessment aligned with applicable CISA SCuBA security baselines for Google Workspace.</h3>
+      </div>
+      <div>
+        <p>The Cybersecurity and Infrastructure Security Agency (CISA) publishes recommended security settings for Google Workspace. Most of the controls we check correspond to one of them, so you are measured against published recommendations, not only our own opinion.</p>
+        <p class="lp-scuba-fine">The assessment does not cover every SCuBA policy, and it is not a compliance certification. Pro Link Systems is not affiliated with or endorsed by CISA.</p>
+      </div>
+    </div>
+    <div class="lp-notes">
+      <div>
+        <h3>A configuration review, not a penetration test</h3>
+        <p>We review how your Google Workspace environment is set up. The assessment runs no simulated attacks, tests no passwords and changes nothing.</p>
+      </div>
+      <div>
+        <h3>When a control can&rsquo;t be assessed</h3>
+        <p>If you don&rsquo;t use a service, or your Google Workspace edition doesn&rsquo;t include a feature, the report lists the control as not assessed. We never guess a result.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. WHAT YOU RECEIVE: the product page's "What's included" and the layout of the sample report. The report has no fix
+     instructions, so none are offered; remediation is priced separately, only at the client's request. -->
+<section class="pl-section pl-mist" aria-labelledby="get-h">
+  <div class="pl-wrap">
+    <div class="pl-head">
+      <div>
+        <p class="pl-eyebrow">Deliverables</p>
+        <h2 class="pl-h2" id="get-h">What you receive for $2,500.</h2>
+      </div>
+      <p class="pl-lead">One fixed price covers the assessment, your report and the review call. There are no other charges for the assessment.</p>
+    </div>
+    <div class="lp-get">
+      <ul class="lp-inc">
+        <li><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>An overall security rating and score.</strong> Page one of your report shows your overall Google Workspace security rating, a score out of 100 and the number of findings by severity and area.</span></span></li>
+        <li><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>Findings ranked by severity.</strong> Every finding is rated critical, high, medium or low, and the most serious come first.</span></span></li>
+        <li><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>What we found and why it matters.</strong> For each security gap: what we found, why it matters to your business and what is affected.</span></span></li>
+        <li><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>Human review.</strong> Our team checks every finding before your report is released, and then we email it to you.</span></span></li>
+        <li><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span><strong>A complimentary review call.</strong> We walk through every finding with you, with no charge and no obligation.</span></span></li>
+      </ul>
+      <div class="lp-exc">
+        <h3>Not included</h3>
+        <ul>
+          <li><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Changes to your environment: the assessment only reads settings, and ordering it doesn&rsquo;t authorize us to change anything</span></span></li>
+          <li><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Instructions for fixing findings, or technical corrections</span></span></li>
+          <li><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Remediation work</span></span></li>
+        </ul>
+        <p><strong>How remediation is handled:</strong> the report lists findings only. If you would like help addressing them, we assess, propose and price remediation separately, and only at your request.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. SAMPLE REPORT: the Google Workspace sample (fictitious "Sample Company, Inc.", marked SAMPLE on every page), the
+     same three page images as the product page (600/935 px WebP, lazy-loaded), and the full 9-page PDF with no form in front
+     of it. Its finding counts are fictitious, so the page quotes none. Then the order button. -->
+<section class="pl-section" aria-labelledby="sample-h">
+  <div class="pl-wrap">
+    <div class="pl-head">
+      <div>
+        <p class="pl-eyebrow">Sample report</p>
+        <h2 class="pl-h2" id="sample-h">See what your Google Workspace assessment report looks like.</h2>
+      </div>
+      <p class="pl-lead">The same report template every client receives, filled with fictitious data for &ldquo;Sample Company, Inc.&rdquo; and marked SAMPLE on every page.</p>
+    </div>
+    <ul class="lp-samples" aria-label="Sample report pages">
+      <li><figure>
+        <a href="/downloads/prolink-google-workspace-security-assessment-sample-report.pdf" target="_blank" rel="noopener"><img src="/assets/apps/google-workspace-security-assessment/sample-report-page1-600.webp" srcset="/assets/apps/google-workspace-security-assessment/sample-report-page1-600.webp 600w, /assets/apps/google-workspace-security-assessment/sample-report-page1-935.webp 935w" sizes="(max-width: 700px) 78vw, (max-width: 1240px) 31vw, 380px" width="600" height="776" loading="lazy" decoding="async" alt="Google Workspace sample report, page 1: overall rating, security score and findings by area, with fictitious data"></a>
+        <figcaption>Page 1: overall rating, score and findings by area</figcaption>
+      </figure></li>
+      <li><figure>
+        <a href="/downloads/prolink-google-workspace-security-assessment-sample-report.pdf" target="_blank" rel="noopener"><img src="/assets/apps/google-workspace-security-assessment/sample-report-page2-600.webp" srcset="/assets/apps/google-workspace-security-assessment/sample-report-page2-600.webp 600w, /assets/apps/google-workspace-security-assessment/sample-report-page2-935.webp 935w" sizes="(max-width: 700px) 78vw, (max-width: 1240px) 31vw, 380px" width="600" height="776" loading="lazy" decoding="async" alt="Google Workspace sample report, page 2: findings sorted by severity, with fictitious data"></a>
+        <figcaption>Page 2: findings sorted by severity</figcaption>
+      </figure></li>
+      <li><figure>
+        <a href="/downloads/prolink-google-workspace-security-assessment-sample-report.pdf" target="_blank" rel="noopener"><img src="/assets/apps/google-workspace-security-assessment/sample-report-page3-600.webp" srcset="/assets/apps/google-workspace-security-assessment/sample-report-page3-600.webp 600w, /assets/apps/google-workspace-security-assessment/sample-report-page3-935.webp 935w" sizes="(max-width: 700px) 78vw, (max-width: 1240px) 31vw, 380px" width="600" height="776" loading="lazy" decoding="async" alt="Google Workspace sample report, page 3: what we found and why it matters, with fictitious data"></a>
+        <figcaption>Page 3: what we found and why it matters</figcaption>
+      </figure></li>
+    </ul>
+    <div class="lp-sample-cta">
+      <p><strong>Read the full sample report.</strong>All 9 pages, as a PDF. No form or email address needed.</p>
+      <div class="pl-actions">
+        <a href="/downloads/prolink-google-workspace-security-assessment-sample-report.pdf" class="btn btn-outline-navy" target="_blank" rel="noopener">View Sample Assessment Report</a>
+        <a href="/google-workspace-security-assessment/order" class="btn btn-primary">Order Assessment &mdash; $2,500</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. HOW IT WORKS: five steps, in the order the service runs. The only time given is the access step's "about three
+     minutes"; the assessment has no published completion time. -->
+<section class="pl-section pl-mist" aria-labelledby="how-h">
+  <div class="pl-wrap">
+    <div class="pl-head">
+      <div>
+        <p class="pl-eyebrow">From order to report, online</p>
+        <h2 class="pl-h2" id="how-h">How it works.</h2>
+      </div>
+      <p class="pl-lead">Delivered remotely to organizations across the United States: no site visit, no shared passwords and no software to install.</p>
+    </div>
+    <ol class="lp-steps">
+      <li><h3>Order your assessment</h3><p>Fill in a short order form, then pay in Authorize.net&rsquo;s secure payment form.</p></li>
+      <li><h3>Authorize read-only access</h3><p>Your Super Admin follows our email and authorizes access in the Google Admin console, in about three minutes.</p></li>
+      <li><h3>We review your Google Workspace environment</h3><p>Our team approves every engagement. Then the read-only assessment runs, and we check every finding.</p></li>
+      <li><h3>Receive your security report</h3><p>We email you the report: your overall rating, your score and every finding by severity.</p></li>
+      <li><h3>Review the findings with our team</h3><p>Book your complimentary review call, and we walk through the results with you.</p></li>
+    </ol>
+    <p class="lp-selfserve">The three minutes cover the access step only. The assessment and our review follow, and we email your report as soon as it is ready.</p>
+  </div>
+</section>
+
+<!-- 6. SECURITY, PRIVACY AND WHY PRO LINK: matches the permissions the assessment asks for (all read-only; none covers
+     mail, file, chat or calendar content). The privacy policy is linked, not restated. No Google endorsement (see the
+     footer notice); no new data is collected. -->
+<section class="pl-section" aria-labelledby="data-h">
+  <div class="pl-wrap">
+    <div class="lp-trust">
+      <div>
+        <p class="pl-eyebrow">Security and privacy</p>
+        <h2 class="pl-h2" id="data-h">Read-only access, and you stay in control.</h2>
+        <ul class="pl-checks">
+          <li><strong>You authorize it yourself.</strong> Your Super Admin approves our assessment service in the Google Admin console. No account or password is shared with us, and there is nothing to install.</li>
+          <li><strong>Every permission is read-only.</strong> Google calls this domain-wide delegation. In plain terms, you give one named service a fixed list of permissions, and every permission on our list only allows reading.</li>
+          <li><strong>You can end it at any time.</strong> When your Super Admin deletes our entry in the Admin console, our access ends.</li>
+          <li><strong>Your payment is handled securely.</strong> Your card details go straight to Authorize.net&rsquo;s secure payment form; we never see them.</li>
+        </ul>
+        <p class="lp-privacy">How we handle the information you give us when you order, and how long we keep it, is set out in our <a href="/privacy">Privacy Policy</a>.</p>
+      </div>
+      <div class="lp-exc lp-reads">
+        <h3>What the assessment reads</h3>
+        <ul>
+          <li><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Your Google Workspace security settings</span></span></li>
+          <li><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Users, groups, admin roles, organizational units and domains, including 2-Step Verification status and last sign-in</span></span></li>
+          <li><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Sign-in, admin and app-access activity from the last 30 days</span></span></li>
+          <li><span class="lp-cell"><svg class="lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Your domains&rsquo; public email records: SPF, DKIM and DMARC</span></span></li>
+        </ul>
+        <h3 class="lp-reads-no">What it can&rsquo;t do</h3>
+        <ul>
+          <li><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Read the content of emails, attachments or files</span></span></li>
+          <li><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>See anyone&rsquo;s password</span></span></li>
+          <li><span class="lp-cell"><svg class="lp-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg><span>Change a setting, an account or a file</span></span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="lp-why">
+      <h3>Why Pro Link Systems</h3>
+      <dl>
+        <div><dt>Supporting businesses since 1999</dt><dd>Pro Link Systems has provided managed IT and cybersecurity services since it was founded in 1999.</dd></div>
+        <div><dt>An in-house, US-based team</dt><dd>Our own engineers review every finding before your report is released.</dd></div>
+        <div><dt>Hands-on with Google Workspace</dt><dd>We are The Waverly School&rsquo;s outsourced IT department, including Google Workspace for staff and student accounts. That ongoing work is separate from this assessment.</dd></div>
+        <div><dt>Every engagement approved</dt><dd>We review each order before the assessment runs, and refund the payment in full if we decline it.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- 7. QUESTIONS BEFORE YOU ORDER: the site's standard inquiry form (/contact-form.js and /api/contact, both unchanged;
+     works without JavaScript). Only a way to reply is needed (CONVENTIONS.md, site_guard check 19), and nothing about the
+     environment or credentials is asked for. The hidden source_page names this page even when JavaScript is off. Buying
+     never needs this form. -->
+<section class="pl-section pl-mist" aria-labelledby="ask-h">
+  <div class="pl-wrap lp-ask">
+    <div class="lp-ask-copy">
+      <p class="pl-eyebrow">Free consultation</p>
+      <h2 class="pl-h2" id="ask-h">Questions before you order?</h2>
+      <p class="pl-lead">Speak with our team about your Google Workspace environment, assessment scope or security concerns before purchasing. A consultation is free and separate from the paid assessment, and you never need one to order.</p>
+      <ul class="lp-ask-ways">
+        <li><strong>Call us</strong><a href="tel:18008906133">1-800-890-6133</a>. Calls are answered live by our in-house team, Monday to Friday, 9 AM to 5 PM Pacific.</li>
+        <li><strong>Book a 30-minute online call</strong><a href="https://bookings.cloud.microsoft/book/ProLinkSystems5%40prolinksystems.com/s/h8xDlz--4UCck9_XQwbM6g2?ismsaljsauthenabled" data-bookings-link="gws-security-assessment" target="_blank" rel="noopener">Discuss Your Assessment</a> at a time that suits you.</li>
+        <li><strong>Send us your question</strong>Use the form, and we will contact you within one business day.</li>
+      </ul>
+    </div>
+
+    <div class="pl-formcard lp-form" id="questions" tabindex="-1">
+      <div class="form-body" id="formBody">
+        <div class="contact-options-head">
+          <h3 class="lp-form-title" id="form-h">Request a consultation</h3>
+          <p>A free, no-obligation conversation about the assessment and your Google Workspace security. We will contact you within one business day. Please provide either your email address or phone number so we can reach you.</p>
+        </div>
+        <div class="lf-alert" role="alert" aria-live="assertive" hidden></div>
+        <form action="/api/contact" method="post" id="lpForm" novalidate data-lead-form data-clarity-mask="true" data-hj-suppress aria-labelledby="form-h">
+          <input type="hidden" name="source_page" value="google-workspace-security-assessment-us">
+          <div class="form-row">
+            <div class="form-group" id="fg-name">
+              <label for="fi-name">Full name <span class="opt">(optional)</span></label>
+              <input type="text" id="fi-name" name="name" autocomplete="name" aria-describedby="err-name">
+              <span class="form-error" id="err-name"></span>
+            </div>
+            <div class="form-group" id="fg-email">
+              <label for="fi-email">Email</label>
+              <input type="email" id="fi-email" name="email" autocomplete="email" inputmode="email" aria-describedby="err-email">
+              <span class="form-error" id="err-email"></span>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" id="fg-phone">
+              <label for="fi-phone">Phone</label>
+              <input type="tel" id="fi-phone" name="phone" autocomplete="tel" inputmode="tel" aria-describedby="err-phone">
+              <span class="form-error" id="err-phone"></span>
+            </div>
+            <div class="form-group" id="fg-company">
+              <label for="fi-company">Company name <span class="opt">(optional)</span></label>
+              <input type="text" id="fi-company" name="company" autocomplete="organization">
+            </div>
+          </div>
+          <div class="form-group" id="fg-message">
+            <label for="fi-message">Message <span class="opt">(optional)</span></label>
+            <textarea id="fi-message" name="message" rows="3" placeholder="Tell us about your Google Workspace environment or security concerns."></textarea>
+          </div>
+          <button type="submit" class="submit-btn" id="lpBtn">
+            <span class="btn-label">Request a Consultation</span>
+            <svg class="btn-arrow" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+      </div>
+
+      <div class="form-success" id="formSuccess">
+        <div class="success-orbit" aria-hidden="true">
+          <svg width="26" height="26" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><polyline class="success-checkmark" points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="success-pill"><span class="success-pill-dot" aria-hidden="true"></span>Request received</div>
+        <h3 tabindex="-1">Thank you. Your request is with our team.</h3>
+        <p class="success-greeting">Thank you, <strong id="successName">for reaching out</strong>. We have received your request<span data-noconfirm=" and will reply to you personally"> and sent a confirmation to your email</span>.</p>
+        <div class="success-ref">Reference: <strong id="successRef">PLS-&mdash;&mdash;</strong></div>
+        <div class="success-steps">
+          <div class="success-step"><div class="step-bbl" aria-hidden="true">1</div><div class="step-txt" data-noconfirm="&lt;strong&gt;Keep your reference number.&lt;/strong&gt; Quote it if you call us before we reach you."><strong>Check your inbox.</strong> The confirmation includes your reference number.</div></div>
+          <div class="success-step"><div class="step-bbl" aria-hidden="true">2</div><div class="step-txt"><strong>Expect our call or email within one business day</strong> to answer your questions about the assessment.</div></div>
+          <div class="success-step"><div class="step-bbl" aria-hidden="true">3</div><div class="step-txt"><strong>Ready to go ahead?</strong> You can <a href="/google-workspace-security-assessment/order">order the assessment online</a> at any time; you don&rsquo;t need to wait for our call.</div></div>
+        </div>
+        <div class="success-div" aria-hidden="true"></div>
+        <p class="success-urgent">Need to reach us sooner? <a href="tel:18008906133">1-800-890-6133</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. FAQ: short answers that match the product page. No timeline, guarantee or compliance claim, and no links off the
+     page. -->
+<section class="pl-section" aria-labelledby="faq-heading">
+  <div class="pl-wrap lp-faq">
+    <div>
+      <p class="pl-eyebrow">Before you order</p>
+      <h2 class="pl-h2" id="faq-heading">Google Workspace Security Assessment: common questions.</h2>
+    </div>
+    <div class="pl-faq">
+      <details><summary>How much does a Google Workspace security assessment cost?</summary><p>Ours costs $2,500, paid once when you order. That covers a read-only review of about 60 security controls, a findings report with an overall rating and security score, and a complimentary review call. There is no subscription, and you don&rsquo;t need a managed services contract. If Pro Link Systems declines your order, we refund the payment in full.</p></details>
+      <details><summary>Is the assessment available throughout the US?</summary><p>Yes. It is delivered remotely to organizations across the United States. You order and pay online, your Super Admin authorizes read-only access in the Google Admin console, and we email you the report. No site visit is needed.</p></details>
+      <details><summary>Do we need between 10 and 200 employees to order?</summary><p>No. The assessment is built for organizations with 10 to 200 employees, but organizations of other sizes can order it too, at the same one-time price. As with every order, we review the engagement before the assessment runs.</p></details>
+      <details><summary>Do you need our Google Workspace administrator password?</summary><p>No. No account or password is shared with us. Your Super Admin signs in to the Google Admin console and authorizes read-only access there. There is no new account to create and no software to install.</p></details>
+      <details><summary>Why does our Super Admin need to authorize access?</summary><p>Because Google lets only a Super Admin approve this kind of access. After you order, we email them our client ID and the list of read-only permissions, with a copy to you. They enter both in the Google Admin console, under Security &gt; Access and data control &gt; API controls &gt; Manage Domain Wide Delegation. It takes about three minutes. Our assessment service can then read your settings on that Super Admin&rsquo;s behalf, limited to the permissions on the list.</p></details>
+      <details><summary>Will the assessment change our Google Workspace settings?</summary><p>No. Every permission is read-only, so the assessment can&rsquo;t change a setting, an account or a file. Ordering it doesn&rsquo;t authorize us to make changes either.</p></details>
+      <details><summary>Can you see our employees&rsquo; email or documents?</summary><p>No. The assessment has no access to the content of email or files. It does read account details, such as names, email addresses, 2-Step Verification status and last sign-in, along with your security settings and the last 30 days of sign-in, admin and app-access activity.</p></details>
+      <details><summary>How do we revoke the assessment&rsquo;s access?</summary><p>Your Super Admin deletes Pro Link Systems&rsquo; entry under Manage Domain Wide Delegation in the Google Admin console. You can do that at any time, and you don&rsquo;t need us to do it for you.</p></details>
+      <details><summary>How long does the assessment take?</summary><p>Authorizing access takes your Super Admin about three minutes. Once we have approved the engagement and access is in place, the assessment runs and our engineers review every finding before the report is released. We email you the report as soon as it is ready.</p></details>
+      <details><summary>Does the assessment check every file in Google Drive?</summary><p>No. It reviews the organization-wide settings that control Google Drive sharing, such as whether files can be shared outside your organization or opened by anyone with the link. It doesn&rsquo;t open files or list who each file is shared with.</p></details>
+      <details><summary>Does the assessment check Gmail security, SPF, DKIM and DMARC?</summary><p>Yes. It checks the public SPF, DKIM and DMARC records for your Google Workspace domains, and Gmail settings such as spoofing protection, attachment and link protection and automatic forwarding. It doesn&rsquo;t change your DNS records or your Gmail settings.</p></details>
+      <details><summary>Is this the same as a G Suite security assessment?</summary><p>Yes. G Suite is the former name of Google Workspace, which Google introduced in October 2020. If your team still calls it G Suite, this is the assessment for it.</p></details>
+      <details><summary>What is the CISA SCuBA security baseline?</summary><p>SCuBA stands for Secure Cloud Business Applications, a project of the Cybersecurity and Infrastructure Security Agency (CISA). It publishes recommended security settings for cloud services, including Google Workspace. CISA first wrote them for federal agencies and says organizations in every sector can use them. Most of the controls we check correspond to a policy in those baselines. The assessment does not cover every SCuBA policy, and CISA does not certify or endorse it.</p></details>
+      <details><summary>Can our existing IT provider use the findings?</summary><p>Yes. You can share the report with the people who need it, including your IT provider. It shows what we found, why it matters and what is affected. It does not include instructions for fixing the findings.</p></details>
+      <details><summary>Does the assessment include remediation?</summary><p>No. The report lists findings only, and nothing in your environment is changed. If you would like help addressing them, we assess, propose and price remediation separately, and only at your request.</p></details>
+      <details><summary>Is this a penetration test or a compliance audit?</summary><p>No. It is a read-only review of your Google Workspace configuration and security settings. It is not a penetration test, a compliance audit or a certification.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- 9. FINAL CTA: the product page's closing wording, the order button first, then the optional call -->
+<section class="pl-cta lp-cta" aria-labelledby="cta-h">
+  <div class="pl-wrap">
+    <div>
+      <p class="pl-eyebrow">Next step</p>
+      <h2 class="pl-h2" id="cta-h">Know where your Google Workspace security stands.</h2>
+      <p>A one-time, read-only assessment for $2,500, with a complimentary review call. Order online in a few minutes.</p>
+    </div>
+    <div>
+      <div class="pl-actions">
+        <a href="/google-workspace-security-assessment/order" class="btn btn-light">Order Assessment &mdash; $2,500</a>
+        <a href="https://bookings.cloud.microsoft/book/ProLinkSystems5%40prolinksystems.com/s/h8xDlz--4UCck9_XQwbM6g2?ismsaljsauthenabled" class="btn btn-outline-white" data-bookings-link="gws-security-assessment" target="_blank" rel="noopener">Discuss Your Assessment</a>
+      </div>
+      <p class="lp-hours">Questions? Call <a href="tel:18008906133">1-800-890-6133</a>, Monday to Friday, 9 AM to 5 PM Pacific.</p>
+    </div>
+  </div>
+</section>
+
+<!-- GOOGLE WORKSPACE SECURITY ASSESSMENT ADS LP FOOTER (2026-12-25): minimal, no link farm. Company, headquarters address,
+     phone, the order-questions contact the order page already shows, legal and privacy links, and the trademark notice of
+     the product page (no Google endorsement) with the CISA non-affiliation line. -->
+</main>
+<footer class="pl-footer lp-footer" role="contentinfo">
+  <div class="lp-footer-top">
+    <p><strong>Pro Link Systems</strong> &middot; Headquarters: 21241 Ventura Blvd #193, Woodland Hills, CA 91364 &middot; <a href="tel:18008906133">1-800-890-6133</a></p>
+    <p>Business hours: Monday through Friday, 9 AM&ndash;5 PM Pacific. Questions about an order: <a href="mailto:info@prolinksystems.com">info@prolinksystems.com</a>.</p>
+  </div>
+  <p class="lp-tm">Google Workspace, G Suite, Gmail, Google Drive, Google Calendar, Google Chat and Google Groups and their logos are trademarks of Google LLC. The Google Workspace Security Assessment is an independent service of Pro Link Systems; it is not provided or endorsed by Google. Pro Link Systems is not affiliated with or endorsed by CISA.</p>
+  <div class="pl-footer-bottom">
+    <span>&copy; 2026 Pro Link Systems, Inc. All rights reserved.</span>
+    <nav aria-label="Legal"><a href="/legal">Legal &amp; Terms</a><a href="/privacy">Privacy</a><a href="/privacy#your-choices" data-privacy-choices>Your Privacy Choices</a></nav>
+  </div>
+</footer>
+<script src="/contact-form.js?v=20261220v56" defer></script>
+<script src="/assets/apps/checkout.js?v=20261130a" defer></script>
+</body>
+</html>

@@ -40,8 +40,11 @@ FOOTER_ONLY = set()   # 2026-11-25: the Managed IT Ads landing page now uses the
 # 2026-12-21 (Brian's Microsoft 365 Security Assessment landing-page brief, staging): microsoft-365-security-
 # assessment-us.html is the nationwide Google Ads landing page for the "ProLink M365 Security Assessment US 2026"
 # campaign, built the same way. /m365-security-assessment stays the organic product page.
+# 2026-12-25 (Brian's Google Workspace Security Assessment landing-page brief, staging): google-workspace-security-
+# assessment-us.html is the nationwide Google Ads landing page for the "Google Workspace Security Assessment" ad group,
+# built the same way. /google-workspace-security-assessment stays the organic product page.
 OWN_CHROME = {"managed-it-services.html", "business-it-support.html", "los-angeles-cloud-services.html",
-              "microsoft-365-security-assessment-us.html"}
+              "microsoft-365-security-assessment-us.html", "google-workspace-security-assessment-us.html"}
 SKIP_DIRS = {".git", ".github", "chrome", "editorial", "functions", "node_modules", "tools", "apps", "videos"}
 
 SOLUTIONS = {
