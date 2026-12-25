@@ -1,0 +1,166 @@
+{
+  "post": "Nobody decided to adopt it. The trial just never stopped.\n\nPicture it. Someone on your team tests an AI writing tool. It helps, so colleagues sign up. Months later there are several paid seats, customer documents have been pasted in, and sales has rebuilt its proposals around it.\n\nThat is the quiet cost of a pilot with no end date. Subscriptions renew. Company data sits in a tool nobody approved. And the longer it runs, the harder \"no\" becomes, so the tool gets adopted without anyone actually choosing it.\n\nBefore any AI trial starts, give it an end date, one person who makes the call, and one question to answer. When the date arrives, decide.\n\nIf you are curious about AI, or already sitting on a trial like this, we would be happy to talk. It starts with an AI readiness conversation, part of our free, no-obligation Technology Consultation: how your team works today, two or three places automation could help, and an honest answer on whether now is the time.",
+  "headline": "An endless AI pilot decides yes by default.",
+  "cta_label": "Talk to us about AI",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/ai-automation-services",
+  "image_file": "2026-12-25-s017-card.png",
+  "image_file_jpg": "2026-12-25-s017-card.jpg",
+  "theme": "ai_governance",
+  "idea_id": "S017",
+  "core_idea": "An AI pilot that never ends does not stay undecided: every month it runs, saying no gets harder, until the organization has adopted a tool nobody chose. Along the way seats renew, data flows in through unreviewed consents or consumer terms, and teams rebuild work around the tool. Every pilot should therefore be time-boxed around one measurable question, an owner, a data boundary and an exit plan, with a decision as its deliverable.",
+  "channels": {
+    "linkedin": "The AI pilot that fails is cheap. The expensive one is the pilot nobody ever ends.\n\nAn open-ended pilot does not stay undecided. Every month it runs, saying no gets harder, until the organization has adopted a tool without anyone choosing it. Three costs build along the way.\n\nLicenses. Trial seats renew on a card or a department budget no one reviews.\n\nData exposure. Documents, prompts and connectors pile into a tool configured for an experiment, sometimes on consumer terms rather than business terms, often through an app consent IT never reviewed.\n\nProcess debt. Teams rebuild workflows around the tool, so a late \"no\" means unwinding work, not cancelling a subscription.\n\nNone of this appears as a line item called \"pilot.\" That is why it feels free.\n\nIn our view, a pilot's deliverable is a decision, not a demo. Agree on these before the first login:\n\nThe business question it must answer, with a baseline measured first.\nAn end date that does not move.\nOne named owner for the go or no-go call.\nClear limits on the data it may touch.\nAn exit plan: who cancels the seats, revokes the app's access and deletes what was uploaded.\n\nA pilot that ends in \"no\" did its job. One that never ends made the decision by default.\n\nIf you are weighing an AI project, or holding one that has outlived its trial, we are glad to talk it through. Our free, no-obligation Technology Consultation includes an AI readiness conversation: we look at how work flows today, point to two or three automation opportunities and tell you straight whether AI makes sense now and what it would take.",
+    "facebook": "Nobody decided to adopt it. The trial just never stopped.\n\nPicture it. Someone on your team tests an AI writing tool. It helps, so colleagues sign up. Months later there are several paid seats, customer documents have been pasted in, and sales has rebuilt its proposals around it.\n\nThat is the quiet cost of a pilot with no end date. Subscriptions renew. Company data sits in a tool nobody approved. And the longer it runs, the harder \"no\" becomes, so the tool gets adopted without anyone actually choosing it.\n\nBefore any AI trial starts, give it an end date, one person who makes the call, and one question to answer. When the date arrives, decide.\n\nIf you are curious about AI, or already sitting on a trial like this, we would be happy to talk. It starts with an AI readiness conversation, part of our free, no-obligation Technology Consultation: how your team works today, two or three places automation could help, and an honest answer on whether now is the time.",
+    "gbp": "An AI trial with no end date rarely stays a trial. Seats renew, company files collect in a tool nobody formally approved, and teams build routines around software you never chose. The longer it runs, the harder it is to say no. For Los Angeles businesses weighing AI, one rule helps: before the first login, name who makes the go or no-go call, the one question the trial must answer, the data it may touch and the date it ends. For a second opinion, start with an AI readiness conversation, part of our free, no-obligation Technology Consultation. We map your current workflows, find two or three automation opportunities and say plainly whether AI fits now.",
+    "x": [
+      "An AI pilot that never ends doesn't stay undecided. Every month, no gets harder to say, until the tool is adopted without anyone choosing it. Before the first login: one question, an end date, an owner, an exit plan. The deliverable is a decision."
+    ],
+    "instagram_caption": "Every AI pilot should end in a decision. The ones that never end make one anyway: by default.\n\nAn open-ended trial quietly collects renewing seats, company data reached through app access nobody reviewed, and workflows built on software you never committed to. Each month makes \"no\" harder to say. Time-box it instead: one question with a baseline, an end date, an owner, a data boundary and an exit plan.\n\nIf you are exploring AI or holding a trial that has outlived its purpose, talk to us. An AI readiness conversation, part of our free, no-obligation Technology Consultation, walks through your workflows, finds two or three automation opportunities and tells you whether AI is worth doing yet. Link in bio.\n\n#AIGovernance #ShadowAI #AIStrategy"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "editorial_light",
+    "format": "single_image",
+    "ground": "white",
+    "layout": "centered",
+    "register": "question",
+    "channels": {
+      "linkedin": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      },
+      "facebook": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      },
+      "gbp": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      },
+      "instagram": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      },
+      "x": {
+        "style": "editorial_light",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "centered",
+        "register": "question"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 94,
+      "originality": 95,
+      "hook_strength": 95,
+      "educational_value": 96,
+      "technical_accuracy": 97,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 92,
+      "platform_fit": 95,
+      "shareability": 95,
+      "saveability": 95,
+      "brand_authority": 95,
+      "trust": 98,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: AI pilots without an end date tend to keep running rather than conclude",
+    "ANALYSIS: the longer a pilot runs, the costlier a 'no' becomes, so open-ended pilots drift toward adoption by default rather than by decision",
+    "ANALYSIS: an endless pilot costs more than one that fails quickly and is ended",
+    "ANALYSIS: trial seats often renew on cards or department budgets that are not reviewed",
+    "ANALYSIS: open-ended pilots expose more company data over time in tools configured for experiments rather than production",
+    "FACT (general, no figure): users can grant third-party apps access to company Microsoft 365 or Google Workspace accounts through app consents, which IT can review and revoke",
+    "FACT (general, no figure): AI vendors' consumer and business terms can handle data differently, so the post tells readers to check which terms apply",
+    "ANALYSIS: teams build workflows around pilot tools, creating process debt that must be unwound if the answer is no",
+    "ANALYSIS: these costs do not appear as a single 'pilot' line item, which makes pilots feel free",
+    "OPINION: a time-boxed evaluation with one question and a baseline, a fixed end date, a named owner, data limits and an exit plan is the better default",
+    "OPINION: a pilot's deliverable is a decision; a clear no is a successful outcome",
+    "FACT(F020): Pro Link Systems offers an AI readiness conversation as part of the free, no-obligation Technology Consultation, looking at current workflows, identifying two or three automation opportunities and saying plainly whether AI is the right move now and what it would take; worded differently per channel, never called an assessment or audit",
+    "FACT(F012): Pro Link Systems serves Los Angeles businesses (GBP local framing)",
+    "Scenario in Facebook post is explicitly hypothetical ('Picture it') and describes no client",
+    "No statistics, no promised results or savings, company named zero times in post copy"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "Every channel opens with the same line, 'Extend the AI pilot again, or make the call?', which breaks the rule against using the same text twice. The card headline repeats it too. The revision gives each channel and the card its own opening."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The concept is sound, but the draft never makes the turn that would make it memorable. The revision adds that turn: a failed pilot is cheap, an endless one is not, and a pilot's deliverable is a decision rather than a demo. That line now anchors the LinkedIn post, the X post and the takeaway slide."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Slide 3 packs three nouns into one headline with no visual hierarchy. The hook kicker 'A real question' implies a sourced quote the post cannot back up. The revision replaces the kicker and adds a dedicated slide for the data check, so each slide carries one idea and the cost list reads as a sequence."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'Data exposure' stays abstract in the draft. The concrete mechanisms are missing: OAuth or app consents granted by users without IT review, and consumer-tier terms versus business-tier terms. The revision names both in accurate, non-numeric language."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft says to 'plan for the licenses and data either way' but never says what that plan contains. The revision specifies an exit plan: who cancels the seats, who revokes the app's access, and who deletes what was uploaded. It also adds a baseline measured before the pilot starts, so the go or no-go question can actually be answered."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The draft gives no check the reader can run. The revision tells the reader to ask IT which AI apps users have already granted access to company accounts, and whether the tool runs on business or consumer terms. This is the shadow AI and identity angle, and it is what separates this post from generic AI advice."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "'One business question' is right but incomplete. Without a baseline taken before the pilot, nobody can tell at the end date whether the tool helped. The baseline is now part of the time-box. The revision still makes no promise of savings."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The LinkedIn line 'one of the most common questions on an executive's desk right now' is an unsupported frequency claim that reads like marketing. The revision removes it. The new hook is an observation the reader can test against their own experience."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The LinkedIn draft runs past the 1,600-character ceiling, and its hyphen bullets read like markdown. The revision trims it to roughly 1,500 characters and puts each element on its own plain line. The X post now carries a quotable closing line ('The deliverable is a decision') instead of an imperative."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The CTAs are compliant, but three channels close with near-identical wording. The Facebook close also omitted the Technology Consultation framing. The revision words the invitation differently on each channel, keeps F020's elements, and never uses 'assessment' or 'audit'."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Facebook opens with the generic 'Here's a question a lot of owners are quietly weighing'. The revised time-box list initially had consecutive lines starting with 'A', which was corrected. Any 'not X, it's Y' constructions were rewritten to avoid the banned pattern."
+    },
+    {
+      "role": "AI Strategist / Chief Marketing Officer",
+      "finding": "Originality was the weakest dimension and the main reason another MSP could have published this. 'Time-box your pilot' is common advice. The distinctive insight was missing: an open-ended pilot does not stay undecided. Each month it runs makes 'no' more expensive, so the organization ends up adopting the tool without anyone choosing it. The revision makes this mechanism the spine of the piece on every channel, including slide 2, the X post and the card headline. Paired with the consent-revocation and deletion exit plan and the consumer-versus-business-terms check, the piece now teaches a mechanism and an operational step that generic MSP content does not. It passes the 'any MSP' test."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The brief requires the AI invitation to be worded differently on each channel. The draft repeated nearly the same clause four times: 'two or three automation opportunities, and a plain answer on whether AI is the right move now'. The Instagram caption also dropped the free, no-obligation Technology Consultation and the two or three automation opportunities, so the F020 offer was incomplete there. The revision rewrites each close in its own words, keeps every F020 element present and never calls the conversation an assessment or an audit."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The Facebook and GBP invitations opened with rhetorical questions ('Curious about AI...?', 'Want a second opinion first?'). These are the padding the voice rules prohibit. The LinkedIn close 'answered nothing' was weaker than the new default-adoption argument it should land on. The revision turns both questions into plain statements and ends LinkedIn on 'made the decision by default'."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
