@@ -311,7 +311,7 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
 
 Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noticing
 (diagnosis: `C:\Googleads\LEAD_DROP_FINDINGS_2026-11-09.md`). Keep the forms simple, durable and measured:
-- **Markup (59 forms; 55 until the IT Support Ads landing page, 2026-12-17; 56 until the Cloud Services Ads landing page, 2026-12-20; 57 until the Microsoft 365 Security Assessment Ads landing page, 2026-12-21; 58 until the Google Workspace Security Assessment Ads landing page, 2026-12-25):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
+- **Markup (58 forms; 55 until the IT Support Ads landing page, 2026-12-17; 56 until the Cloud Services Ads landing page, 2026-12-20; 57 until the Microsoft 365 Security Assessment Ads landing page, 2026-12-21):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
   so it still works when JavaScript or the script doesn't load: `/api/contact` answers a classic POST with a
   thank-you page (303 → `/api/contact?received=PLS-…`) or, when there is no way to reply, a page that names the
   problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels (owner, 2026-12-16):
@@ -321,11 +321,10 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   field 2026-12-16); and each form's intro ends "Simply provide an email address or phone number so we can get in
   touch." (The IT Support Ads landing page, `/business-it-support`, uses the owner's 2026-12-17 wording instead:
   "Please provide either your email address or phone number so we can reach you."; so do the Cloud Services Ads
-  landing page, `/los-angeles-cloud-services`, owner 2026-12-20, the Microsoft 365 Security Assessment Ads
-  landing page, `/microsoft-365-security-assessment-us`, owner 2026-12-21, and the Google Workspace Security
-  Assessment Ads landing page, `/google-workspace-security-assessment-us`, owner 2026-12-25.) Never write "name and
-  email are required" or "Fields marked * are required" (check 19).
-- **One script: `/contact-form.js?v=…` handles all 59 forms** (contact.html's inline handler and
+  landing page, `/los-angeles-cloud-services`, owner 2026-12-20, and the Microsoft 365 Security Assessment Ads
+  landing page, `/microsoft-365-security-assessment-us`, owner 2026-12-21.) Never write "name and email are
+  required" or "Fields marked * are required" (check 19).
+- **One script: `/contact-form.js?v=…` handles all 58 forms** (contact.html's inline handler and
   `assets/js/lead-form-ux.js` were retired 2026-12-15). One press sends at once (button disabled while sending);
   a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors
   are retried automatically (1.5 s, 4 s, 9 s; 20 s per request); offline, the message waits for the connection;
@@ -338,7 +337,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   (prominent) and the page's own phone line. Never "check your inbox" when nothing was sent. The script writes it
   over each page's own panel text, so the panel markup and design stay as they are.
 - **Cache-buster:** pages load `/contact-form.js?v=…`. Browsers keep the script for 24 h + 7 d stale
-  (`_headers`), so **bump `?v=` on every page that loads it (64 as of 2026-12-25: the 59 forms + 5 form-less
+  (`_headers`), so **bump `?v=` on every page that loads it (63 as of 2026-12-21: the 58 forms + 5 form-less
   pages) whenever `contact-form.js` changes**; `tests/contact-form-client.test.mjs` fails unless every lead page
   loads the script's own `VERSION`, and an unversioned reference fails check 19.
 - **Conversions:** the Google Ads conversion (`transaction_id` = the reference, one per inquiry), UET
@@ -715,11 +714,10 @@ generator (blog, GBP posts, social, SEO engine).
   and as a `hero-note` line under the hero buttons on `/managed-it-services-pricing-los-angeles`, Woodland Hills,
   Downtown LA and (Brian, 2026-12-14) `/managed-it-services-los-angeles`, plus (Brian, 2026-12-17) the hero badge on
   the IT Support Ads landing page `/business-it-support`, and (Brian's brief, 2026-12-20) the hero badge on the Cloud
-  Services Ads landing page `/los-angeles-cloud-services`, and (Brian's briefs, 2026-12-21 and 2026-12-25) the hero
-  badges on the two assessment Ads landing pages, `/microsoft-365-security-assessment-us` and
-  `/google-workspace-security-assessment-us`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
-  count or rating to blog posts, legal/privacy pages or the security-assessment / self-service pages (the only
-  exceptions are those two Ads landing pages, at Brian's explicit request; `/m365-security-assessment`,
+  Services Ads landing page `/los-angeles-cloud-services`, and (Brian's brief, 2026-12-21) the hero badge on the
+  Microsoft 365 Security Assessment Ads landing page `/microsoft-365-security-assessment-us`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
+  count or rating to blog posts, legal/privacy pages or the security-assessment / self-service pages (the one
+  exception is that Ads landing page, at Brian's explicit request; `/m365-security-assessment`,
   `/google-workspace-security-assessment`, `/self-service` and their order pages stay without). The star is
   an inline `aria-hidden` SVG directly after the number (a typed ★ there would break the "X average Google
   rating" phrasing). Downtown LA is a `gen_location_pages.py` page, but its body is hand-edited (the generator
@@ -1326,11 +1324,11 @@ that I would like to host on our site similarly". Every app follows this one pat
   wording (no cloud-specific template); inquiries from this page are the `cloud_services` family in the war-room lead
   ledger (no change to conversion definitions or form processing).
 
-## Microsoft 365 Security Assessment Ads landing page (2026-12-21, Brian's brief; live since 2026-12-22, REL-20261221-A)
+## Microsoft 365 Security Assessment Ads landing page (2026-12-21, Brian's brief; staging, not released)
 
 - **`/microsoft-365-security-assessment-us` is the nationwide Google Ads landing page for the "ProLink M365 Security
-  Assessment US 2026" campaign's Microsoft 365 ads** (live since 2026-12-22; moving the ads' final URLs needs
-  Brian's separate approval). Built like the two reference pages above (those rules apply word for word): `noindex,
+  Assessment US 2026" campaign** (staging until Brian approves a release; the ads still point at
+  `/m365-security-assessment`). Built like the two reference pages above (those rules apply word for word): `noindex,
   follow` with its self canonical, not in `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused
   header and footer (`OWN_CHROME` in `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads
   session is told before its URL, form or tags change. Only the Ads session moves the ads' final URLs, and only after
@@ -1379,48 +1377,6 @@ that I would like to host on our site similarly". Every app follows this one pat
 - **Tags:** the same set as `/m365-security-assessment` and the other Ads landing pages (consent, Google tag for Ads +
   GA4, UET, the click-to-call conversion). The page has no checkout form, thank-you or consent markers, so it needs no
   `pls-recording` meta (check 24); SiteFootprint loads through `consent.js` as on every page.
-
-## Google Workspace Security Assessment Ads landing page (2026-12-25, Brian's brief; staging, not released)
-
-- **`/google-workspace-security-assessment-us` is the nationwide Google Ads landing page for the "Google Workspace
-  Security Assessment" ad group** (staging until Brian approves a release). Built like the Microsoft 365 page above and
-  the other Ads landing pages (those rules apply word for word): `noindex, follow` with its self canonical, not in
-  `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused header and footer (`OWN_CHROME` in
-  `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads session is told before its URL, form or
-  tags change.
-- **`/google-workspace-security-assessment` stays the organic product page** (content, metadata, Service structured data,
-  canonical, links, `sitemap.xml`, `llms.txt`, order and thank-you pages untouched). The Ads page's URL is Brian's choice
-  and **starts with the product page's path, so every report, goal or redirect rule must match the exact path** (GA4:
-  "exactly matches", never "begins with" or "contains"). `_redirects` has only exact rules for the product page: keep it so.
-- **Purchase first**, exactly as on the Microsoft 365 page: every order button is a same-tab link to the existing
-  `/google-workspace-security-assessment/order` (price, form, Turnstile, Authorize.net, webhook, access step and
-  automation unchanged), never the Microsoft 365 order page. `/contact-form.js` writes the first touch the order page
-  sends with the order; `/assets/apps/checkout.js` loads only to count Bookings clicks (`book_call_click`,
-  `data-bookings-link="gws-security-assessment"`). Second action "Discuss Your Assessment" (a free 30-minute online call;
-  this page never says "Teams call"), third the inquiry form and the phone.
-- **No Microsoft wording on this page** (visible text, alt and aria text, metadata, structured data): no Microsoft 365,
-  Entra ID, Conditional Access, Exchange Online, SharePoint, OneDrive, Teams, Defender, Purview, Intune or Global
-  Administrator, and no link to the Microsoft 365 assessment. The Bookings address is the one functional exception.
-- **Owner's hero copy (2026-12-25):** H1 "Google Workspace Security Assessment for US Organizations"; the brief's
-  subheadline with "external Google Drive sharing" for "exposure" (the assessment reads sharing settings, not files); "A
-  comprehensive, read-only security assessment for organizations with 10 to 200 employees across the United States."
-  (positioning, never an eligibility limit: the FAQ says so); "$2,500 One-Time Assessment". Nationwide and remote: never
-  Los Angeles, the 15-minute figure or 24/7; the headquarters address appears in the footer only.
-- **Claims (F022's publishing rule applies in full).** Six categories, "about 60" controls. Add a capability only after
-  checking it against the assessment's current rules; the verified scope, and what to leave out, is in the private war-room
-  report (`ads/GWS_ASSESSMENT_LP_2026-12-25.md`). Drive means organization-wide sharing settings, never individual files or
-  their permissions. "Assessment aligned with applicable CISA SCuBA security baselines for Google Workspace" describes
-  partial alignment, so the copy says "most" and "does not cover every SCuBA policy"; never a CISA seal, endorsement or
-  certification, and never that the report lists SCuBA policies. The client reference (The Waverly School) uses its approved
-  `editorial/clients.json` wording and says it is separate from the assessment.
-- **Access wording:** the Super Admin authorizes read-only access in the Google Admin console (domain-wide delegation, about
-  three minutes; that figure is the access step only, never the assessment or the report). No access to the content of
-  email or files; it does read users, groups, admin roles, settings and the last 30 days of sign-in, admin and app activity.
-- **Icons:** Google's Gmail, Drive, Calendar and Chat icons from `assets/apps/brand` (artwork unmodified, on white, only
-  services the assessment covers) with the product page's trademark notice in the footer.
-- **Form, tags:** as on the Microsoft 365 page (standard v5.6 form, unchanged; hidden `source_page` =
-  `google-workspace-security-assessment-us`; placeholder "Tell us about your Google Workspace environment or security
-  concerns."; button "Request a Consultation"; the same tags; no `pls-recording` meta).
 
 ## SiteFootprint session replay (2026-12-17, Brian; live since 2026-12-17, REL-20261217-A)
 
