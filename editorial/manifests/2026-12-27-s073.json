@@ -1,0 +1,162 @@
+{
+  "post": "Your Microsoft 365 was probably set up the week you moved to it, by whoever handled IT at the time.\n\nSince then you have hired people, given the bookkeeper a login, connected a scheduling app and shared a folder with a contractor. Maybe someone also switched off a protection because an old scanner stopped emailing scans. The settings underneath rarely get a second look.\n\nThose starting settings are Microsoft's defaults, built to work for almost any business on day one. They were not built around how your business works or what it needs to protect.\n\nA short list worth checking:\n- Something is actually requiring MFA when staff sign in, and you know what it is\n- You know who can share files outside the company\n- Employees cannot approve app access to company data on their own\n- Only the people who truly need it have full admin rights\n\nNone of this is exotic. It just needs someone to decide it on purpose.",
+  "headline": "Four Microsoft 365 decisions nobody should inherit",
+  "cta_label": "Schedule a consultation",
+  "cta_type": "BOOK",
+  "cta_url": "https://prolinksystems.com/contact",
+  "image_file": "2026-12-27-s073-card.png",
+  "image_file_jpg": "2026-12-27-s073-card.jpg",
+  "theme": "m365_security",
+  "idea_id": "S073",
+  "core_idea": "A Microsoft 365 tenant's security reflects its history (when it was created, what Microsoft turned on at the time, what someone turned off later) rather than any decision about the company's risk. The most consequential gap is a tenant where security defaults were switched off and nothing replaced them, so everyday staff sign-ins may no longer require MFA.",
+  "channels": {
+    "linkedin": "Two companies can run the same Microsoft 365 plan and have very different security. The difference is usually history, not budget.\n\nA tenant's settings reflect when it was created, what Microsoft switched on by default at the time, and what someone switched off later to get an old app or scanner working. Microsoft builds defaults for compatibility across every kind of organization. Your risk profile was never an input.\n\nOne gap deserves attention first. Microsoft offers a baseline called security defaults, which requires every user to set up MFA. Moving to Conditional Access, the more precise tool, means turning security defaults off. Stop halfway and a tenant can end up with neither, and staff sign-ins to email and files may no longer require MFA at all.\n\nSo the executive question is not \"is Microsoft 365 secure?\" It is \"who decided how ours is set up, and when did anyone last look?\"\n\nFour questions for your IT lead this quarter:\n\n1. Which is enforcing MFA for us, security defaults or Conditional Access? Show me.\n2. Who can share files outside the company, and does anyone review what is already shared?\n3. Can any employee grant a third-party app access to company data?\n4. How many people hold Global Administrator rights, and does each need them?\n\nNone of these requires a new product. Each is a decision to make on purpose, write down and revisit.\n\nA tenant that was set up is not a tenant that is configured.\n\nFor a second set of eyes on yours, Pro Link Systems can walk through it in a free, no-obligation Technology Consultation.",
+    "facebook": "Your Microsoft 365 was probably set up the week you moved to it, by whoever handled IT at the time.\n\nSince then you have hired people, given the bookkeeper a login, connected a scheduling app and shared a folder with a contractor. Maybe someone also switched off a protection because an old scanner stopped emailing scans. The settings underneath rarely get a second look.\n\nThose starting settings are Microsoft's defaults, built to work for almost any business on day one. They were not built around how your business works or what it needs to protect.\n\nA short list worth checking:\n- Something is actually requiring MFA when staff sign in, and you know what it is\n- You know who can share files outside the company\n- Employees cannot approve app access to company data on their own\n- Only the people who truly need it have full admin rights\n\nNone of this is exotic. It just needs someone to decide it on purpose.",
+    "gbp": "Microsoft 365 defaults are built to work for almost any business, not to match yours. A common gap: Microsoft's baseline protection, called security defaults, gets switched off to keep an old scanner working or to start on Conditional Access, and nothing replaces it. Four checks worth doing: confirm what enforces MFA in your tenant, review who can share files outside the company, limit who can approve third-party app access, and keep Global Administrator rights to the few who need them. Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills. To talk through your setup, schedule a Technology Consultation.",
+    "x": [
+      "One of the riskiest Microsoft 365 states is a half-finished project: security defaults switched off to start Conditional Access, and the policies never completed. One question worth asking IT: what is actually requiring MFA for our staff today?"
+    ],
+    "instagram_caption": "Nobody configured your Microsoft 365 for your company. Microsoft configured it for everyone, and the years since added their own changes.\n\nThe gap worth checking first: security defaults switched off, for an old scanner or a half-finished Conditional Access project, with nothing put in their place. The other three checks are decisions, not purchases.\n\nSave this for your next conversation with IT.\n\n#Microsoft365 #ConditionalAccess #ITLeadership"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "checklist",
+    "format": "single_image",
+    "ground": "cream",
+    "layout": "checklist",
+    "register": "checklist",
+    "channels": {
+      "linkedin": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "facebook": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "gbp": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "instagram": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      },
+      "x": {
+        "style": "checklist",
+        "format": "single_image",
+        "ground": "cream",
+        "layout": "checklist",
+        "register": "checklist"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 93,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 88,
+      "originality": 92,
+      "hook_strength": 93,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 92,
+      "platform_fit": 95,
+      "shareability": 92,
+      "saveability": 96,
+      "brand_authority": 94,
+      "trust": 97,
+      "strategic_value": 94
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: Microsoft 365 default settings are designed for broad compatibility across organizations, not for a specific organization's risk profile",
+    "ANALYSIS: a tenant's configuration reflects its history (creation-era defaults, later changes, new features arriving already on) more than deliberate decisions",
+    "FACT (Microsoft product behavior, publicly documented by Microsoft, no figures used): security defaults are a Microsoft baseline that requires every user to set up MFA, and using Conditional Access policies requires security defaults to be turned off",
+    "ANALYSIS: a tenant that turns off security defaults without completing Conditional Access may leave everyday staff sign-ins to email and files without an MFA requirement (scoped to staff sign-ins and hedged with 'may' because Microsoft enforces MFA on its admin portals and per-user MFA can still exist)",
+    "ANALYSIS: one of the riskiest Microsoft 365 states is a half-finished move from security defaults to Conditional Access (judgment, no frequency claimed)",
+    "ANALYSIS: security defaults are sometimes switched off to keep older devices or apps, such as scan-to-email, working",
+    "ANALYSIS: third-party apps approved by employees can gain access to company data",
+    "ANALYSIS: administrator accounts are high-value targets and should be limited to people who need them",
+    "OPINION: the difference between a tenant that was set up and one that is configured is a set of deliberate, documented decisions",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills",
+    "FACT (editorial standards, CTA section): the Technology Consultation is free and no-obligation"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "Fails the final test as drafted. The four checks (MFA, sharing, app consent, admin count) appear in many MSP checklists, so any MSP could have published this. It needs one specific, less widely known insight a reader cannot get elsewhere. The revision adds the security defaults / Conditional Access gap as the lead insight."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The Instagram hook \"Including you, by accident\" is muddled: it suggests the tenant was configured for the reader, which undercuts the point. The carousel also jumps from premise to checklist with no 'reality' beat showing how settings drift. Rewrote the hook and added a history slide."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The four check slides share an identical kicker pattern and similar body length, with no change in rhythm between premise and checklist. The revision adds a distinct 'How it drifts' slide before the checks. Slide copy is kept short so the renderer's negative space survives, and no imagery is requested."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "\"Does MFA cover every account\" is the wrong question. The decisive question is what is enforcing MFA. A tenant that disabled security defaults, for example to build Conditional Access or to keep an old scan-to-email device working, can end up with nothing enforcing it. Reframed check 1 around that mechanism, worded as 'may' because per-user MFA can still exist."
+    },
+    {
+      "role": "CIO",
+      "finding": "The questions for the IT lead invite a yes/no reassurance. Asking 'which one is doing the job for us' and 'show me' forces evidence rather than an answer from memory. Added that framing."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "\"One unprotected sign-in is enough\" is an overclaim without context. Older mail connections that never see an MFA prompt are the more instructive risk. Softened the line, tied it to the scanner scenario, and avoided Microsoft's numeric admin-count guidance because no source is supplied in the brief."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "Not an AI post, and correctly so. The draft does not force AI in. One relevant angle: app consent is how many AI tools reach company data. It was left out to keep one core idea per cycle and to avoid manufacturing AI urgency."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The LinkedIn piece explains why defaults are generic but never shows a consequence I would not have guessed. The 'two companies, same plan, different security, because of history' framing gives me something to repeat at a leadership meeting."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post is a compressed checklist with no sharp single observation, so it will not travel. Replaced it with one counterintuitive mechanism: turning on Conditional Access means turning security defaults off, so stopping halfway leaves neither."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The GBP line \"has helped Los Angeles businesses with questions like these since 1999\" stretches F012, which supports only 'served Los Angeles businesses since 1999, from Woodland Hills'. Corrected to the verified wording. The company is named once per channel and the CTA wording matches the site."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The LinkedIn piece spends its one stock-opinion marker, 'In our view', on a line that works better as a plain declarative, so it was removed. The claims audit cites F020 for the consultation being free, but the standards' CTA section is the better basis, so it was relabeled. Checked consecutive sentence openings and banned phrasing: none remain."
+    },
+    {
+      "role": "Senior Technology Editor / Cybersecurity Expert",
+      "finding": "Technical accuracy: 'nothing may be enforcing MFA at all' (LinkedIn, X, slide 4) overstates the gap. Microsoft now requires MFA for its own admin portals regardless of tenant settings, and per-user MFA can survive. The defensible claim is narrower: everyday staff sign-ins to email and files may no longer require MFA. 'Security defaults, which requires MFA' is also loose. Security defaults require every user to set up MFA and prompt for it when needed. Revised in every channel."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "Slide 3 ends on a broken sentence ('What new features arrived with.'). The Instagram caption makes an unsupported effort claim ('an afternoon of decisions'). #Cybersecurity is a generic tag that does no discovery work for this idea. Fixed all three. The caption now says 'decisions, not purchases', and the tag is replaced with #ConditionalAccess."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "Originality and platform fit on X: the post opened on mechanism ('Moving a tenant to Conditional Access means...') instead of the observation. It read as a help article any MSP could tweet. It now leads with the distinctive point: one of the riskiest Microsoft 365 states is a half-finished project. It then ends on the single question an executive can ask."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
