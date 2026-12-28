@@ -346,7 +346,11 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
   conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
   Everything else that was received fires GA4 `form_received_not_counted` only.
-- **Server: `functions/api/contact.js` (`VERSION` 2026-12-20-v5.6). Durable first:** every submission is written
+- **Page name without JavaScript (v5.6.1):** `contact-form.js` names the page; a visitor without JavaScript sends only the
+  fields in the page, and 55 of the 59 forms carry no `source_page` field. The server then uses the path the browser
+  reports (Referer, same site only, only what looks like a page address, never the query string). A label only: nothing
+  is required, nothing is scored, and it is never advertising attribution (the channel comes from the first touch).
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-28-v5.6.1). Durable first:** every submission is written
   to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
   Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
   30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
