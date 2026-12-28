@@ -1433,9 +1433,7 @@ that I would like to host on our site similarly". Every app follows this one pat
   comprehensive, read-only security assessment for organizations with 10 to 200 employees across the United States."
   (positioning, never an eligibility limit: the FAQ says so); "$2,500 One-Time Assessment". Nationwide and remote: never
   Los Angeles, the 15-minute figure or 24/7; the headquarters address appears in the footer only.
-- **Claims (F022's publishing rule applies in full).** Six categories; no number of controls or areas (owner, 2026-12-28;
-  see "Assessment coverage in words"). The note "When a control can't be assessed" says that coverage depends on the
-  edition, the permissions approved and the settings Google makes available. Add a capability only after
+- **Claims (F022's publishing rule applies in full).** Six categories, "about 60" controls. Add a capability only after
   checking it against the assessment's current rules; the verified scope, and what to leave out, is in the private war-room
   report (`ads/GWS_ASSESSMENT_LP_2026-12-25.md`). Drive means organization-wide sharing settings, never individual files or
   their permissions. "Assessment aligned with applicable CISA SCuBA security baselines for Google Workspace" describes
