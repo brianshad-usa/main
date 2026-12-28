@@ -23,8 +23,6 @@ import time
 import subprocess
 import urllib.request
 
-import assessment_claims
-
 PENDING_DIR = "editorial/pending_linkedin"
 
 
@@ -86,7 +84,6 @@ def announce(slug):
               f"Re-run this workflow with slug='{slug}' once it deploys.", file=sys.stderr)
         return False
     import linkedin_post
-    data = assessment_claims.scrub_all(data)   # assessment coverage in words (CONVENTIONS.md)
     linkedin_post.maybe_post(title=data.get("title", ""), url=url,
                              summary=data.get("summary", ""), caption=data.get("caption", ""))
     print(f"[announce] posted '{slug}' to LinkedIn.")

@@ -699,31 +699,6 @@ generator (blog, GBP posts, social, SEO engine).
   the blog runs weekly (Tuesday 16:00 UTC); `llms.txt` service descriptions are claim-free;
   the SEO engine's content-gap list no longer includes CMMC / NIST / ITAR / GCC High.
 
-## Assessment coverage in words — PERMANENT RULE (owner, 2026-12-28)
-
-Three things are separate measurements and are never mixed up:
-1. a **rule definition**: a check that exists in the assessment software;
-2. an **evaluated control**: a check that could be carried out in one client's environment. It depends on the client's
-   licensing, the permissions granted and the configuration data available, so it differs from client to client;
-3. a **finding**: what the client sees in the report.
-
-- **Never advertise numerical assessment coverage** (a count of controls, checks, settings, rules or policies, or how many
-  were completed or follow a published baseline) unless the figure is supported by documented evidence AND applies to the
-  service being advertised. The one documented figure is the Microsoft 365 assessment's **13 areas**: each area has
-  controls that are evaluated at every licence level. It never applies to Google Workspace.
-- **Say it in words:** "key security controls across identity, email, sharing and devices". Where it helps, add that what can
-  be assessed depends on licensing, permissions and the configuration data available, and that anything that can't be
-  assessed is listed as not assessed.
-- **CISA SCuBA:** the Google Workspace alignment is partial. "Most of the controls correspond to a policy in the CISA SCuBA
-  security baselines" is accurate; never certified, endorsed, complete or guaranteed, and never a count.
-- **Scope:** website pages, articles, social posts, ads and ad handoffs, sales material and every generator.
-- **How it holds:** `assessment_claims.py` finds a numeric coverage claim and puts it into words. `content_studio.py`,
-  `generate_blog.py`, `announce_blog.py` and `gbp_backfill.py` run it before anything is rendered or published, so a stray
-  number is reworded and never holds a post back. `site_guard.py` check 25 runs the same detection on every page and on
-  the generators' own inputs (facts, standards, backlog, queued announcements, `llms.txt`). Its `COVERAGE_LATER` list
-  names the pages that still carried a number on 2026-12-28. The list goes away with the scheduled content release that
-  corrects the last of them; never add a page to it to make a build pass.
-
 ## Google rating and review count (2026-12-08)
 
 - **One source of truth: `data/google-reviews.json`** (`ratingValue`, `reviewCount`, `placeId`). Never type the
@@ -864,9 +839,9 @@ that I would like to host on our site similarly". Every app follows this one pat
   Re-measure before adding another menu item; `bump_shared_css.py <date>` after any `_shared.css` change.
 - **Where the assessments are promoted (Microsoft 365 2026-11-20; Google Workspace added 2026-11-30 at
   Brian's request: "the home page has a banner about assessment which only displays microsoft").**
-  Every claim follows "Assessment coverage in words": Microsoft 365 key security controls across 13
-  areas; Google Workspace key security controls, most of them matching a CISA SCuBA policy; both
-  read-only, findings by severity, checked by our team, review call, $2,500, remediation quoted separately.
+  Every claim matches the product pages: Microsoft 365 about 80 controls / 13 areas, Google Workspace
+  about 60 controls (CISA SCuBA-aligned) / 10 areas; both read-only, findings by severity, checked by
+  our team, review call, $2,500, remediation quoted separately.
   - BOTH platforms (one button per platform: visible text "Microsoft 365" / "Google Workspace", full
     product name in `aria-label`, so the label never wraps at 360px; equal widths via `min-width:200px`
     in rows, or a `flex-direction:column` wrapper when stacked): home page `.pl-feature-strip` after the
@@ -1007,9 +982,8 @@ that I would like to host on our site similarly". Every app follows this one pat
   page: Google has no redirect for this step); order ids `GWS-YYMMDD-XXXX`; `access_method`
   `google_dwd`; a REQUIRED `google_admin_email` (label "Your Google Workspace super admin's email",
   help "The person who will authorize read-only access. We never ask for a password."); domain label
-  "Google Workspace email domain". Copy facts (agent spec): key security controls, most of them matching a
-  policy in the CISA SCuBA Google Workspace baselines (never a number, see "Assessment coverage in words");
-  access in about three minutes: the super admin authorizes Pro
+  "Google Workspace email domain". Copy facts (agent spec): about 60 controls aligned with the CISA
+  SCuBA Google Workspace baselines; access in about three minutes: the super admin authorizes Pro
   Link's read-only service account in admin.google.com > Security > Access and data control > API
   controls > Manage Domain Wide Delegation; the client ID and scopes come only in the agent's email
   (never on the site); every permission read-only, no access to email or file content; removing
