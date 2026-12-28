@@ -44,6 +44,7 @@ import sys
 import json
 import datetime
 
+import assessment_claims
 import brand_render
 import editorial_engine
 import carousel_graphic
@@ -213,7 +214,7 @@ ASSESSMENTS = {
         "name": "Microsoft 365 Security Assessment", "platform": "Microsoft 365", "vendor": "Microsoft",
         "label": "Microsoft 365 assessment", "page": "/m365-security-assessment", "category": "Cybersecurity & Risk",
         "headline": "Know where your Microsoft 365 security stands.",
-        "facts": ("one-time and read-only; about 80 security controls across identity and multi-factor authentication "
+        "facts": ("one-time and read-only; key security controls across identity and multi-factor authentication "
                   "(MFA), Conditional Access, privileged and admin access, user account hygiene, external and guest "
                   "access, app consents, email security (Exchange Online, anti-phishing, SPF, DKIM and DMARC), "
                   "SharePoint and OneDrive sharing, Microsoft Teams, Microsoft Defender, device management (Intune), "
@@ -226,10 +227,11 @@ ASSESSMENTS = {
         "name": "Google Workspace Security Assessment", "platform": "Google Workspace", "vendor": "Google",
         "label": "Google Workspace assessment", "page": "/google-workspace-security-assessment",
         "category": "Cybersecurity & Risk", "headline": "Know where your Google Workspace security stands.",
-        "facts": ("one-time and read-only; about 60 security controls aligned with the CISA SCuBA security baselines "
-                  "for Google Workspace: 2-Step Verification, admin accounts, passwords and sessions, third-party app "
-                  "access, Gmail protection (forwarding, spoofing, attachments and links), SPF, DKIM and DMARC, Drive "
-                  "sharing, external sharing in Chat, Calendar and Groups, mobile devices and suspicious sign-ins; "
+        "facts": ("one-time and read-only; key security controls across 2-Step Verification, admin accounts, passwords "
+                  "and sessions, third-party app access, Gmail protection (forwarding, spoofing, attachments and links), "
+                  "SPF, DKIM and DMARC, Drive sharing, external sharing in Chat, Calendar and Groups, mobile devices and "
+                  "suspicious sign-ins; most of the controls correspond to a policy in the CISA SCuBA security baselines "
+                  "for Google Workspace (the assessment does not cover every SCuBA policy and is not a certification); "
                   "services you don't use are listed as not assessed, never guessed; you order and pay online; your "
                   "super admin authorizes our read-only service account in about three minutes, with no password, no "
                   "new account and no software to install; it changes nothing and has no access to the content of "
@@ -255,6 +257,10 @@ ASSESSMENT POST (owner direction, 2026-12-10)
   Never state or guess the price (the owner shows it only on the product page), and
   never call the assessment free: only the review call is complimentary. Never say the report
   includes fix instructions, a remediation plan or a roadmap.
+  Describe the coverage in words, never in numbers (owner, 2026-12-28): no count of controls, checks,
+  settings, rules or policies, and never how many were completed or follow a CISA baseline. What can be
+  evaluated depends on the client's licensing, the permissions granted and the configuration data
+  available, so never promise that every control is evaluated in every environment.
   Never quote results, finding counts or statistics (the sample report's numbers are fictitious), never
   describe a client's results or what "most tenants we review" have, never call it an audit, never
   mention compliance frameworks (HIPAA, SOC 2, PCI, CMMC) or cyber insurance, and never imply {vendor}
@@ -965,6 +971,10 @@ def main():
             _log(f"review round 2: overall {overall}")
 
         package = apply_invitation_rules(package, idea)   # AI, solution, assessment posts: page link + closing line
+        worded = assessment_claims.scrub_all(package, strict=bool(assessment_for(idea)))
+        if worded != package:                             # assessment coverage in words (a rewording never holds a post back)
+            _log("assessment coverage: a number was put into words")
+            package = worded
         problems = lint(package) + offer_problems(package, idea)
         if problems:
             _log("lint failures: " + "; ".join(problems))

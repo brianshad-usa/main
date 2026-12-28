@@ -66,6 +66,7 @@ import struct
 import datetime
 import urllib.request
 
+import assessment_claims
 import gbp_post
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -232,7 +233,7 @@ def build_summary(meta):
     if desc and desc.lower() != title.lower():
         parts.append(desc)
     parts.append("Read the full article →")
-    body = "\n\n".join(parts)
+    body = assessment_claims.scrub("\n\n".join(parts))   # assessment coverage in words (CONVENTIONS.md)
     # Stay comfortably short (engaging, not a wall of text).
     if len(body) > 1400:
         body = body[:1397].rstrip() + "..."

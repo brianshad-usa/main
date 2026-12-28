@@ -135,6 +135,16 @@ never quote results or finding counts (the sample report is fictitious), never p
 compliance or insurance requirement, and never imply Microsoft, Google or CISA provides or
 endorses it. A post that breaks one of these is held back.
 
+Describe what an assessment covers in words, never in numbers (owner, 2026-12-28; permanent). A rule
+definition, a control that could be evaluated in one client's environment, and a finding the client
+sees are three separate measurements. What can be evaluated depends on the client's licensing, the
+permissions granted and the configuration data available. So: name the areas and the benefit, never
+count controls, checks, settings, rules or policies, never count how many follow a published
+baseline, and never promise that everything is evaluated in every environment. The CISA SCuBA
+alignment is partial: "most of the controls correspond to a policy in the CISA SCuBA security
+baselines", never certified, complete or guaranteed. A number that slips through is put into words
+automatically (`assessment_claims.py`); it does not hold the post back.
+
 ## Compliance is not a Pro Link offer (owner, 2026-11-09)
 
 The owner does not want compliance work advertised: Pro Link mostly outsources it.

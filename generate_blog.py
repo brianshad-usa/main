@@ -10,6 +10,8 @@ from datetime import datetime
 
 from bs4 import BeautifulSoup
 
+import assessment_claims
+
 # Insights pages (posts, the /blog/ index and the home page cards) are rendered by ONE module shared with the
 # migration of existing posts: chrome/insights.py, driven by editorial/blog_registry.json. It writes every page
 # with the shared site chrome between the <!-- PL:HEADER --> and <!-- PL:FOOTER --> markers (redesign-2026).
@@ -581,6 +583,9 @@ content = '\n'.join(content_lines).strip()
 # www URLs to apex before it is embedded. validate_post_html() re-checks after.
 content = normalize_heading_tags(content)
 content = normalize_apex_links(content)
+# Assessment coverage is described in words, never in numbers (CONVENTIONS.md "Assessment coverage in words"): a count of
+# controls, checks or settings is reworded here, so it never reaches the page, the cards, the feed or LinkedIn.
+title, meta, caption, content, takeaways = assessment_claims.scrub_all([title, meta, caption, content, takeaways])
 
 # Title: append the " | Pro Link Systems" brand suffix only while the full SEO
 # title still fits <=60 rendered chars; otherwise ship the bare title
@@ -624,6 +629,7 @@ try:
 except Exception as e:
     print(f"[share] share images not rendered ({e}); the post uses the logo as its share image")
 html = insights.new_post_page(reg, slug, seo_title, meta)
+html = assessment_claims.scrub(html)   # the related-article cards carry other posts' summaries
 
 os.makedirs("blog", exist_ok=True)
 filepath = f"blog/{slug}.html"
