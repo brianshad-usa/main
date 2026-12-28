@@ -1379,13 +1379,14 @@ that I would like to host on our site similarly". Every app follows this one pat
   they become business risks." (the brief's "Entra ID" with Microsoft's full product name); "A comprehensive,
   read-only security assessment built for organizations with 10 to 200 employees across the United States." ("built
   for": never an eligibility limit; the order form takes every size at one price, and the FAQ says so); the order card
-  "$2,500 One-Time Assessment" (never $1,999, discounts, financing, urgency or guarantees). Trust strip: about 80
-  controls and read-only (F022), since 1999 (F012), the synced Google rating, "In-house, US-based engineering team"
+  "$2,500 One-Time Assessment" (never $1,999, discounts, financing, urgency or guarantees). Trust strip: the 13
+  areas and read-only (F022), since 1999 (F012), the synced Google rating, "In-house, US-based engineering team"
   (F002/F007/F008), "Detailed security report included". Nationwide and remote, no site visit: never Los Angeles,
   the 15-minute figure or 24/7 on this page; the headquarters address appears in the footer only, and the
   Organization structured data is the site-wide block, unchanged.
-- **Claims (F022's publishing rule applies in full):** five categories group the product page's 13 areas; "about 80"
-  controls (the number evaluated depends on the tenant; never quote the sample report's counts); deliverables as the
+- **Claims (F022's publishing rule applies in full):** five categories group the product page's 13 areas; no
+  number of controls (owner, 2026-12-28; see "Assessment coverage in words"; never quote the sample report's counts or
+  the number of rules); deliverables as the
   product page and the report template show them: "Executive summary and overall risk rating" (never "Executive Risk
   Scorecard"), "findings prioritized by severity" (never "prioritized recommendations", fix instructions, a
   remediation plan or a roadmap); a configuration review, never a penetration test, compliance audit or
