@@ -207,6 +207,26 @@
     "lead": "Expert analysis and practical perspectives on technology leadership, cybersecurity, artificial intelligence, and the evolving challenges facing modern organizations."
   },
   "posts": {
+    "2026-12-29-t22-how-burbank-entertainment-and-media-companies-manage-th": {
+      "title": "Burbank Media IT Should Follow the Show",
+      "summary": "Media firms grow and shrink with every show. The real risk is access, links and cloud spend that outlive it, so IT should be built to close cleanly at wrap.",
+      "date_published": "2026-12-29",
+      "date_modified": "2026-12-29",
+      "noindex": false,
+      "canonical": "https://prolinksystems.com/blog/2026-12-29-t22-how-burbank-entertainment-and-media-companies-manage-th",
+      "words": 1288,
+      "category": "Industry Perspectives",
+      "local": true,
+      "executive": false,
+      "author": "pro-link-systems",
+      "reviewers": [],
+      "takeaways": [
+        "In production work, the real risk is access, links and storage that outlive the show they were created for.",
+        "Grant access and tag cloud spend by production, so both can be closed deliberately at wrap.",
+        "Treat wrap day as a security event: accounts, links and devices accounted for, and an archive proven to restore."
+      ],
+      "illustration": "/assets/insights/2026-12-29-t22-how-burbank-entertainment-and-media-companies-manage-th.svg"
+    },
     "2026-12-22-t21-it-support-for-orange-county-businesses-expanding-into-": {
       "title": "Expanding Into LA Is an Identity Decision",
       "summary": "For Orange County firms opening in Los Angeles, the hard IT work is not wiring a new office but extending one identity, policy and support model to both.",
