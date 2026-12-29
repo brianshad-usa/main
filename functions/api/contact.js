@@ -204,7 +204,7 @@
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-28-v5.6.1"; // reported by GET /api/contact?health=1 (release checks); v5.4.1 = REL-20261218-G; v5.4.2 = REL-20261218-H (confirmation wording only: "Free IT Consultation"); v5.5 = REL-20261219-A (capacity checks and query reads; nothing changes for visitors); v5.6 = Turnstile tiers (see the header); v5.6.1 = without JavaScript, the page name comes from the address the browser reports (reportedPage)
+const VERSION = "2026-12-20-v5.6"; // reported by GET /api/contact?health=1 (release checks); v5.4.1 = REL-20261218-G; v5.4.2 = REL-20261218-H (confirmation wording only: "Free IT Consultation"); v5.5 = REL-20261219-A (capacity checks and query reads; nothing changes for visitors); v5.6 = Turnstile tiers (see the header)
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -382,26 +382,6 @@ function log(evt) {
 function slug(s) {
   return String(s || "").toLowerCase().replace(/^https?:\/\/[^/]+/, "").replace(/[?#].*$/, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "unknown";
-}
-
-// True when the submission has anything typed or chosen in it (our own notes start with "__").
-function hasContent(f) {
-  return Object.keys(f).some((k) => !k.startsWith("__") && String(f[k] == null ? "" : f[k]).trim() !== "");
-}
-
-// The form script adds the page's name; without JavaScript most pages send none, and the inquiry said "unknown". The
-// browser reports the page by itself (Referer), so its path gives the same name. Only a page of this same site counts,
-// and only the path is read: never the query string, so no ad click id is kept. Anyone can send any address, so this is
-// a label for the notification and the record, never advertising attribution: the channel comes only from the
-// first-touch fields. It is never required, takes no part in the spam checks, and stays "unknown" when the browser
-// reports nothing, only the site's address (no lead form is on the home page) or an address that doesn't look like a page.
-const PAGE_PATH = /^\/(?!api(?:\/|$))[a-z0-9\/-]{1,100}$/i;
-function reportedPage(request, origin) {
-  try {
-    const u = new URL(request.headers.get("Referer") || "");
-    const name = u.origin === origin && PAGE_PATH.test(u.pathname) ? slug(u.pathname) : "unknown";
-    return name === "unknown" ? "" : name;
-  } catch (e) { return ""; }
 }
 
 function envNum(env, k, dflt) {
@@ -1948,7 +1928,7 @@ function fixPage(status, f, message, back) {
     .map((k) => `<input type="hidden" name="${esc(k)}" value="${esc(f[k])}">`).join("");
   const name = String((f.first_name || "") + " " + (f.last_name || "")).trim();
   // Whenever we have what they typed (a detail to fix, or an outage), give it back in a form they can send again.
-  const keep = !!f && hasContent(f);
+  const keep = !!f && Object.keys(f).some((k) => !k.startsWith("__") && String(f[k] == null ? "" : f[k]).trim() !== "");
   const form = keep ? `<form method="post" action="/api/contact">${hidden}
 <label for="n">Your name</label><input id="n" name="name" value="${esc(name)}" autocomplete="name">
 <label for="e">Email</label><input id="e" name="email" type="email" value="${esc(f.email)}" autocomplete="email">
@@ -1988,11 +1968,6 @@ export async function onRequestPost(context) {
   const tsToken = takeToken(f);                        // a Turnstile token: checked below, never stored or shown
   const tsClient = takeTsClient(f);                    // v5.6: what the page says about its widget (observation)
   const passToken = takePass(f);                       // the confirmation pass: checked below, never stored or shown
-  // No JavaScript (v5.6.1): name the page the way the form script would have. An empty submission is answered as before.
-  if (html && !f.source_page && !f.page_url && hasContent(f)) {
-    const named = reportedPage(request, url.origin);
-    if (named) f.source_page = named;
-  }
   const page = slug(f.source_page || f.page_url || "unknown");
   const reach = reachability(f);
 

@@ -14,7 +14,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
 
 // ---------------------------------------------------------------- clock
 const realNow = Date.now;
@@ -319,7 +318,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-28-v5.6.1");
+  assert.equal(h.json.version, "2026-12-20-v5.6");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
@@ -3128,147 +3127,4 @@ test("v5.5 R2: an early-warning email that fails is tried again 30 minutes later
   assert.equal(sent.filter((m) => /Early warning/.test(m.subject)).length, 1);
 });
 
-// ================================================================= v5.6.1: the page name without JavaScript (2026-12-28)
-// Every lead form as it is in the page: its own fields, hidden ones included, and nothing a script would add.
-const SITE = new URL("../", import.meta.url);
-const attrOf = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}="([^"]*)"`, "i")); return m ? m[1] : null; };
-const LEAD_FORMS = readdirSync(SITE).filter((n) => n.endsWith(".html")).flatMap((file) => {
-  const m = readFileSync(new URL(file, SITE), "utf8").match(/<form\b[^>]*action="\/api\/contact"[\s\S]*?<\/form>/i);
-  if (!m) return [];
-  const own = {};
-  for (const [tag] of m[0].matchAll(/<(?:input|select|textarea)\b[^>]*>/gi)) {
-    const name = attrOf(tag, "name");
-    if (name && !/^(submit|button|checkbox|radio)$/i.test(attrOf(tag, "type") || "")) own[name] = attrOf(tag, "value") || "";
-  }
-  return [{ page: file.replace(/\.html$/, ""), own }];
-});
-// The form script's own rule for the name, taken from the script itself so the two can never drift apart.
-const PAGE_OF = new Function("form", "location", readFileSync(new URL("contact-form.js", SITE), "utf8").match(/function pageOf\(form\) \{([\s\S]*?)\n  \}/)[1]);
-const scriptName = ({ page, own }) => PAGE_OF({ querySelector: () => (own.source_page ? { value: own.source_page } : null) }, { pathname: "/" + page });
-const plainPost = (f, { referer, env, host = "prolinksystems.com", headers = {} } = {}) => call(onRequestPost, new Request(`https://${host}/api/contact`, { method: "POST",
-  headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html", "CF-Connecting-IP": newIp(), ...(referer ? { Referer: referer } : {}), ...headers },
-  body: new URLSearchParams(f).toString() }), env);
-const typed = (over = {}) => { const u = uniq(); return Object.assign({ first_name: "Dana", last_name: "Rivera", email: `dana.${u}@clinic-${u}.net`, phone: "", company: "", message: `Our office network is slow (${u}).` }, over); };
-
-test("v5.6.1: without JavaScript, all 59 lead forms name their page exactly as the form script does; the address's query string is never kept", async () => {
-  assert.equal(LEAD_FORMS.length, 59, "every lead form on the site");
-  assert.equal(LEAD_FORMS.filter((x) => !x.own.source_page).length, 55, "the forms without a source_page field");
-  for (const form of LEAD_FORMS) {
-    resetWorld();
-    const { db, env } = fresh();
-    const res = await plainPost({ ...form.own, ...typed() }, { env, referer: `https://prolinksystems.com/${form.page}?utm_source=google&gclid=CLICKID-${uniq()}` });
-    assert.equal(res.status, 303, form.page);
-    const rows = db.rows();
-    assert.equal(rows.length, 1, form.page);
-    assert.equal(rows[0].page, scriptName(form), "the same name as with JavaScript");
-    assert.notEqual(rows[0].page, "unknown");
-    assert.doesNotMatch(JSON.stringify(rows[0]), /CLICKID|utm_source/, "only the path is read");
-    assert.equal(notifications().length, 1, "delivered once");
-    assert.ok(JSON.stringify(sent).includes(scriptName(form)), "the notification names the page");
-  }
-});
-
-test("v5.6.1: the reported address is only ever a label: missing, foreign, trimmed or broken, the inquiry is accepted the same way and says 'unknown'", async () => {
-  for (const referer of [null, "https://example.com/business-it-support", "https://prolinksystems.com.example.com/business-it-support",
-    "https://prolinksystems.com/", "https://prolinksystems.com/api/contact", "not an address", "https://"]) {
-    resetWorld();
-    const { db, env } = fresh();
-    const res = await plainPost(typed(), { env, referer });
-    assert.equal(res.status, 303, String(referer));
-    assert.match(res.headers.get("Location"), /^\/api\/contact\?received=PLS-[A-Z0-9]{6}&back=/);
-    assert.equal(db.rows()[0].page, "unknown", String(referer));
-    assert.equal(notifications().length, 1);
-  }
-  // a preview deployment names its own pages too
-  resetWorld();
-  const { db, env } = fresh();
-  assert.equal((await plainPost(typed(), { env, host: "some-branch.plsmain.pages.dev", referer: "https://some-branch.plsmain.pages.dev/business-it-support" })).status, 303);
-  assert.equal(db.rows()[0].page, "business-it-support");
-});
-
-test("v5.6.1: a name the page or its script sent always wins, and submissions sent by the script are untouched", async () => {
-  const { db, env } = fresh();
-  resetWorld();
-  await plainPost({ ...typed(), source_page: "contact" }, { env, referer: "https://prolinksystems.com/business-it-support" });
-  await plainPost({ ...typed(), page_url: "https://prolinksystems.com/co-managed-it-services" }, { env, referer: "https://prolinksystems.com/business-it-support" });
-  await post(fields({ source_page: "healthcare-it-services" }), { env, headers: { Referer: "https://prolinksystems.com/business-it-support" } });
-  await post(fields({ source_page: undefined, page_url: undefined }), { env, headers: { Referer: "https://prolinksystems.com/business-it-support" } });
-  assert.deepEqual(db.rows().map((r) => r.page).sort(), ["co-managed-it-services", "contact", "healthcare-it-services", "unknown"].sort());
-});
-
-test("v5.6.1: a no-JavaScript visitor who first leaves out a way to reply keeps the page name after correcting it; an empty form is answered as before", async () => {
-  resetWorld();
-  const { db, env } = fresh();
-  const res = await plainPost(typed({ email: "" }), { env, referer: "https://prolinksystems.com/business-it-support" });
-  assert.equal(res.status, 400);
-  const html = await res.text();
-  assert.match(html, /<input type="hidden" name="source_page" value="business-it-support">/);
-  assert.equal(db.rows().length, 0);
-  const again = {};
-  for (const [tag] of html.matchAll(/<input\b[^>]*>/g)) again[attrOf(tag, "name")] = attrOf(tag, "value") || "";
-  const res2 = await plainPost({ ...again, email: "dana@clinic-again.net", message: "Our office network is slow." }, { env, referer: "https://prolinksystems.com/api/contact" });
-  assert.equal(res2.status, 303);
-  assert.equal(db.rows()[0].page, "business-it-support");
-  // nothing typed at all: the message, the phone number and the way back, with no form (unchanged)
-  const empty = await (await plainPost(typed({ first_name: "", last_name: "", email: "", message: "" }), { env, referer: "https://prolinksystems.com/business-it-support" })).text();
-  assert.doesNotMatch(empty, /<form/);
-  assert.match(empty, /1-800-890-6133/);
-});
-
 test.after(() => { console.log = realLog; });
-
-test("v5.6.1: manipulated page information never stops an inquiry, never becomes attribution and never reaches the record as anything but a short plain label", async () => {
-  const forged = "gclid=FORGED-CLICK&gbraid=FORGED-CLICK&wbraid=FORGED-CLICK&msclkid=FORGED-CLICK&utm_source=google&utm_medium=cpc&utm_campaign=forged";
-  const referers = [                                       // address the browser reports, label it may leave
-    [`https://prolinksystems.com/business-it-support?${forged}`, "business-it-support"], [`https://prolinksystems.com/business-it-support#${forged}`, "business-it-support"],
-    [`https://prolinksystems.com/${"a".repeat(9000)}`, "unknown"], [`https://prolinksystems.com/${"%20".repeat(2000)}`, "unknown"],
-    ["https://prolinksystems.com/%3Cscript%3Ealert(1)%3C/script%3E", "unknown"], ["https://prolinksystems.com/'%22%3E%3Cimg%20src=x%20onerror=alert(1)%3E", "unknown"],
-    ["https://prolinksystems.com/x'); DROP TABLE inquiry;--", "unknown"], ["https://prolinksystems.com/%00%0d%0aBcc:someone@example.com", "unknown"], ["https://prolinksystems.com/%E0%A4%A", "unknown"],
-    ["https://prolinksystems.com//////", "unknown"], ["https://prolinksystems.com/../../etc/passwd", "etc-passwd"], ["https://prolinksystems.com/API/contact", "unknown"], ["https://prolinksystems.com/api", "unknown"],
-    ["https://user:pass@prolinksystems.com/about", "about"], ["https://prolinksystems.com:8443/about", "unknown"], ["http://prolinksystems.com/about", "unknown"], ["javascript:alert(1)", "unknown"],
-    ["data:text/html,x", "unknown"], ["about:client", "unknown"], ["file:///C:/x", "unknown"], ["\u00e9", "unknown"], [" ", "unknown"], ["null", "unknown"], ["https://PROLINKSYSTEMS.com/About/Team/", "about-team"]];
-  for (const [referer, label] of referers) {
-    resetWorld();
-    const { db, env } = fresh();
-    let res;
-    const headers = new Headers({ "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html", "CF-Connecting-IP": newIp() });
-    try { headers.set("Referer", referer); } catch (e) { continue; }                      // the browser itself refuses such a header
-    res = await call(onRequestPost, new Request("https://prolinksystems.com/api/contact", { method: "POST", headers, body: new URLSearchParams(typed()).toString() }), env);
-    assert.equal(res.status, 303, referer.slice(0, 80));
-    const [row] = db.rows();
-    assert.equal(db.rows().length, 1);
-    assert.equal(row.page, label, referer.slice(0, 80));
-    assert.equal(row.channel, "Direct / unknown", "a page name is never advertising attribution");
-    assert.doesNotMatch(JSON.stringify(row), /FORGED|utm_|gclid|<script|onerror|someone@example/i, referer.slice(0, 80));
-    assert.equal(notifications().length, 1, "delivered once");
-    assert.doesNotMatch(notifications()[0].html, /FORGED|<script|onerror|someone@example/i);
-  }
-  // a page name typed into the form by a sender is a label too: the channel comes only from the first-touch fields
-  for (const source_page of ["business-it-support", "google-ads", "microsoft-365-security-assessment-us", "Google Ads gclid=FORGED-CLICK", "x".repeat(5000), "<b>ads</b>"]) {
-    resetWorld();
-    const { db, env } = fresh();
-    assert.equal((await plainPost({ ...typed(), source_page }, { env, referer: "https://prolinksystems.com/business-it-support?gclid=FORGED-CLICK" })).status, 303);
-    assert.equal(db.rows()[0].channel, "Direct / unknown", source_page.slice(0, 40));
-    assert.match(db.rows()[0].page, /^[a-z0-9-]{1,60}$/);
-  }
-});
-
-test("v5.6.1: the page name changes nothing else: kind, spam reasons, routing, confirmation, duplicates and the reply are the same with and without it", async () => {
-  const cases = { plain: {}, spam: { message: "We offer SEO and backlinks to rank your site on Google first page, visit http://a.example http://b.example http://c.example" },
-    phoneOnly: { email: "", phone: "818-555-0142" }, internal: { email: "team@prolinksystems.com", message: "[TEST] internal check" } };
-  for (const ts of [false, true]) for (const [name, over] of Object.entries(cases)) {
-    const seen = [];
-    const same = typed(over);
-    for (const referer of [null, "https://prolinksystems.com/business-it-support"]) {
-      resetWorld();
-      if (ts) world.ts = TS_PASS;
-      const { db, env } = fresh(ts ? withTs({}) : {});
-      const first = await plainPost(same, { env, referer }), again = await plainPost(same, { env, referer });
-      const rows = db.rows();
-      seen.push({ status: [first.status, again.status], rows: rows.length, kind: rows.map((r) => r.kind), state: rows.map((r) => r.status), spam: rows.map((r) => r.spam), reasons: rows.map((r) => r.reasons),
-        confirm: rows.map((r) => r.confirm), channel: rows.map((r) => r.channel), mails: sent.map((m) => m.to + " | " + m.subject.replace(/PLS-[A-Z0-9]{6}/g, "REF")) });
-    }
-    assert.deepEqual(seen[1], seen[0], `${name}, robot check ${ts ? "on" : "off"}`);
-    assert.equal(seen[0].rows, 1, "the repeat is a duplicate, not a second record");
-  }
-});
