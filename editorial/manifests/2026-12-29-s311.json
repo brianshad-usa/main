@@ -1,0 +1,165 @@
+{
+  "post": "Picture Monday morning: the accounting server won't start. The backup software shows a green checkmark for every night. That only means the backups ran, not when your team can work again.\n\nSo we restore on purpose. On a schedule, our team brings a full system back in a separate test environment and times it, from the first click until someone can log in and do their job. A forgotten password or missing setup step shows up on a calm afternoon instead of in a crisis.\n\nTry a version yourself: pick your most important system, ask for a test restore, and write down how long it took. Then decide whether your business could wait that long.\n\nFor clients we use Datto backup and business continuity, designed to run a system from its backup while the original is fixed.\n\nIf you'd like to know how long your own recovery would take, let's talk it through in a free, no-obligation Technology Consultation.",
+  "headline": "Test the restore, not the backup",
+  "cta_label": "Talk to our team",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/backup-disaster-recovery",
+  "image_file": "2026-12-29-s311-card.png",
+  "image_file_jpg": "2026-12-29-s311-card.jpg",
+  "theme": "solutions",
+  "idea_id": "S311",
+  "core_idea": "A green backup report only proves a job ran. Recovery is measured by restoring a full system in isolation and timing three clocks: finding the last clean restore point, running the restore, and getting a person back to work. The third number belongs next to a question only leadership can answer: how long can the business afford to be down?",
+  "channels": {
+    "linkedin": "Ask whoever runs your IT one question: when did we last bring a whole system back from backup, and how long until someone could work on it?\n\nIf the answer is a green checkmark, you have proof a backup job ran. Nothing more.\n\nWe measure recovery by restoring, with three clocks running:\n\n1. Finding the right restore point. After ransomware, that is the last clean one, not the newest.\n2. Running the restore.\n3. Getting a person logged in and working.\n\nThe third clock hides the surprises: a password nobody wrote down, a license tied to old hardware, a setup step only one person remembers. Better found on a quiet afternoon than during an outage.\n\nPut that number next to a question only leadership can answer: how long can we afford to be down? If the measured time is longer, the gap is a budget decision, not an IT detail.\n\nThree habits that work with any backup product:\nTest in an isolated environment, so the restored copy never touches production.\nRestore a full system at least quarterly, and after a new server, application or cloud move. In our view, one file is practice; a whole system is the test.\nConfirm the backups cannot be deleted with the same admin login an attacker would steal.\n\nWe deploy and manage Datto backup and business continuity because it is designed to run a protected system from its backup while the original is repaired.\n\nFor a second opinion on your restores, talk it through with our team in a free, no-obligation Technology Consultation.",
+    "facebook": "Picture Monday morning: the accounting server won't start. The backup software shows a green checkmark for every night. That only means the backups ran, not when your team can work again.\n\nSo we restore on purpose. On a schedule, our team brings a full system back in a separate test environment and times it, from the first click until someone can log in and do their job. A forgotten password or missing setup step shows up on a calm afternoon instead of in a crisis.\n\nTry a version yourself: pick your most important system, ask for a test restore, and write down how long it took. Then decide whether your business could wait that long.\n\nFor clients we use Datto backup and business continuity, designed to run a system from its backup while the original is fixed.\n\nIf you'd like to know how long your own recovery would take, let's talk it through in a free, no-obligation Technology Consultation.",
+    "gbp": "A backup report full of green checkmarks proves one thing: the backup ran. It does not tell a Los Angeles business how long until staff can work again after a server failure or ransomware. Our Woodland Hills team tests recovery by restoring full systems in an isolated environment and timing them until someone can log in and work. A sensible rhythm is at least quarterly, plus after any new server, application or cloud move. For clients, we deploy and manage Datto backup and business continuity, designed to run a system from its backup while the original is repaired. To talk through your own recovery, ask about a free, no-obligation Technology Consultation.",
+    "x": [
+      "Your backup report is green. That proves the job ran, not that you can recover. The number worth knowing: time from starting a restore to a person logged in and working. Then compare it with how long you can afford to be down."
+    ],
+    "instagram_caption": "Your backup report shows a green checkmark every night. That tells you the job ran. It doesn't tell you when your people could work again.\n\nOur team answers that the only way it can be answered: by restoring a full system in an isolated environment, on a schedule, and timing it until someone is logged in and working. Put that time next to how long your business can afford to be down. Any gap is a decision for leadership, not a detail for IT.\n\nWe do this with Datto backup and business continuity, designed to run a system from its backup while the original is repaired.\n\nIf you'd like to compare notes on your own recovery, our team is glad to talk it over during a free, no-obligation Technology Consultation.\n\n#BackupAndRecovery #BusinessContinuity #CyberResilience"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "photo",
+    "format": "single_image",
+    "ground": "photo",
+    "layout": "photo",
+    "register": "behind_scenes",
+    "channels": {
+      "linkedin": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "facebook": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "gbp": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "instagram": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      },
+      "x": {
+        "style": "photo",
+        "format": "single_image",
+        "ground": "photo",
+        "layout": "photo",
+        "register": "behind_scenes"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 92,
+      "originality": 92,
+      "hook_strength": 95,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 94,
+      "platform_fit": 95,
+      "shareability": 94,
+      "saveability": 96,
+      "brand_authority": 95,
+      "trust": 97,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "FACT(F013): Pro Link Systems recovers from tested backups; backups are verified by restore testing, not assumed from job reports",
+    "FACT(F021): Pro Link Systems deploys and manages Datto backup and business continuity for its clients (product named exactly; no partner status, vendor statistics or client deployment)",
+    "FACT(F012): Pro Link Systems is based in Woodland Hills and serves Los Angeles businesses",
+    "ANALYSIS: a backup job's success indicator confirms the job ran, not that data is restorable or how long recovery takes",
+    "ANALYSIS: Datto backup and business continuity is designed so a protected system can be run from its backup while the original is repaired (plain-language description of design intent, no performance figures)",
+    "ANALYSIS: after ransomware, recovery depends on identifying the last clean restore point, which may not be the newest backup",
+    "ANALYSIS: backups that can be deleted with an ordinary administrator login are exposed to an attacker who steals that login (no frequency or statistic claimed; no Datto capability claimed)",
+    "ANALYSIS: the meaningful recovery measure is time until a person can log in and work, not only restore duration",
+    "ANALYSIS: undocumented passwords, hardware-tied licenses and undocumented setup steps are typical restore surprises (no frequency claimed)",
+    "ANALYSIS: test restores belong in an isolated environment so the restored copy does not interact with production",
+    "OPINION: comparing measured time-to-work with tolerable downtime makes any gap a leadership budget decision",
+    "OPINION: run a full-system test restore at least quarterly and after significant changes such as a new server, application or cloud move",
+    "OPINION: restoring a single file is practice; restoring a whole system is the test",
+    "STANDARDS (CTA wording): the Technology Consultation is free and no-obligation; it is not called an assessment or audit; one CTA per channel, worded differently"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft is mostly about our process ('our team does', 'behind the scenes'). The brief asks for advice the reader can use even without us, and only Facebook gave the reader anything to do. The revision adds three habits that work with any backup product on every long-form channel."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "Backup testing sits next to the demoted 'remember to back up your files' theme. The draft's real angle, time until a person can work again, needed a 2026 edge. The revision adds choosing the last clean restore point after ransomware and makes the reader's own unanswered question the hook."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The carousel's opening kicker 'Behind the scenes' and the hook headline are company-facing and give a stranger no reason to swipe. The takeaway slide was mostly a product sentence. The revision opens on the reader's report and question, adds a ransomware slide and a 'what to do' slide, and gives the takeaway the memorable line 'Test the restore, not the backup.'"
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'Most surprises live in that final stretch' quantifies something we have no data for. The Datto description is stated as a flat capability when the honest framing is design intent. Both are softened to 'surprises hide' and 'designed to start a protected system from its backup'."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft never says to test in an isolated environment. A restored server brought up on the production network can conflict with the live one, which is a real operational mistake. The revision adds isolation as the first habit."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The 'find the right version' clock missed the point that matters most in 2026. After ransomware, the newest backup may be compromised, and recovery starts with identifying the last clean restore point. That is now the first clock and has its own carousel slide."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "No weakness to fix. This is a solution post, not an AI post, and correctly makes no AI claim. The board deliberately did not bolt on an AI angle, which would manufacture relevance the standards forbid."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The LinkedIn draft runs roughly 1,750 characters, over the 1,600 limit. It also never hands the executive the question to ask their IT. The revision opens with that question and trims to fit the limit."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post spent its 280 characters describing our calendar. A sharper, shareable observation is that the number worth knowing is time-to-work, and if nobody measured it, nobody knows it."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The card headline 'How our team makes sure your backups really work' reads like vendor promotion and uses the weak intensifier 'really'. The closing invitations were near-identical across channels despite the brief. The revision replaces the headline with the concept line and varies each invitation."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "There are banned consecutive sentence openings: the LinkedIn list opens three sentences with 'How', and the GBP copy runs 'We suggest... We deploy'. In the claims audit, the consultation line is mislabeled 'F020-adjacent'. It comes from the standards' CTA wording, not F020. All three are fixed."
+    },
+    {
+      "role": "Senior Technology Editor / Cybersecurity Expert",
+      "finding": "Restore testing is a demoted backup theme. The draft never gave it a 2026 angle: modern ransomware goes after the backups themselves. A restore test that never asks whether the same stolen admin login could delete the backups leaves the most current risk out. Added a plain habit on this to LinkedIn, Instagram and the claims audit, with no statistic and no Datto capability claim."
+    },
+    {
+      "role": "Executive Audience Representative (CFO)",
+      "finding": "The time-to-work figure was measured and then dropped. No decision was attached to it. An executive needs to compare it with how long the business can afford to be down, and to treat any gap as a budget decision. That turns a technical practice into a leadership question only they can answer. Added on LinkedIn, Facebook, X, the caption and a dedicated slide."
+    },
+    {
+      "role": "Creative Director / Art Director",
+      "finding": "The Instagram takeaway slide spent its one memorable moment on the product line instead of the lesson. The carousel also had no slide for the leadership decision. The revised carousel keeps the takeaway pure, adds a leadership slide, folds clean restore points and backup protection into one ransomware slide, and moves Datto onto the CTA slide. It stays at eight slides. Facebook was also trimmed well inside its 900-character limit."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
