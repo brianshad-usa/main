@@ -549,7 +549,12 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   (`plsConsent.ads()`: off for Global Privacy Control, a saved opt-out and the EEA until accepted). Otherwise they
   are not stored, not sent and stripped from the landing page, referrer and other URL fields. The server also
   honors `Sec-GPC: 1` and `ad_measurement=off`. Campaign tags (`utm_*`) are always kept. The form itself never
-  depends on consent: it sends either way.
+  depends on consent: it sends either way. **The checkout follows the same rule since 2026-12-29:** `checkout.js`
+  drops and strips the ids the same way (a saved opt-out also counts when consent.js did not load or another tab
+  saved it), looks again when the order is submitted, and sends `source.ad_measurement` = `on` or `off`; the server
+  stores a `gclid` with an order only with an explicit `on` and never with `Sec-GPC: 1` (`cleanSource` in
+  `assessment-base.js`, `start.js`). The flag itself is never stored, the order schema is unchanged, and an order
+  never depends on attribution. Tests: `tests/checkout-consent.test.mjs`.
 - Every notification carries **"How they found us"** (channel, landing page, first referrer, UTMs,
   gclid/msclkid, approx. location, device) from the session's first touch (`sessionStorage.pls_first_touch`).
 - Ads landing page (`/managed-it-services`) + home: Hotjar + Clarity load on the
@@ -904,7 +909,8 @@ that I would like to host on our site similarly". Every app follows this one pat
 - **Shared front end.** `/assets/apps/apps.css` + `/assets/apps/checkout.js` (versioned `?v=`, bump
   on change). The order form is `<form data-checkout-product="<slug>" data-value data-currency>` with
   Turnstile; the thank-you page is `[data-checkout-thankyou]` with `[data-state]` panels. The script
-  records first touch exactly like `contact-form.js` (`sessionStorage.pls_first_touch`).
+  records first touch exactly like `contact-form.js` (`sessionStorage.pls_first_touch`; ad click ids only while
+  advertising measurement is allowed, see "Ad click ids follow advertising consent").
 - **Payment is embedded (2026-11-20, Brian: keep customers on our branded page).** After `start`,
   checkout.js hides the form and shows a "Payment" step below it: Authorize.net's hosted form in an
   iframe (token posted into it), the order summary stays beside it. Authorize.net only lets us set
@@ -1056,7 +1062,8 @@ that I would like to host on our site similarly". Every app follows this one pat
   and to the globs of `bump_shared_css.py`, `chrome/company_name.py`, `chrome/refine_wording.py` and
   `chrome/update_messaging.py` (product page in its SKIP list); (6) tests: `node --test
   tests/checkout.test.mjs` (app #1: validation, signatures, idempotency, payment states, privacy guard,
-  alerts) and one file per app like `tests/checkout-gws.test.mjs`; then `site_guard.py`,
+  alerts), `tests/checkout-consent.test.mjs` (consent matrix: add the new app to its `PRODUCTS`) and one file per
+  app like `tests/checkout-gws.test.mjs`; then `site_guard.py`,
   `chrome/link_check.py`, `chrome/golive_check.py --seo`, and an Authorize.net SANDBOX order end to end
   before production (Cloudflare Pages project `plsmain`: a pushed branch previews at
   `https://<branch>.plsmain.pages.dev` with the Preview variables; the sandbox webhook points there;

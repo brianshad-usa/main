@@ -87,7 +87,7 @@ const formInput = (over = {}) => Object.assign({
   pre_call: false, notes: "",
   auth_accepted: true, auth_name: "Dana Rivera", auth_title: "Office Manager",
   bill_first_name: "Dana", bill_last_name: "Rivera", bill_address: "123 Main St", bill_city: "Woodland Hills", bill_state: "CA", bill_zip: "91364",
-  source: { page: "/m365-security-assessment?utm_source=google", utm_source: "google", utm_medium: "cpc", gclid: "abc" },
+  source: { page: "/m365-security-assessment?utm_source=google", utm_source: "google", utm_medium: "cpc", gclid: "abc", ad_measurement: "on" },
 }, over);
 
 const startReq = (input, ip = "203.0.113.7") => new Request("https://prolinksystems.com/api/checkout/start", {
