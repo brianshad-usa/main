@@ -541,8 +541,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
 - **First touch on ad pages without a form (2026-12-07, decision A).** `/it-help-desk`, `/cloud-services`,
   `/cybersecurity-services`, `/ai-automation-services` and the home page load `contact-form.js` only so the first
   touch is recorded; a visitor who goes on to `/contact` keeps the ad attribution. Keep the tag if those pages are
-  rebuilt, and add it to any new ad or sitelink destination that has no form. Added 2026-12-28 to `/about`,
-  `/backup-disaster-recovery` and `/microsoft-365-support-los-angeles`, and 2026-12-29 to
+  rebuilt, and add it to any new ad or sitelink destination that has no form. Added 2026-12-29 to
   `/how-to-choose-managed-it-provider-los-angeles` and `/why-pro-link-systems` (sitelink pages that had been missed).
 - **Ad click ids follow advertising consent (2026-12-07; privacy policy section 7).** `contact-form.js` and
   `/api/contact` keep `gclid`/`gbraid`/`wbraid`/`msclkid` (and `_gl`) only while advertising measurement is allowed
