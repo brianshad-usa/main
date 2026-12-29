@@ -1014,7 +1014,8 @@ that I would like to host on our site similarly". Every app follows this one pat
   assessment, the number of controls evaluated depends on your Microsoft 365 licensing [Workspace: Google Workspace
   edition], permissions granted, available configuration data and environment." The agent's own copies do not have it:
   after a new sample is copied in, add it again. Page pictures (pages 1-3): 110 dpi, 935 and 600 px wide, WebP quality
-  82 (Microsoft 365) and 86 (Workspace), same file names.
+  82 (Microsoft 365) and 86 (Workspace), same file names; when a picture changes, raise its `?v=` in the four pages'
+  `<img>` tags (pictures are cached for 30 days).
 - **App #2, Google Workspace Security Assessment (2026-11-30; spec section "Google Workspace Security
   Assessment" of the agent's `docs/website-integration.md`).** Same rules, price, checkout, webhook,
   hand-off and `terms_version` 2026-11 as Microsoft 365 (the order page's authorization text is the
