@@ -38,9 +38,7 @@ export function cleanSource(src) {
     const v = cleanLine(src[k], 100);
     if (v) out[k] = v;
   }
-  // An ad click id is stored only while advertising measurement is allowed: checkout.js says "on", and start.js turns
-  // it off for Global Privacy Control (privacy policy section 7; the rule of /contact-form.js and /api/contact).
-  const gclid = src.ad_measurement === "on" ? cleanLine(src.gclid, 200) : "";
+  const gclid = cleanLine(src.gclid, 200);
   if (gclid) out.gclid = gclid;
   return Object.keys(out).length ? out : null;
 }

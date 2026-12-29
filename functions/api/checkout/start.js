@@ -2,7 +2,7 @@
  * POST /api/checkout/start  --  Cloudflare Pages Function (all self-service apps)
  * -----------------------------------------------------------------------------
  * Body: the app's order form as JSON, plus { product: "<slug>", "cf-turnstile-response",
- * source: {page, utm_*, gclid, ad_measurement} }. Verifies Turnstile (strict), validates the form with the
+ * source: {page, utm_*, gclid} }. Verifies Turnstile (strict), validates the form with the
  * app's intake(), stores the pending order in KV (7 days), and returns an Authorize.net
  * Accept Hosted token: { ok, order_id, token, post_url }. The browser then posts the token
  * to Authorize.net's hosted payment page; card data never touches this site.
@@ -84,12 +84,6 @@ async function startOrder(request, env, input, product, anet) {
   const ip = clientIp(request);
   let orderId = newOrderId(product.orderPrefix);
   if (await getOrder(env, orderId)) orderId = newOrderId(product.orderPrefix);   // 1-in-1.7M same-day clash
-
-  // Global Privacy Control is an advertising opt-out whatever the page says (same rule as /api/contact): the order is
-  // stored without an ad click id.
-  if (request.headers.get("Sec-GPC") === "1" && input.source && typeof input.source === "object") {
-    input = Object.assign({}, input, { source: Object.assign({}, input.source, { ad_measurement: "off" }) });
-  }
 
   const res = product.intake(input, { now, ip, orderId, sandbox: anet.sandbox });
   if (!res.ok) {
