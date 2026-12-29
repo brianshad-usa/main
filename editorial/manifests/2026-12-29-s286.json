@@ -1,0 +1,168 @@
+{
+  "post": "Picture two people at the same growing company.\n\nThe operations director lives in meetings and email. She wants help summarizing calls, drafting follow-ups and finding last month's proposal. That is the job Microsoft 365 Copilot is built for, working from the files and messages she can already open.\n\nThe front-desk lead answers the same questions about procedures and policies every week. He needs an assistant that answers from the company's approved documents, consistently, for anyone who asks. That is a private assistant.\n\nCopilot can surface an old folder that was shared too widely, so check sharing first. A private assistant repeats whatever its documents say, so someone has to keep them current.\n\nCurious which fits your team? Tell us what you have in mind. In a free, no-obligation Technology Consultation, we look at how your work flows today, suggest two or three places AI could help and tell you honestly whether now is the right time.",
+  "headline": "Choose the AI tool by what it inherits",
+  "cta_label": "Talk to us about AI",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/ai-automation-services",
+  "image_file": "2026-12-29-s286-card.png",
+  "image_file_jpg": "2026-12-29-s286-card.jpg",
+  "theme": "ai_opportunity",
+  "idea_id": "S286",
+  "core_idea": "Copilot inherits your permissions; a private assistant inherits your documents. Choose by the job (help with each person's own work, or one approved answer for anyone), then govern what the tool inherits: oversharing for Copilot, stale sources for a private assistant.",
+  "channels": {
+    "linkedin": "Copilot inherits your permissions. A private assistant inherits your documents.\n\nThat distinction settles most \"Copilot or custom assistant?\" questions, and it explains why the answer is often both.\n\nMicrosoft 365 Copilot is a generalist. It drafts in Word, summarizes Teams meetings and condenses long email threads, drawing on whatever each person can already open. It is licensed per user, so its value tracks how much of someone's day runs through Microsoft 365.\n\nA private assistant is a specialist. It answers one kind of question from sources you choose: procedures, the employee handbook, product specifications. Everyone who asks gets answers drawn from the same approved material. Microsoft's Copilot Studio can build one inside your existing environment, so this need not be a separate platform decision.\n\nThe test is the job.\nHelp with my own inbox, files and meetings: Copilot.\nThe approved answer for anyone on the team: a private assistant.\n\nEach tool's risk follows what it inherits. Copilot makes an overshared folder easy to find, so review sharing before rollout, not after. A private assistant repeats an outdated policy with confidence, so give every source an owner and a review date.\n\nFor a CFO or COO, the budget question is less which tool than who maintains what it inherits.\n\nIf you are weighing either, talk it through with us. Our AI readiness conversation, part of the free, no-obligation Technology Consultation, looks at your current workflows, identifies two or three automation opportunities and says plainly whether AI is the right move now.",
+    "facebook": "Picture two people at the same growing company.\n\nThe operations director lives in meetings and email. She wants help summarizing calls, drafting follow-ups and finding last month's proposal. That is the job Microsoft 365 Copilot is built for, working from the files and messages she can already open.\n\nThe front-desk lead answers the same questions about procedures and policies every week. He needs an assistant that answers from the company's approved documents, consistently, for anyone who asks. That is a private assistant.\n\nCopilot can surface an old folder that was shared too widely, so check sharing first. A private assistant repeats whatever its documents say, so someone has to keep them current.\n\nCurious which fits your team? Tell us what you have in mind. In a free, no-obligation Technology Consultation, we look at how your work flows today, suggest two or three places AI could help and tell you honestly whether now is the right time.",
+    "gbp": "Choosing between Microsoft 365 Copilot and a custom AI assistant? Start with the job.\n\nCopilot helps each employee with their own email, documents and meetings. It can see whatever that person can open, so review file sharing before rollout.\n\nA private assistant answers one kind of question, such as procedures or product details, from documents you choose. Assign someone to keep those documents current.\n\nPro Link Systems has served Los Angeles businesses from Woodland Hills since 1999. Bring the AI idea you have been considering to an AI readiness conversation, part of our free, no-obligation Technology Consultation.",
+    "x": [
+      "Copilot inherits your permissions: an overshared folder becomes easy to find. A private assistant inherits your documents: an outdated policy gets repeated with confidence. Pick by the job, then fix what the tool inherits."
+    ],
+    "instagram_caption": "Copilot inherits your permissions. A private assistant inherits your documents. That difference decides which one fits, and what to fix before either goes live.\n\nSwipe for the simple test and the two risks worth checking first.\n\nHave an AI idea you keep returning to? Bring it to an AI readiness conversation, part of our free, no-obligation Technology Consultation. We look at your workflows and tell you plainly whether AI is the right move now.\n\n#Copilot #Microsoft365 #AIstrategy"
+  },
+  "carousel": {
+    "png": [
+      "2026-12-29-s286-01.png",
+      "2026-12-29-s286-02.png",
+      "2026-12-29-s286-03.png",
+      "2026-12-29-s286-04.png",
+      "2026-12-29-s286-05.png",
+      "2026-12-29-s286-06.png",
+      "2026-12-29-s286-07.png",
+      "2026-12-29-s286-08.png"
+    ],
+    "jpg": [
+      "2026-12-29-s286-01.jpg",
+      "2026-12-29-s286-02.jpg",
+      "2026-12-29-s286-03.jpg",
+      "2026-12-29-s286-04.jpg",
+      "2026-12-29-s286-05.jpg",
+      "2026-12-29-s286-06.jpg",
+      "2026-12-29-s286-07.jpg",
+      "2026-12-29-s286-08.jpg"
+    ]
+  },
+  "variety": {
+    "style": "bright_accent",
+    "format": "carousel",
+    "ground": "gold",
+    "layout": "left_block",
+    "register": "positive",
+    "channels": {
+      "linkedin": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "facebook": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "gbp": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "instagram": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      },
+      "x": {
+        "style": "bright_accent",
+        "format": "carousel",
+        "ground": "gold",
+        "layout": "left_block",
+        "register": "positive"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 96,
+      "timeliness": 95,
+      "originality": 92,
+      "hook_strength": 95,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 95,
+      "writing_quality": 96,
+      "visual_sophistication": 93,
+      "platform_fit": 96,
+      "shareability": 95,
+      "saveability": 95,
+      "brand_authority": 95,
+      "trust": 97,
+      "strategic_value": 96
+    }
+  },
+  "claims_audit": [
+    "FACT(public Microsoft product behavior): Microsoft 365 Copilot drafts in Word, summarizes Teams meetings and summarizes email threads",
+    "FACT(public Microsoft product behavior): Microsoft 365 Copilot draws on data the individual user already has permission to access, so it reflects existing permissions",
+    "FACT(public Microsoft licensing): Microsoft 365 Copilot is licensed per user",
+    "FACT(public Microsoft product): Copilot Studio can build agents grounded in chosen knowledge sources inside an organization's Microsoft environment",
+    "ANALYSIS: because Copilot reflects existing permissions, overshared content becomes easier to find, so sharing should be reviewed before rollout",
+    "ANALYSIS: a private assistant answers one kind of question from a curated document set, and its answers are only as current as those sources; source ownership and review dates address this",
+    "ANALYSIS: the deciding test is whether the job is personal productivity or a consistent approved answer for anyone",
+    "ANALYSIS: the budget question is who maintains what each tool inherits",
+    "ANALYSIS: the answer is often both tools, each for different work (stated as 'often', not as a measured claim)",
+    "FACT(F020): Pro Link Systems offers an AI readiness conversation, part of the free, no-obligation Technology Consultation, looking at current workflows, identifying two or three automation opportunities and saying plainly whether AI is the right move now",
+    "FACT(F012): Pro Link Systems has served Los Angeles businesses since 1999, from Woodland Hills"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft explains two tools but has no ownable idea. Any MSP or Microsoft partner could have published 'start with the job, not the tool.' Revision: the whole package now rests on one frame that is worth sharing: Copilot inherits your permissions, and a private assistant inherits your documents."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The tone leans on cheerleading: 'Good news', 'The good news is', 'The encouraging part'. That reads as reassurance-marketing, not a senior peer. Revision: all three are removed, and the reassurance is replaced with a sharper and more useful observation about risk."
+    },
+    {
+      "role": "Art Director",
+      "finding": "The hook slide headline is long and repeats its kicker, which wastes the swipe. Slide 5 and the CTA slide carry dense body copy. Revision: the hook is now two short parallel sentences, and the housekeeping slide is split into two single-idea slides (one per risk) with one-line bodies."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The draft treats 'Copilot or custom' as binary. Microsoft's own Copilot Studio can build a document-grounded agent inside the existing Microsoft 365 environment, which an informed reader will know. Revision: LinkedIn notes this, so the platform question is not overstated. 'Everyone gets the same answer' also overstates LLM consistency, so it now reads 'answers drawn from the same approved material.'"
+    },
+    {
+      "role": "CIO",
+      "finding": "There is no cost or ownership dimension, which is what a CIO or CFO actually budgets for. Revision: LinkedIn adds that Copilot is licensed per user, so its value tracks how much work runs through Microsoft 365. It closes on the real budget question: who maintains what each tool inherits. No figures are used."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "'Tidy file sharing first' undersells the actual risk. Copilot makes overshared content easy to find, which is the most consequential governance point in this topic. Revision: this is stated plainly on every channel, with the parallel risk that a private assistant confidently repeats outdated policy."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The advice for a private assistant stops at 'choose and maintain documents.' The operational answer is source ownership and review dates. Revision: 'give every source an owner and a review date' appears on LinkedIn, Instagram and the checklist."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The LinkedIn opener ('one of the better questions an executive can ask this year') is throat-clearing that could preface any topic. Revision: it opens with the inheritance distinction itself, so the payoff is in the first line."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "Low saveability: there is no compact takeaway worth screenshotting, and the checklist is empty. Revision: the parallel 'inherits' line works as a quotable hook on X and Instagram, and three checklist items give the card a save-worthy action list."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The company name is used once (GBP), and CTAs and labels match the AI post rules. The claims audit listed 'plenty of organizations end up using both' as opinion, but the copy stated it as fact. Revision: it is softened to 'often the answer is both,' clearly analysis. The AI readiness conversation is never called an assessment or an audit."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "'The encouraging part:' echoes the banned 'the bottom line?' construction. The LinkedIn CTA paraphrased F020 as 'point to two or three opportunities', and the 'If the need...' / 'When the need...' pair was awkward. Revision: the F020 wording is restored ('identify two or three automation opportunities'), the test is rewritten as two clean parallel lines, and consecutive sentence openers are checked on every channel."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
