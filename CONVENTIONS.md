@@ -1009,7 +1009,12 @@ that I would like to host on our site similarly". Every app follows this one pat
   Bookings), in a new tab; write the URL's `@` as `%40` so Cloudflare Email Address Obfuscation
   can't rewrite it; clicks = GA4 `book_call_click`); Pro Link approves every engagement (full refund if declined); access is
   read-only by app consent only; never suggest giving us an account or a password. Numbers quoted
-  from the sample report are labelled sample data.
+  from the sample report are labelled sample data. **Both sample PDFs carry the owner's note (2026-12-29)** as the last
+  paragraph of the page-1 introduction: "The figures in this sample describe a fictitious environment. In a real
+  assessment, the number of controls evaluated depends on your Microsoft 365 licensing [Workspace: Google Workspace
+  edition], permissions granted, available configuration data and environment." The agent's own copies do not have it:
+  after a new sample is copied in, add it again. Page pictures (pages 1-3): 110 dpi, 935 and 600 px wide, WebP quality
+  82 (Microsoft 365) and 86 (Workspace), same file names.
 - **App #2, Google Workspace Security Assessment (2026-11-30; spec section "Google Workspace Security
   Assessment" of the agent's `docs/website-integration.md`).** Same rules, price, checkout, webhook,
   hand-off and `terms_version` 2026-11 as Microsoft 365 (the order page's authorization text is the
