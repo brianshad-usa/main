@@ -1066,7 +1066,7 @@ test("Global Privacy Control / ad_measurement=off: click ids dropped, also from 
   }
 });
 
-test("a delivered submission's contents are purged after 7 days; the reference, status and page stay", async () => {
+test("a delivered submission's contents are purged after 30 days (v5.7; the network hash after 7); the reference, status and page stay", async () => {
   resetWorld();
   const { db, env } = fresh();
   const r = await post(fields(), { ip: "192.0.2.10", env });
@@ -1075,6 +1075,10 @@ test("a delivered submission's contents are purged after 7 days; the reference, 
   advance(8 * 86400);
   // a pending row makes the sweep do its work; force the occasional purge by running several sweeps
   // (a 1-in-20 purge: 60 sweeps missed it about 1 run in 20, so up to 200; the loop stops at the purge)
+  for (let i = 0; i < 200 && row(db, r.json.refNumber).iph; i++) { nextSweep(); await get("/api/contact?health=1", { env }); }
+  assert.equal(row(db, r.json.refNumber).iph, null, "the network hash goes after 7 days, as before");
+  assert.ok(row(db, r.json.refNumber).payload, "the contents stay for 30 days");
+  advance(23 * 86400);
   for (let i = 0; i < 200 && row(db, r.json.refNumber).payload; i++) { nextSweep(); await get("/api/contact?health=1", { env }); }
   const after = row(db, r.json.refNumber);
   assert.equal(after.payload, null);
@@ -2654,7 +2658,8 @@ test("v5.5 R8: the code runs exactly these query texts (the equivalence tests be
   // 13 mentions on 12/19: one assignment (decide(), paired with confirm below), the rest reads and comparisons
   assert.equal((SRC.match(/'held'|"held"/g) || []).length, 13, "the places that mention the held status (re-check this test if it changes)");
   assert.ok(SRC.includes(`const confirm = c.cat === "C" ? "skipped:spam-digest" : c.cat === "R" ? "skipped:review" : status === "held" ? "skipped:held"`), "decide(): held => skipped:held");
-  assert.ok(SRC.includes(".bind(now - PURGE_AFTER, now - PURGE_AFTER - 14 * 86400)"), "the purge window: the 14 days before the 7");
+  assert.ok(SRC.includes(".bind(now - keep, now - PURGE_AFTER - 14 * 86400)"), "the purge window: back to 14 days before the 30");
+  assert.ok(SRC.includes(".bind(now - PURGE_SOON, now - PURGE_SOON - 14 * 86400)"), "the network hash: the 14 days before the 7");
   assert.ok(SRC.includes(V55.due.replace("SELECT ref FROM", "")), "due");
   for (const s of EXTRA) assert.ok(SRC.includes(s), s);
   assert.ok(!SRC.includes(V542.queue + '").bind'), "the v5.4.2 queue query is gone");
@@ -2808,6 +2813,8 @@ test("v5.5 R8: query plans read through indexes (no full scan of the kept record
   assert.doesNotMatch(planOf(db, V55.recent, "prod", now - 86400), /TEMP B-TREE/);
   assert.match(planOf(db, V55.ipCount, "net-a", now - 3600, 10), /USING COVERING INDEX inquiry_iph_open \(iph=\? AND created>\?\)/);
   assert.match(planOf(db, V55.purgeWindow, now - 7 * 86400, now - 21 * 86400), /SEARCH inquiry USING INDEX inquiry_created \(created>\? AND created<\?\)/);
+  assert.match(planOf(db, "UPDATE inquiry SET iph = NULL WHERE created >= ?2 AND created < ?1 AND status = 'sent' AND sent_at < ?1 AND iph IS NOT NULL", now - 7 * 86400, now - 21 * 86400),
+    /SEARCH inquiry USING INDEX inquiry_created \(created>\? AND created<\?\)/);
   assert.match(planOf(db, V55.purgeAll, now - 7 * 86400), /^SCAN inquiry$/, "the full pass (about once a day) reads every record, as v5.4.2 did each time");
   assert.match(planOf(db, V55.metricOld, 1), /contact_metric USING (COVERING )?INDEX sqlite_autoindex_contact_metric_1 \(day<\?\)/);
   assert.match(planOf(db, V55.metricWeek, 3, 1), /contact_metric USING (COVERING )?INDEX sqlite_autoindex_contact_metric_1 \(day>\? AND day<\?\)/);
@@ -3425,4 +3432,43 @@ test("v5.7 SECOND COPY: every internal email that carries an inquiry is also kep
   for (const m of [...notifications(), ...reviewDigests(), ...spamDigests(), ...heldDigests()]) assert.equal(m.saveToSentItems, true, m.subject);
   const alerts = sent.filter((m) => /\[ALERT\]/.test(m.subject));
   for (const m of alerts) assert.equal(m.saveToSentItems, false, m.subject);
+});
+
+test("v5.7 RETENTION: while the database is more than half full the contents go after 7 days again; both limits keep what is still waiting", async () => {
+  resetWorld();
+  class Sized extends FakeD1 {                                   // every answer carries D1's size figure
+    prepare(sql) {
+      const wrap = (s) => ({ ...s, bind: (...a) => wrap(s.bind(...a)), exec: () => s.exec(),
+        run: async () => Object.assign(await s.run(), { meta: { size_after: this.size } }), all: async () => Object.assign(await s.all(), { meta: { size_after: this.size } }), first: () => s.first() });
+      return wrap(super.prepare(sql));
+    }
+    async batch(stmts) { return (await super.batch(stmts)).map((o) => Object.assign(o, { meta: { size_after: this.size } })); }
+  }
+  for (const [size, gone] of [[50 * 1048576, false], [300 * 1048576, true]]) {
+    const db = new Sized(); db.size = size;
+    const env = envWith(db);
+    const old = (await post(fields(), { env })).json.refNumber;
+    db.db.exec("INSERT INTO inquiry (ref, idem, chash, created, hostc, status, kind, next_try, payload) SELECT 'PLS-WAITIN', 'i', 'c', created, hostc, 'failed', kind, 0, payload FROM inquiry WHERE ref = '" + old + "'");
+    advance(9 * 86400);
+    for (let i = 0; i < 400 && (gone ? row(db, old).payload : i < 150); i++) { nextSweep(); await get("/api/contact?health=1", { env }); }
+    assert.equal(!row(db, old).payload, gone, size + " bytes");
+    assert.ok(row(db, "PLS-WAITIN").payload, "an undelivered one is never removed");
+  }
+});
+
+test("v5.7: a digest says when it shows only part of a message, and never hides how long it was", async () => {
+  resetWorld();
+  let { env } = fresh();
+  nextSweep();
+  await post(tefgm(1, { message: "x".repeat(1000) }), { env });
+  assert.match(textOf(spamDigests()[0]), /Shortened: the first 400 of 10\d\d characters\./);
+  resetWorld();
+  ({ env } = fresh({ CONTACT_MAIL_DAY_MAX: "1" }));
+  await post(fields(), { env });
+  await post(fields({ message: "Our server is down. " + "detail ".repeat(100) + "Call Dana today." }), { env });
+  await post(fields({ message: "y".repeat(5000) }), { env });
+  advance(3600); await kick(env);
+  const all = heldDigests().map(textOf).join(" ");
+  assert.match(all, /Call Dana today\./, "a 700-character message is shown whole");
+  assert.match(all, /Shortened: the first 1500 of 50\d\d characters\./);
 });

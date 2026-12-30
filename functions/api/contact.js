@@ -144,9 +144,9 @@
  *     cookies, JavaScript or language on their own. Its one lookup (the last 100 submissions of the past 24
  *     hours) runs alongside the existing checks with a 300 ms limit; any error or delay records "unavailable"
  *     and the submission goes on exactly as before. CONTACT_SHADOW=off switches it off.
- *   - Privacy: stored rows keep the submission only until 7 days after delivery, then just the reference,
- *     timestamps, status, page and channel (deleted after 400 days); the IP is kept only as a salted hash for
- *     the flood rule and cleared with the submission. Advertising opt-out (Sec-GPC: 1, or ad_measurement=off
+ *   - Privacy: stored rows keep the submission only until 30 days after delivery (v5.7; before: 7), then just the
+ *     reference, timestamps, status, page and channel (deleted after 400 days); the IP is kept only as a salted hash
+ *     for the flood rule and cleared 7 days after delivery. Advertising opt-out (Sec-GPC: 1, or ad_measurement=off
  *     from the page): ad click ids are dropped, also from inside URLs. Logs never carry the IP, the email or the
  *     message. Nothing here sends anything to Google.
  *   - Monitoring (no personal data): per-day counters in D1 (contact_metric) for form starts, attempts and
@@ -249,7 +249,11 @@ const STALE = 30 * 60;          // health turns red when a delivery has waited l
 const HELD_STALE = 2 * 3600;    // held inquiries go out in an hourly digest: one older than this = the digest is failing
 const LOGIN_OK_TTL = 30 * 60;   // health asks Microsoft for a sign-in token at most this often while it works...
 const LOGIN_BAD_TTL = 5 * 60;   // ...and this often while it is refused or unreachable, so a fix shows quickly
-const PURGE_AFTER = 7 * 86400;  // the submission itself is removed this long after delivery
+// The submission itself is removed this long after delivery. v5.7: 30 days (it was 7), so that an inquiry whose email is
+// missing can still be read and sent again when the monthly reconciliation finds it; 7 days again while the database is
+// more than half full, so a flood can never fill it. The network hash (iph) goes after 7 days either way.
+const PURGE_AFTER = 30 * 86400;
+const PURGE_SOON = 7 * 86400;
 const KEEP_ROWS = 400 * 86400;  // metadata rows and counters are deleted after this
 const LEASE = 90;               // seconds a delivery attempt owns its row
 const CONFIRM_LATE = 7200;      // no visitor confirmation more than 2 hours after receipt
@@ -1086,7 +1090,7 @@ function textTemplate(m) {
   return t.length >= 40 ? t : "";
 }
 
-// A short fingerprint (FNV-1a) of the template: compared, never reversed; purged with the payload after 7 days.
+// A short fingerprint (FNV-1a) of the template: compared, never reversed; purged with the payload.
 function fingerprint(s) {
   if (!s) return "";
   let h = 0x811c9dc5;
@@ -1394,6 +1398,12 @@ const USUAL_SITE = /^https?:\/\/(?:[a-z0-9-]{1,63}\.){0,4}(?:google|bing|duckduc
 function place(u) {
   const s = String(u == null ? "" : u), own = (s.match(OUR_SITE) || [""])[0];
   return USUAL_SITE.test(s) ? s : own + plain(s.slice(own.length));
+}
+// A digest shows the first part of a long message and says so (v5.7); the whole text stays in the database (PURGE_AFTER).
+function digestText(m, max) {
+  const s = String(m == null ? "" : m).trim();
+  return `<div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(plain(clip(s, max)))}</div>` +
+    (s.length > max ? `<div style="color:#888;font-size:12px">Shortened: the first ${max} of ${s.length} characters.</div>` : "");
 }
 const LINK_NOTE = `<p style="color:#888;font-size:12px">Links are written as hxxp and [.] on purpose, so that nobody opens one by mistake and ` +
   `the mail filter leaves this email alone. Don't open links from people you don't know.</p>`;
@@ -1733,13 +1743,20 @@ async function sweep(env, d, hostc, force) {
     //    counters older than 400 days and the per-address / per-hour confirmation counters (deleted the day after)
     //    by date (the primary key), the last week's. About 1 sweep in 400 (and a forced one) still looks at every
     //    record and every day, as before v5.5, in case clean-ups were ever missed for a week.
+    //    v5.7: the contents after PURGE_AFTER, or after PURGE_SOON while the database is more than half full (the window
+    //    then reaches back over the longer period too); the network hash after PURGE_SOON, as before.
     if (force || Math.random() < 0.05) {
       const today = Math.floor(now / 86400), all = force || Math.random() < 0.05;
+      const full = meterOf(env).size > PLATFORM.d1Bytes / 2, keep = full ? PURGE_SOON : PURGE_AFTER;
       await inTime(d.batch([
         all
-          ? d.prepare("UPDATE inquiry SET payload = NULL, iph = NULL WHERE status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL").bind(now - PURGE_AFTER)
+          ? d.prepare("UPDATE inquiry SET payload = NULL, iph = NULL WHERE status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL").bind(now - keep)
           : d.prepare("UPDATE inquiry SET payload = NULL, iph = NULL WHERE created >= ?2 AND created < ?1 AND status = 'sent' AND sent_at < ?1 AND payload IS NOT NULL")
-            .bind(now - PURGE_AFTER, now - PURGE_AFTER - 14 * 86400),
+            .bind(now - keep, now - PURGE_AFTER - 14 * 86400),
+        all
+          ? d.prepare("UPDATE inquiry SET iph = NULL WHERE status = 'sent' AND sent_at < ?1 AND iph IS NOT NULL").bind(now - PURGE_SOON)
+          : d.prepare("UPDATE inquiry SET iph = NULL WHERE created >= ?2 AND created < ?1 AND status = 'sent' AND sent_at < ?1 AND iph IS NOT NULL")
+            .bind(now - PURGE_SOON, now - PURGE_SOON - 14 * 86400),
         d.prepare("DELETE FROM inquiry WHERE created < ?1").bind(now - KEEP_ROWS),
         d.prepare("DELETE FROM contact_metric WHERE day < ?1").bind(Math.floor((now - KEEP_ROWS) / 86400)),
         all
@@ -1794,7 +1811,7 @@ async function digest(env, d, hostc, now) {
     return `<tr><td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top;white-space:nowrap">${esc(r.ref)}<br><span style="color:#666">${esc(pt(r.created))}</span></td>` +
       `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc(plain((f.first_name + " " + f.last_name).trim()) || "(no name)")}</strong>` +
       `${f.company ? " · " + esc(plain(f.company)) : ""}<br>${esc(plain(f.email))}${f.phone ? " · " + esc(plain(f.phone)) : ""}<br><span style="color:#666">${esc(p && p.page)}${flags ? " · " + esc(flags) : ""}</span>` +
-      `<div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(plain(clip(f.message, 400)))}</div></td></tr>`;
+      `${digestText(f.message, 1500)}</td></tr>`;
   });
   const html = `<h2 style="margin:0 0 6px">${rows.length} website ${rows.length === 1 ? "inquiry was" : "inquiries were"} held during unusually heavy traffic</h2>` +
     `<p>The contact form received more submissions than usual (more than ${GOV.ipHour} in an hour from one network, or more than ${GOV.mailDay} emails today), ` +
@@ -1864,7 +1881,7 @@ async function reviewDigest(env, d, hostc, now) {
       line("Location (approx.)", a.location) + line("Device", a.device) +
       line("Google click id (gclid)", plain(a.gclid)) + line("Microsoft click id (msclkid)", plain(a.msclkid)) + `</table>` +
       `<div style="white-space:pre-wrap;background:#f6f8fb;border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;margin-top:8px">${esc(plain(clip(msg, 6000))) || "(no message)"}</div>` +
-      `${msg.length > 6000 ? `<div style="color:#666;font-size:12px">The message was longer; the full text is kept in the website's database for 7 days (Ref ${esc(r.ref)}).</div>` : ""}` +
+      `${msg.length > 6000 ? `<div style="color:#666;font-size:12px">The message was longer; the full text is kept in the website's database for ${PURGE_AFTER / 86400} days (Ref ${esc(r.ref)}).</div>` : ""}` +
       `<div style="color:#888;font-size:12px;margin-top:6px">Why it is here: ${esc(why || "it could not be verified")}</div></div>`;
   });
   const html = `<h2 style="margin:0 0 6px">${rows.length} website ${rows.length === 1 ? "inquiry needs" : "inquiries need"} a quick review</h2>` +
@@ -1930,7 +1947,7 @@ async function spamDigest(env, d, hostc, now) {
       `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc(plain((f.first_name + " " + f.last_name).trim()) || "(no name)")}</strong>` +
       `${f.company ? " · " + esc(plain(f.company)) : ""}<br>${esc(plain(f.email))}${f.phone ? " · " + esc(plain(f.phone)) : ""}<br>` +
       `<span style="color:#666">${esc(p && p.page)}${a.channel ? " · " + esc(a.channel) : ""}${a.location ? " · " + esc(a.location) : ""}</span><br>` +
-      `<span style="color:#7a4b00">${esc(why)}</span><div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(plain(clip(f.message, 400)))}</div></td></tr>`;
+      `<span style="color:#7a4b00">${esc(why)}</span>${digestText(f.message, 400)}</td></tr>`;
   });
   const html = `<h2 style="margin:0 0 6px">${rows.length} website ${rows.length === 1 ? "submission looks" : "submissions look"} automated</h2>` +
     `<p>These matched a known automated campaign, so instead of one email each ` +
@@ -2553,7 +2570,7 @@ async function earlyAlerts(env, d, hostc, alerts) {
     emails: `Notification emails today: ${fmt(a.n)}, ${a.level}% of the daily cap of ${fmt(a.limit)}. At the cap new inquiries are still stored, but arrive in one [HELD] digest an hour instead of one email each, with no confirmation email; health then turns red.`,
     "db-reads": `Database rows read today: about ${fmt(a.n)}, ${a.level}% of the Cloudflare D1 free plan's ${fmt(a.limit)} a day. At the limit the database stops answering ${reset}: each inquiry is then emailed straight to info@ (up to 50 an hour per Cloudflare server), without the queue, retries, digests or confirmations, and health turns red.`,
     "db-writes": `Database rows written today: about ${fmt(a.n)}, ${a.level}% of the D1 free plan's ${fmt(a.limit)} a day. At the limit the database stops answering ${reset}, with the same effect.`,
-    "db-size": `Database size: about ${fmt(Math.round(a.n / 1048576))} MB, ${a.level}% of the ${fmt(Math.round(a.limit / 1048576))} MB a D1 database can hold. Records are kept 400 days; submissions themselves are removed 7 days after delivery.`,
+    "db-size": `Database size: about ${fmt(Math.round(a.n / 1048576))} MB, ${a.level}% of the ${fmt(Math.round(a.limit / 1048576))} MB a D1 database can hold. Records are kept 400 days; submissions themselves are removed ${PURGE_AFTER / 86400} days after delivery, and ${PURGE_SOON / 86400} days after it while the database is more than half full.`,
     requests: `Requests to the contact form today: about ${fmt(a.n)}, ${a.level}% of the Workers free plan's ${fmt(a.limit)} a day (shared with the account's other Workers). At the limit Cloudflare stops running the form ${reset}.`,
     velocity: `${a.n >= VELOCITY_SCAN ? "At least " : ""}${fmt(a.n)} submissions in the last hour (a usual hour has under 20). The flood rules hold or digest what they should; check info@ for real prospects among them.`,
     fallback: `${fmt(a.n)} ${a.n === 1 ? "inquiry was" : "inquiries were"} emailed straight to info@ today because the database did not answer (they are in info@ but not in the database, and got no confirmation email).` +
