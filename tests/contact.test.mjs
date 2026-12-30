@@ -3612,3 +3612,47 @@ test("v5.7 STATEMENT: off with CONTACT_STATEMENT=off, never from a preview or wi
   assert.equal(statements().length, 0);
   assert.ok(logs.some((l) => l.includes('"reason":"statement"')));
 });
+
+test("v5.7 SENDING AGAIN: the documented command sends the submissions of a missing email once more (single, review, held, spam), in full, and nothing else", async () => {
+  resetWorld();
+  world.ts = TS_PASS;
+  const { db, env } = fresh(withTs({ CONTACT_MAIL_DAY_MAX: "1" }));
+  const ok = { "cf-turnstile-response": "TOKEN-ok" };
+  const refs = {
+    pending: (await post(fields(Object.assign({ message: "single one" }, ok)), { env })).json.refNumber,
+    held: (await post(fields(Object.assign({ message: "held one" }, ok)), { env })).json.refNumber,
+    review: (await post(fields({ message: "review one" }), { env })).json.refNumber,
+    spamq: (await post(tefgm(1, { message: "spam one" }), { env })).json.refNumber,
+  };
+  const other = (await post(tefgm(2, { message: "another" }), { env })).json.refNumber;
+  for (let i = 0; i < 20; i++) { advance(1200); await kick(env); }
+  assert.ok(db.rows().every((r) => r.status === "sent"));
+  advance(20 * 86400);                                             // found weeks later: the contents are still there
+  sent = [];
+  for (const [status, ref] of Object.entries(refs)) {
+    db.db.exec(`UPDATE inquiry SET status = '${status}'${status === "pending" ? ", next_try = 0" : ""} WHERE ref IN ('${ref}') AND payload IS NOT NULL`);
+  }
+  await kick(env); await kick(env);
+  const all = sent.map((m) => m.subject + textOf(m)).join(" ");
+  for (const [status, ref] of Object.entries(refs)) assert.ok(all.includes(ref), status);
+  for (const text of ["single one", "held one", "review one", "spam one"]) assert.ok(all.includes(text), text);
+  assert.ok(!all.includes(other), "only the ones asked for");
+  assert.ok(db.rows().every((r) => r.status === "sent"));
+});
+
+test("v5.7 DAILY EMAIL CAP: a digest in several parts counts as one email and the statement as none, so no inquiry is held for the digest sooner than before", async () => {
+  resetWorld();
+  const { db, env } = withStatement();
+  const mailed = () => Number((db.rows("SELECT SUM(n) AS n FROM contact_metric WHERE k = 'prod:gov:mailed'")[0] || {}).n) || 0;
+  toLA(7); await kick(env);
+  assert.equal(statements().length, 1);
+  assert.equal(mailed(), 0, "the statement");
+  nextSweep(); await post(tefgm(1), { env });                      // the first digest at once
+  const before = mailed();
+  assert.equal(before, 1);
+  for (let i = 0; i < 230; i++) await post(tefgm(i, { message: "m" + i, email: `n${i}@mail${i}.example.net` }), { env });
+  advance(4 * 3600);
+  for (let i = 0; i < 6; i++) { advance(120); await kick(env); }
+  assert.equal(spamDigests().length, 4, "1, then 100 + 100 + 30");
+  assert.equal(mailed() - before, 1);
+});

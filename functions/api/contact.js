@@ -1795,10 +1795,13 @@ async function stateDue(env, d, key) {
 // v5.7: a digest email lists at most GOV.digestMax submissions. When more are waiting, its subject and text count only
 // the ones IN that email and say how many follow, and its claim is shortened to a minute (in the same write that marks
 // the listed ones), so the next part goes out at the next sweep (minutes) instead of with the next digest (hours).
+// Such a series counts once towards the daily email cap, like the one digest it replaces (countOnce), so an inquiry is
+// never held for the digest sooner than before.
 const moreFollow = (left) => (left > 0 ? ` (${left} more in the next email)` : "");
 const moreFollowText = (left) => (left > 0
   ? ` <strong>${left} more ${left === 1 ? "is waiting and follows" : "are waiting and follow"} in the next email, within minutes.</strong>` : "");
 const nextPart = (d, key, now) => d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind(key, now + 60);
+const countOnce = (d, hostc, left) => (left > 0 ? [] : [metricStmt(d, hostc, "gov:mailed")]);
 
 async function digest(env, d, hostc, now) {
   if (!(await stateDue(env, d, "digest:" + hostc))) return;
@@ -1839,7 +1842,7 @@ async function digest(env, d, hostc, now) {
   // acceptDurable), so it is not assigned again: assigning it would rewrite the row's entry in inquiry_iph_open, about
   // 2 rows written per held inquiry in a flood, for no change.
   const stmts = refs.map((ref) => d.prepare("UPDATE inquiry SET status = 'sent', sent_at = ?2 WHERE ref = ?1 AND status = 'held'").bind(ref, now));
-  stmts.push(metricStmt(d, hostc, "s:digest_items", refs.length), metricStmt(d, hostc, "gov:mailed"));
+  stmts.push(metricStmt(d, hostc, "s:digest_items", refs.length), ...countOnce(d, hostc, left));
   if (left > 0) stmts.push(nextPart(d, "digest:" + hostc, now));
   try { await inTime(d.batch(stmts), env); } catch (e) {}
   log({ outcome: "digest", items: refs.length, held: total });
@@ -1916,7 +1919,7 @@ async function reviewDigest(env, d, hostc, now) {
   const stmts = refs.map((ref) => d.prepare("UPDATE inquiry SET status = 'sent', sent_at = ?2 WHERE ref = ?1 AND status = 'review'").bind(ref, now));
   // + the longest wait in this digest, for the monitoring reviews (a gauge: the day's maximum, in minutes), and the
   // claim released with the same write, so anything left (more than 100) goes out at the next sweep.
-  stmts.push(metricStmt(d, hostc, "s:review_items", refs.length), metricStmt(d, hostc, "gov:mailed"),
+  stmts.push(metricStmt(d, hostc, "s:review_items", refs.length), ...countOnce(d, hostc, left),
     d.prepare(SQL_GAUGE).bind(Math.floor(now / 86400), hostc + ":s:review_wait_max_min",
       Math.max(0, Math.floor((now - Math.min(...rows.map((r) => Number(r.created)))) / 60))),
     d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind("reviewdigest:" + hostc, now));
@@ -1972,7 +1975,7 @@ async function spamDigest(env, d, hostc, now) {
   }
   const refs = rows.map((r) => r.ref);
   const stmts = refs.map((ref) => d.prepare("UPDATE inquiry SET status = 'sent', sent_at = ?2, confirm = 'skipped:spam-digest' WHERE ref = ?1 AND status = 'spamq'").bind(ref, now));
-  stmts.push(metricStmt(d, hostc, "s:spam_digest_items", refs.length), metricStmt(d, hostc, "gov:mailed"));
+  stmts.push(metricStmt(d, hostc, "s:spam_digest_items", refs.length), ...countOnce(d, hostc, left));
   if (left > 0) stmts.push(nextPart(d, (flush ? "spamflush:" : "spamdigest:") + hostc, now));
   try { await inTime(d.batch(stmts), env); } catch (e) {}
   log({ outcome: "spam-digest", items: refs.length, queued: total });
@@ -2058,7 +2061,7 @@ async function statement(env, d, hostc, now) {
   const next = laMidnight(laDay(end + 36 * 3600)) + STATEMENT.hour * 3600;
   await inTime(d.batch([
     d.prepare("INSERT INTO contact_state (k, v, exp) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = excluded.v, exp = excluded.exp").bind(key, today, next),
-    metricStmt(d, hostc, "s:statement"), metricStmt(d, hostc, "gov:mailed")]), env);
+    metricStmt(d, hostc, "s:statement")]), env);      // not counted towards the daily email cap
   log({ outcome: "statement", days: first + ".." + last, items: total, waiting: open + older.length });
 }
 

@@ -356,7 +356,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   fields in the page, and 55 of the 59 forms carry no `source_page` field. The server then uses the path the browser
   reports (Referer, same site only, only what looks like a page address, never the query string). A label only: nothing
   is required, nothing is scored, and it is never advertising attribution (the channel comes from the first touch).
-- **Server: `functions/api/contact.js` (`VERSION` 2026-12-28-v5.6.1). Durable first:** every submission is written
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-30-v5.7). Durable first:** every submission is written
   to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
   Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
   30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
@@ -368,7 +368,8 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   an old page's honeypot field filled, links in the name/phone, a link-heavy message, SEO/crypto pitch phrases,
   random-string fields, 3+ from one network in an hour); `[TEST] ` (an @prolinksystems.com sender, `pls_test=1` on
   the page URL, or "SYNTHETIC TEST" in the message); `[STAGING] ` (any host other than prolinksystems.com / www,
-  e.g. a `*.plsmain.pages.dev` preview); `[HELD] …` (the hourly digest); `[ALERT] …` (the 5,000-a-day cap, and
+  e.g. a `*.plsmain.pages.dev` preview); `[HELD] …` (the hourly digest); `[DAILY STATEMENT] …` (v5.7, one a day, by
+  reference number only, below); `[ALERT] …` (the 5,000-a-day cap, and
   since v5.5 the `[ALERT] Early warning: contact form capacity` emails, below). v5.6 adds
   `[REVIEW REQUIRED] Potential Website Inquiries (N) — Pro Link Systems Website` (Tier 2, below) and
   `[ALERT] Turnstile verification problem: website inquiries are being delivered individually — …` (the failover).
@@ -421,8 +422,8 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   link in the message + the same single word as first and last name, or forum/HTML link markup), `link-in-name` (a
   full http(s) link in a name field; a bare "www." does not count) and `leadgen-template` (a lead-gen mailer's
   "unsubscribe.aspx?d=" opt-out link)) goes to the separate
-  `[SPAM DIGEST]` (stored in full, the first at once, then at most every 4 hours, 100 per email, never discarded,
-  never confirmed). Since v5.6 that holds **whatever Turnstile said** (a signature is high-confidence; tests and
+  `[SPAM DIGEST]` (stored in full, the first at once, then at most every 4 hours, 100 per email and since v5.7 the
+  rest within minutes, never discarded, never confirmed). Since v5.6 that holds **whatever Turnstile said** (a signature is high-confidence; tests and
   staging carry their label into the digest), but a failed or missing token alone never puts anything there.
   Everything else and every uncertain case stays out of it (Tier 1 or Tier 2, below). Never
   by location, IP, missing JavaScript, missing verification, personal email, short or blank messages, missing
@@ -462,15 +463,15 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   `UPDATE inquiry SET status = 'pending', next_try = 0 WHERE status = 'review';` (v5.5 then sends them individually).
 - **Abuse safeguards (nothing is dropped):** more than 10 an hour from one network (IPv6 per /64) or more than
   200 notification emails a day (protects info@'s sending limits) → **held** and delivered in one `[HELD]` digest
-  an hour (up to 100 each); more than 5,000 stored a day → 503 + one `[ALERT]`. Env overrides
+  an hour (up to 100 per email, since v5.7 the rest within minutes); more than 5,000 stored a day → 503 + one `[ALERT]`. Env overrides
   `CONTACT_IP_HOUR_MAX`, `CONTACT_MAIL_DAY_MAX`, `CONTACT_STORE_DAY_MAX`. Body ≤ 100 KB (413), ≤ 60 fields,
   2,000 characters a field and 20,000 for the message (longer is shortened and marked, never refused), only
   plain top-level values (`__proto__` tricks ignored), everything HTML-escaped in the emails.
-- **Privacy:** the IP is stored only as a salted hash (flood counting); a delivered submission's contents are
-  purged after 7 days (reference, status and page stay 400 days). Since v5.5 each clean-up purges by date (the
-  inquiries that arrived 7 to 21 days ago); about once a day a full pass also catches one delivered more than 2
-  weeks after it arrived (only after a long digest backlog or outage), so such a submission can keep its contents
-  up to about a day longer. Logs (`evt: "contact"`, Cloudflare Pages →
+- **Privacy:** the IP is stored only as a salted hash (flood counting) and removed 7 days after delivery; a delivered
+  submission's contents are purged after 30 days (v5.7, before: 7; 7 again while the database is more than half full;
+  reference, status and page stay 400 days). Since v5.5 each clean-up purges by date (up to 14 days further back);
+  about once a day a full pass also catches one delivered more than 2 weeks after it arrived (only after a long digest
+  backlog or outage), so such a submission can keep its contents up to about a day longer. Logs (`evt: "contact"`, Cloudflare Pages →
   Functions → real-time logs) never carry the email, the IP or the message.
 - **Monitoring:** `GET /api/contact?health=1` → `{ok, version, mail, store, login, queue, capacity, warnings}`
   (`ok` stays the first key and the only `"ok":` in the text: the uptime monitor's keyword is `"ok":true`); 503 + `reason` when mail
@@ -524,6 +525,24 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   per stored submission): about 25,000 POSTs in one UTC day from an unrecognised flood would reach the limit, after
   which inquiries go to the direct-email fallback until midnight UTC. Don't add indexes or per-submission writes
   without counting them.
+- **Accountability (v5.7): every stored submission can be found by its reference.** "sent" means that Microsoft 365
+  accepted the email; the Function can't see whether it is still in the mailbox. So:
+  (1) a digest that is full (100) sends the rest within minutes, and the number in its subject is the number it lists
+  ("100; 30 more in the next email");
+  (2) what a visitor typed appears in our internal emails without working links (`hxxps://example[.]com`, `plain()`), with
+  a note where something was rewritten: a mail filter judges an email by its links, and one bad link could otherwise take
+  a whole digest with it. Display only: the stored submission, the address and phone number to reply to and the reply-to
+  header keep the original;
+  (3) emails that carry an inquiry are saved to Sent Items too, so there are two copies in info@ (alerts and visitor
+  confirmations as before);
+  (4) `[DAILY STATEMENT]`: one email at the first sweep after 6 AM Pacific, listing every reference stored since the last
+  statement once, grouped by the email that carried it, then anything still waiting or undelivered, then one line of
+  totals. No names, contact details, messages or links. It comes on days without a submission too. `CONTACT_STATEMENT=off`
+  + redeploy switches it off; live site only.
+  **If an email named in the statement is not in the mailbox:** within 30 days its submissions can be sent again, in the D1
+  console: `UPDATE inquiry SET status = 'spamq' WHERE ref IN ('PLS-…') AND payload IS NOT NULL;` for a spam digest
+  (`'review'` or `'held'` for those digests; `status = 'pending', next_try = 0` for a single one). They go out with the
+  next digest of that kind, a single one at the next sweep (tested).
 - **Recovering an undelivered inquiry.** After 7 days of failed retries an inquiry is marked `failed`; its contents
   are kept (only delivered ones are purged) and the health check stays red. Fix the mail problem, then in Cloudflare
   → Storage & Databases → D1 → the database bound as `CONTACT_DB` → Console run
