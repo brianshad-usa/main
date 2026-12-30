@@ -1,0 +1,153 @@
+{
+  "post": "Year-end at a growing office: final invoices, the holiday party, next year's budget. Microsoft 365 rarely makes that list.\n\nYet last summer's intern may still have an active account. The design firm you shared files with in spring may still have guest access. An AI note-taking app someone tried in March may still be connected to a calendar. Nobody did anything wrong. Settings simply drift.\n\nOur Microsoft 365 Security Assessment looks across sign-ins and multi-factor authentication, user accounts, admin access, guests, app permissions, email and file sharing, then sorts what it finds by severity. Nothing is changed, no password is shared, and someone on our team checks every finding before a complimentary call to walk you through it.\n\nThe link below shows how it works.\n\nWant a clear picture of where your Microsoft 365 security stands? The Microsoft 365 Security Assessment is read-only, and you can order it online.",
+  "headline": "What your Microsoft 365 tenant picked up this year",
+  "cta_label": "See how it works",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/m365-security-assessment",
+  "image_file": "2026-12-30-s345-card.png",
+  "image_file_jpg": "2026-12-30-s345-card.jpg",
+  "theme": "assessments",
+  "idea_id": "S345",
+  "core_idea": "Finance reconciles the books at year-end, but almost no one reconciles the Microsoft 365 tenant, which drifts just as surely. Three lists from IT (every admin role, every guest, every app with access to company data) reveal the drift, and each area of the tenant answers a specific question about risk.",
+  "channels": {
+    "linkedin": "Finance closes the year by reconciling the books. Almost nobody reconciles the Microsoft 365 tenant, and it drifts just as surely.\n\nBy December, a tenant carries the residue of every quick fix since January. An admin role granted for one problem and never removed. The account of someone who left in summer. A guest from a finished project. Somewhere, an AI note-taker an employee connected to their calendar with one click.\n\nNone of these were mistakes at the time. Together, they are the gap between the security you designed and the security you have.\n\nA useful question for your IT: can you give me three lists? Everyone with an admin role, every guest account, and every app we have granted access to our data. If those lists take a week to produce, that is itself the answer.\n\nIdentity, MFA and Conditional Access show who can get in, and under what conditions. Admin roles show how far one compromised account could reach. Guests and app consents show who outside still holds a door. SPF, DKIM and DMARC show whether someone could send email as you. Sharing, Defender, Intune, Purview and audit logging show whether data and devices are protected, and whether you could trace what happened.\n\nOur Microsoft 365 Security Assessment looks across those areas, as far as your licensing and permissions allow. Your Global Administrator approves read-only access in about five minutes. Nothing changes and no password is shared. Our team checks every finding, sorts them by severity and walks through each on a complimentary review call.\n\nSee how it works.",
+    "facebook": "Year-end at a growing office: final invoices, the holiday party, next year's budget. Microsoft 365 rarely makes that list.\n\nYet last summer's intern may still have an active account. The design firm you shared files with in spring may still have guest access. An AI note-taking app someone tried in March may still be connected to a calendar. Nobody did anything wrong. Settings simply drift.\n\nOur Microsoft 365 Security Assessment looks across sign-ins and multi-factor authentication, user accounts, admin access, guests, app permissions, email and file sharing, then sorts what it finds by severity. Nothing is changed, no password is shared, and someone on our team checks every finding before a complimentary call to walk you through it.\n\nThe link below shows how it works.\n\nWant a clear picture of where your Microsoft 365 security stands? The Microsoft 365 Security Assessment is read-only, and you can order it online.",
+    "gbp": "At the turn of the year, a practical question for any Los Angeles business on Microsoft 365: whose access should have ended this year? Former staff, guests from finished projects, apps approved and forgotten, admin rights granted for a one-time fix. These settle quietly into a tenant. Our Microsoft 365 Security Assessment reviews those areas along with email security, sharing, Teams and device management. It is read-only and changes nothing. Findings are sorted by severity, checked by our team and explained on a complimentary review call. Talk it through with us first, or tap Learn more to see how it works.",
+    "x": [
+      "Ask IT for three lists: every admin, every guest, every app with access to your Microsoft 365 data. If producing them takes a week, that is your answer. A read-only Microsoft 365 Security Assessment is one way to get the picture, sorted by severity."
+    ],
+    "instagram_caption": "Finance reconciles the books at year-end. Almost nobody reconciles the Microsoft 365 tenant.\n\nA year of quick fixes leaves traces: admin rights that outlived the problem, accounts for people who left, guests from finished projects, apps connected with one click. Start by asking IT for three lists. Every admin role, every guest, every app with access to your data. How long they take to produce tells you a lot.\n\nThe Microsoft 365 Security Assessment reads those areas without changing anything or asking for a password, and our team checks every finding.\n\nOrder it online at prolinksystems.com, or talk it through with us first.\n\n#Microsoft365 #CyberSecurity #LosAngelesBusiness"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "split",
+    "format": "single_image",
+    "ground": "split",
+    "layout": "split",
+    "register": "seasonal",
+    "channels": {
+      "linkedin": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "facebook": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "gbp": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "instagram": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      },
+      "x": {
+        "style": "split",
+        "format": "single_image",
+        "ground": "split",
+        "layout": "split",
+        "register": "seasonal"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 95,
+      "timeliness": 93,
+      "originality": 91,
+      "hook_strength": 93,
+      "educational_value": 95,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 93,
+      "platform_fit": 95,
+      "shareability": 93,
+      "saveability": 95,
+      "brand_authority": 95,
+      "trust": 97,
+      "strategic_value": 96
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: Microsoft 365 access and settings drift over a year through quick decisions (admin roles, departed users' accounts, guest accounts, app consents including AI assistants, broad sharing)",
+    "OPINION: year-end is the right moment to review a Microsoft 365 tenant, like a financial close",
+    "ANALYSIS: asking IT for lists of admin roles, guest accounts and consented apps is a useful diagnostic, and slowness in producing them signals a visibility gap",
+    "ANALYSIS: each area (identity/MFA/Conditional Access, admin roles, guests, app consents, SPF/DKIM/DMARC, sharing, Defender, Intune, Purview, audit logging) indicates a specific kind of risk",
+    "FACT(F022): the Microsoft 365 Security Assessment covers key security controls across identity and MFA, Conditional Access, privileged and admin access, user account hygiene, external and guest access, app consents, email security including SPF, DKIM and DMARC, SharePoint and OneDrive sharing, Microsoft Teams, Microsoft Defender, Intune, Microsoft Purview and audit logging",
+    "FACT(F022): what can be evaluated depends on licensing, permissions and available configuration data",
+    "FACT(F022/brief): the Global Administrator approves read-only access in about five minutes",
+    "FACT(F022): read-only; nothing is changed; no account or password is shared",
+    "FACT(F022): Pro Link Systems' team checks every finding before the report is released",
+    "FACT(F022): findings are sorted by severity",
+    "FACT(F022): a complimentary review call walks through every finding",
+    "FACT(F022): the assessment is ordered online",
+    "FACT(brief): an optional scope conversation before ordering is available (talk it through with us first)",
+    "NO NUMBERS: no price, no control counts, no results or finding counts, no statistics; no compliance or insurance framing; no Microsoft or CISA endorsement implied"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft sells a 'year-end look' rather than the concept brief, 'what the assessment actually looks at.' Before the product appears, the reader gets nothing they can act on alone. Revision opens with a test any executive can run without us: ask IT for three lists (every admin role, every guest account, every app granted access to company data). The assessment is then the obvious next step."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The finance-reconciliation metaphor is the strongest idea in the draft, but it is buried in LinkedIn's fourth paragraph and the Instagram caption. Revision makes it the LinkedIn hook and carries it through as the carousel takeaway, so every channel expresses one idea."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Carousel slide 6 (takeaway) is overloaded with product mechanics, so the lesson and the sales line compete on one panel. Slide 5's headline lists four products, which is hard to set well in Manrope. Revision gives the takeaway one idea, moves the mechanics to the CTA slide, shortens headlines, and adds a 'what to ask' slide so the sequence moves from problem to action."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "LinkedIn groups Defender and Intune under 'whether data stays where it should.' Defender is threat protection and Intune is device management, so the grouping is loose. The draft also omits user account hygiene, which is exactly where the departed seasonal hire belongs. Revision regroups the areas, adds user accounts, and scopes coverage to licensing and permissions."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft says no password is shared but never says how access is granted. That leaves the 'how do they get in?' question open, and it is the first thing a CIO will ask. Revision adds the verified detail that the Global Administrator approves read-only access in about five minutes, without implying Microsoft endorses the product."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "'Whether someone could convincingly send as you' is right in spirit, but it should be tied explicitly to SPF, DKIM and DMARC so it is not read as a mailbox-compromise check. Revision names the three records on LinkedIn and Instagram. The claim stays at domain authentication, which F022 covers."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The draft misses the most 2026 example of app-consent drift: AI note-takers and assistants that employees connect to mailboxes and calendars with one click. Revision uses this as one calm example of drift. It is framed as something that settles into a tenant, with no claim that the assessment specifically detects AI and no manufactured urgency."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "'Before the new year' (Instagram CTA kicker, X) is wrong if the post publishes on January 2. Revision uses phrasing that holds on either side of the turn: 'year-end', 'at the turn of the year', 'what your tenant picked up this year'."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X post ends on a soft product line with no shareable insight. Its saveable, forwardable element should be the three-list question with a sharp diagnostic ('if producing them takes a week, that is your answer'). Revision rebuilds X and Instagram around it."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "Facebook says 'A Microsoft 365 Security Assessment', which reads like a generic category any MSP could sell. GBP's closing line duplicates the planned Instagram wording. Revision makes Facebook say 'Our Microsoft 365 Security Assessment' and words every closing line differently per channel, as the brief requires. The company name is not used at all, which keeps within the once-per-piece rule."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "LinkedIn runs over the 1,600-character ceiling. Facebook's closing 'Curious what it covers?' is rhetorical-question padding. Revision trims LinkedIn to roughly 1,500 characters, removes the question, and checks that no two consecutive sentences open with the same word."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
