@@ -3331,3 +3331,98 @@ test("v5.7 COMPLETE DIGESTS: 130 held inquiries arrive as 100 + 30 within minute
   const single = notifications().flatMap((m) => m.subject.match(/PLS-[A-Z0-9]{6}/g));
   assert.deepEqual([...single, ...heldDigests().flatMap(refsIn)].sort(), refs.slice().sort(), "single emails + digests = every reference once");
 });
+
+// Anything a mail program or a mail filter would take for a link, apart from our own pages and the usual search engines
+// in the "How they found us" lines.
+const linksIn = (html) => (html.replace(/<[^>]*>/g, " ").match(/\b(?:https?|ftp|tg):\/\/\S+|\bwww\.\S+|\b[a-z0-9-]+\.(?:com|net|org|cc|link|ru|xyz|top|de)\b(?!\S*@)/gi) || [])
+  .filter((u) => !/^https:\/\/(?:www\.)?prolinksystems\.com(?:\/|$)|^https:\/\/www\.google\.com\/$/i.test(u));
+const textOf = (m) => m.html.replace(/<[^>]*>/g, " ");
+
+test("v5.7 NO WORKING LINKS: a genuine customer asking about a suspicious link arrives individually, fully readable, with the link disarmed; the record keeps the original; the address to reply to is untouched", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  const message = "One of us opened https://login-check.example-bad.xyz/reset?id=7 and www.pay-roll.top yesterday. Our site is riveradental.net. " +
+    "Please call me, or write to office.manager@riveradental.net. It is urgent.Thank you";
+  const f = fields({ message, company: "Rivera Dental (riveradental.net)", first_referrer: "https://www.google.com/", landing_page: "/cybersecurity-services" });
+  const j = (await post(f, { env })).json;
+  assert.equal(j.success, true);
+  const n = notifications()[0], text = textOf(n);
+  assert.deepEqual(n.replyTo, [f.email]);
+  assert.ok(text.includes(f.email), "their address as they typed it");
+  assert.ok(text.includes("hxxps://login-check[.]example-bad[.]xyz/reset?id=7 and www[.]pay-roll[.]top yesterday"));
+  assert.ok(text.includes("office.manager@riveradental.net. It is urgent.Thank you"), "addresses and ordinary sentences stay as they are");
+  assert.ok(text.includes("Rivera Dental (riveradental[.]net)"));
+  assert.ok(text.includes("https://www.google.com/") && text.includes("https://prolinksystems.com/contact"), "where they came from stays readable");
+  assert.deepEqual(linksIn(n.html.split(f.email).join("").replace("office.manager@riveradental.net", "")), []);
+  assert.match(n.html, /Links are written as hxxp and \[\.\] on purpose/);
+  assert.equal(payloadOf(db, j.refNumber).f.message.split("\n")[0], message, "the stored submission keeps the original text");
+});
+
+test("v5.7 NO WORKING LINKS: an inquiry without links looks exactly as before (no note, nothing rewritten)", async () => {
+  resetWorld();
+  const { env } = fresh();
+  const message = "Hi, we are a 12-person firm in Encino, e.g. Mac + PC. Budget approx. $1.5k/mo. Call 818.555.0100 ext.4 after 3 p.m. Thanks!";
+  await post(fields({ message, phone: "818.555.0100 x4", company: "Smith & Co. Inc." }), { env });
+  const n = notifications()[0];
+  assert.ok(n.html.includes(message.replace(/&/g, "&amp;")));
+  assert.ok(n.html.includes("Smith &amp; Co. Inc.") && n.html.includes("818.555.0100 x4"));
+  assert.doesNotMatch(n.html, /hxxp|\[\.\]/);
+});
+
+test("v5.7 NO WORKING LINKS: [REVIEW REQUIRED], [HELD] and [SPAM DIGEST] carry no working link either, wherever it was typed; one bad item can't endanger the others in the email", async () => {
+  const bad = { first_name: "Anna", last_name: "www.bad-name.xyz", company: "https://bad-company.top/a", interest: "http://bad-service.ru",
+    message: "See https://bad.example-one.link/uhBoM and slon14.cc or ftp://files.bad.net/x, tg://join?x=1, HTTPS://BAD.COM/Y, <a href=https://bad.de>x</a>",
+    page_url: "https://bad-page.xyz/contact", landing_page: "https://prolinksystems.com/x?u=http://bad-landing.top/", first_referrer: "https://bad-ref.ru/", phone: "818-555-0100 www.bad-phone.top" };
+  // review digest
+  resetWorld();
+  world.ts = TS_PASS;
+  let { env } = fresh(TS_ENV);
+  const g = fields();
+  await post(fields(bad), { env }); await post(g, { env });
+  advance(16 * 60); await kick(env);
+  assert.equal(reviewDigests().length, 1);
+  assert.ok(textOf(reviewDigests()[0]).includes(g.email));
+  const strip2 = (html) => html.replace(/[\w.+-]+@[\w.-]+/g, "");
+  assert.deepEqual(linksIn(strip2(reviewDigests()[0].html)), []);
+  // held digest
+  resetWorld();
+  ({ env } = fresh({ CONTACT_MAIL_DAY_MAX: "1" }));
+  await post(fields(), { env }); await post(fields(bad), { env });
+  advance(3600); await kick(env);
+  assert.ok(heldDigests().length >= 1);
+  for (const m of heldDigests()) assert.deepEqual(linksIn(strip2(m.html)), []);
+  // spam digest
+  resetWorld();
+  ({ env } = fresh());
+  nextSweep();
+  await post(tefgm(1, { message: bad.message, company: bad.company }), { env });
+  assert.equal(spamDigests().length, 1);
+  assert.deepEqual(linksIn(strip2(spamDigests()[0].html)), []);
+  assert.ok(textOf(spamDigests()[0]).includes("hxxps://bad[.]example-one[.]link/uhBoM and slon14[.]cc or ftp[:]//files[.]bad[.]net/x, tg[:]//join?x=1"));
+});
+
+test("v5.7 NO WORKING LINKS: rewriting a hostile 20,000-character message takes no noticeable time", async () => {
+  resetWorld();
+  const { env } = fresh();
+  for (const unit of ["a.b@", "x@y.", "a".repeat(63) + "@", "http://", "a.aa", ".", "@", "-.xn--", "é@é.é"]) {
+    const t0 = performance.now();
+    assert.equal((await post(fields({ message: unit.repeat(Math.ceil(20000 / unit.length)) }), { env })).status, 200);
+    assert.ok(performance.now() - t0 < 400, unit + " took " + Math.round(performance.now() - t0) + " ms");
+  }
+});
+
+test("v5.7 SECOND COPY: every internal email that carries an inquiry is also kept in Sent Items; plain alerts are not", async () => {
+  resetWorld();
+  world.ts = TS_PASS;
+  let { env } = fresh(TS_ENV);
+  await post(fields({ "cf-turnstile-response": "TOKEN-ok" }), { env });
+  await post(fields(), { env });
+  nextSweep(); await post(tefgm(1), { env });
+  advance(16 * 60); await kick(env);
+  ({ env } = fresh({ CONTACT_MAIL_DAY_MAX: "1" }));
+  await post(fields(), { env }); await post(fields(), { env }); advance(3600); await kick(env);
+  assert.ok(notifications().length >= 2 && reviewDigests().length === 1 && spamDigests().length === 1 && heldDigests().length >= 1);
+  for (const m of [...notifications(), ...reviewDigests(), ...spamDigests(), ...heldDigests()]) assert.equal(m.saveToSentItems, true, m.subject);
+  const alerts = sent.filter((m) => /\[ALERT\]/.test(m.subject));
+  for (const m of alerts) assert.equal(m.saveToSentItems, false, m.subject);
+});

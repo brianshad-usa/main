@@ -1362,6 +1362,43 @@ function clip(s, n) {
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
 }
 
+// v5.7: what a visitor typed is shown in OUR internal emails without working links ("hxxps://example[.]com"): a mail
+// filter judges an email by its links, and one bad link could otherwise make it remove a whole digest, or the message of a
+// genuine customer asking about a suspicious link. Nobody can click one by mistake either. Only the display changes:
+// the stored submission keeps the original text; the email address and phone number to reply to are never touched.
+// Linear in the length of the text (each "@" is looked at with a bounded neighbourhood), whatever is typed.
+const ADDRESS = /^[\p{L}\p{N}_.+%'-]{1,64}@[\p{L}\p{N}_-]{1,63}(?:\.[\p{L}\p{N}_-]{1,63}){1,8}$/u;
+const ADDRESS_CHAR = /[\p{L}\p{N}_.+%'-]/u;
+function noLinks(s) {
+  return s.replace(/\bhttp(s?):\/\//gi, "hxxp$1://").replace(/\b(?!hxxps?:)([a-z][a-z0-9+-]{1,20}):\/\//gi, "$1[:]//")
+    .replace(/([\p{L}\p{N}-])\.(?=(?:\p{Ll}{2,24}|\p{Lu}{2,24}|xn--[a-z0-9-]{2,59})(?![\p{L}\p{N}]))/gu, "$1[.]");
+}
+function plain(v) {
+  const s = String(v == null ? "" : v);
+  let out = "", at = 0;
+  for (let i = s.indexOf("@"); i >= 0; i = s.indexOf("@", Math.max(i + 1, at))) {
+    let a = i, b = i + 1;
+    while (a > at && i - a < 64 && ADDRESS_CHAR.test(s[a - 1])) a--;
+    while (b < s.length && b - i < 255 && ADDRESS_CHAR.test(s[b])) b++;
+    while (b > i + 1 && /[.+%'-]/.test(s[b - 1])) b--;               // the full stop after an address isn't part of it
+    // An address inside a link ("https://name@host/...") is part of the link, not somebody's address.
+    const link = /[/\\]/.test(s.charAt(a - 1)) || (/[/\\:?#]/.test(s.charAt(b)) && /\S/.test(s.charAt(b + 1)));
+    if (!link && ADDRESS.test(s.slice(a, b))) { out += noLinks(s.slice(at, a)) + s.slice(a, b); at = b; }
+  }
+  return out + noLinks(s.slice(at));
+}
+// Where a visitor came from: our own pages and the usual search engines and networks stay as they are (the text after our
+// own address is still checked); any other address is shown without a working link.
+const OUR_SITE = /^https:\/\/(?:www\.)?prolinksystems\.com(?=[/?#]|$)/i;
+const USUAL_SITE = /^https?:\/\/(?:[a-z0-9-]{1,63}\.){0,4}(?:google|bing|duckduckgo|yahoo|linkedin|facebook|instagram|youtube|thomasnet)\.com\/?$/i;
+function place(u) {
+  const s = String(u == null ? "" : u), own = (s.match(OUR_SITE) || [""])[0];
+  return USUAL_SITE.test(s) ? s : own + plain(s.slice(own.length));
+}
+const LINK_NOTE = `<p style="color:#888;font-size:12px">Links are written as hxxp and [.] on purpose, so that nobody opens one by mistake and ` +
+  `the mail filter leaves this email alone. Don't open links from people you don't know.</p>`;
+const linkNote = (html) => (/hxxps?:\/\/|\[\.\]|\[:\]\/\//.test(html) ? LINK_NOTE : "");
+
 function pt(sec) {
   try {
     return new Date(sec * 1000).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric",
@@ -1408,7 +1445,7 @@ function notifyHtml(r, p, now) {
   if (now - r.created > 15 * 60) {
     b.push(banner("blue", `<strong>Delayed delivery</strong>: received ${esc(pt(r.created))}, delivered after ${esc(r.attempts)} attempts because sending email was failing. Please reply soon.`));
   }
-  if (!p.reach || !p.reach.emailOk) b.push(banner("amber", `<strong>No usable email address</strong> was given${f.email ? ` (they typed "${esc(clip(f.email, 80))}")` : ""} — call them: <strong>${esc(f.phone)}</strong>.`));
+  if (!p.reach || !p.reach.emailOk) b.push(banner("amber", `<strong>No usable email address</strong> was given${f.email ? ` (they typed "${esc(plain(clip(f.email, 80)))}")` : ""} — call them: <strong>${esc(plain(f.phone))}</strong>.`));
   else if (r.kind === "lead" && String(p.confirm || "").startsWith("skipped:") && p.confirm !== "skipped:disabled") {
     const why = String(p.confirm).slice(8);
     b.push(banner("amber", `<strong>No confirmation email was sent to this visitor</strong> (${esc(CONFIRM_TEXT[why] || why)}), so reply personally.`));
@@ -1434,21 +1471,21 @@ function notifyHtml(r, p, now) {
     `it never affects delivery): ${esc(PASS_TEXT[ps.s] || ps.s)}${ps.s === "ok" && Number.isFinite(ps.age) ? ` · issued ${esc(ago(ps.age))} before sending` : ""}` +
     `${ps.s === "ok" && ps.net === "changed" ? " · network changed since (normal for phones)" : ""}</p>` : "";
   if (p.cut) b.push(banner("grey", "Part of the message was longer than the form allows and was shortened (marked …[shortened])."));
-  const others = otherFields(f);
-  const name = (f.first_name + " " + f.last_name).trim();
+  const others = otherFields(f).map(([k, v]) => [plain(k), plain(v)]);
+  const name = plain((f.first_name + " " + f.last_name).trim()), company = plain(f.company), service = plain(f.interest), text = plain(f.message);
   const heading = r.kind === "suspected" ? "Possible spam — website inquiry" : "New website inquiry";
   return `<div style="font-family:system-ui,Arial,sans-serif;font-size:14px;color:#111">
 <h2 style="margin:0 0 4px">${heading} — ${esc(name || "(no name given)")}</h2>
 <p style="color:#666;margin:0 0 14px">Ref ${esc(r.ref)}${p.page ? " · from " + esc(p.page) : ""}${a.channel ? " · " + esc(a.channel) : ""} · received ${esc(pt(r.created))}</p>
-${b.join("\n")}<table>${row("Name", name || "(not given)")}${row("Company", f.company)}${row("Email", f.email || "(not given)")}${row("Phone", f.phone || "(not given)")}${row("Service", f.interest || "(not specified)")}</table>
+${b.join("\n")}<table>${row("Name", name || "(not given)")}${row("Company", company)}${row("Email", plain(f.email) || "(not given)")}${row("Phone", plain(f.phone) || "(not given)")}${row("Service", service || "(not specified)")}</table>
 ${others.length ? `<p style="margin:16px 0 4px;color:#666">Other fields</p>
 <table>${others.map(([k, v]) => row(k, v)).join("")}</table>
 ` : ""}<p style="margin:16px 0 4px;color:#666">Message</p>
-<div style="white-space:pre-wrap;background:#f6f8fb;border:1px solid #e2e8f0;border-radius:6px;padding:12px 14px">${esc(f.message)}</div>
-<p style="margin:16px 0 4px;color:#666">How they found us</p>
-<table>${row("Channel", a.channel || "unknown")}${a.landing_page ? row("Landed on", a.landing_page) : ""}${a.first_referrer ? row("Came from", a.first_referrer) : ""}${row("Form page", a.page_url || p.page || "")}${utm ? row("Campaign", utm) : ""}${a.gclid ? row("Google click id (gclid)", a.gclid) : ""}${a.gbraid ? row("Google click id (gbraid)", a.gbraid) : ""}${a.wbraid ? row("Google click id (wbraid)", a.wbraid) : ""}${a.msclkid ? row("Microsoft click id (msclkid)", a.msclkid) : ""}${a.ads_off ? row("Ad click id", "not kept: the visitor turned off advertising measurement (privacy choice or Global Privacy Control)") : ""}${a.location ? row("Location (approx.)", a.location) : ""}${row("Device", a.device || "")}</table>
+<div style="white-space:pre-wrap;background:#f6f8fb;border:1px solid #e2e8f0;border-radius:6px;padding:12px 14px">${esc(text)}</div>
+${linkNote([name, company, service, text, plain(f.email), plain(f.phone), ...others.flat()].join(" "))}<p style="margin:16px 0 4px;color:#666">How they found us</p>
+<table>${row("Channel", a.channel || "unknown")}${a.landing_page ? row("Landed on", place(a.landing_page)) : ""}${a.first_referrer ? row("Came from", place(a.first_referrer)) : ""}${row("Form page", place(a.page_url || p.page))}${utm ? row("Campaign", plain(utm)) : ""}${a.gclid ? row("Google click id (gclid)", plain(a.gclid)) : ""}${a.gbraid ? row("Google click id (gbraid)", plain(a.gbraid)) : ""}${a.wbraid ? row("Google click id (wbraid)", plain(a.wbraid)) : ""}${a.msclkid ? row("Microsoft click id (msclkid)", plain(a.msclkid)) : ""}${a.ads_off ? row("Ad click id", "not kept: the visitor turned off advertising measurement (privacy choice or Global Privacy Control)") : ""}${a.location ? row("Location (approx.)", a.location) : ""}${row("Device", a.device || "")}</table>
 ${(a.gclid || a.gbraid || a.wbraid) && r.kind === "lead" ? `<p style="margin-top:10px;color:#666;font-size:12px">Ads lead-quality loop: when this lead qualifies (or becomes a client), record it with this click id in the war room <em>ads/lead_ledger.csv</em> (or tell Claude) so Google Ads learns which clicks produce real business.</p>` : ""}
-${shadowLine}${tsLine}${passLine}${dueLine}<p style="margin-top:16px;color:#666;font-size:12px">${p.reach && p.reach.emailOk ? `Reply directly to reach the sender (${esc(f.email)}).` : "There is no address to reply to: use the phone number."}</p></div>`;
+${shadowLine}${tsLine}${passLine}${dueLine}<p style="margin-top:16px;color:#666;font-size:12px">${p.reach && p.reach.emailOk ? `Reply directly to reach the sender (${esc(plain(f.email))}).` : "There is no address to reply to: use the phone number."}</p></div>`;
 }
 
 function notificationMessage(env, r, p, now, opts) {
@@ -1460,7 +1497,9 @@ function notificationMessage(env, r, p, now, opts) {
     from: { emailAddress: { address: from, name: "Pro Link Systems Website" } },
   };
   if (p.reach && p.reach.emailOk && !(opts && opts.noReplyTo)) msg.replyTo = [{ emailAddress: { address: p.f.email } }];
-  return { message: msg, saveToSentItems: false };
+  // v5.7: every email that carries an inquiry leaves a second copy in Sent Items, so it can still be read there if the
+  // delivered one is ever removed from the inbox (by a mail filter, or by mistake).
+  return { message: msg, saveToSentItems: true };
 }
 
 async function sendNotification(env, token, r, p, now) {
@@ -1474,13 +1513,14 @@ async function sendNotification(env, token, r, p, now) {
   }
 }
 
-async function sendAlert(env, token, subject, html) {
+// keep (v5.7): a second copy in Sent Items, for the digests (they carry inquiries); alerts need none.
+async function sendAlert(env, token, subject, html, keep) {
   const from = env.SEND_FROM;
   await sendMail(token, from, { message: {
     subject, body: { contentType: "HTML", content: `<div style="font-family:system-ui,Arial,sans-serif;font-size:14px;color:#111">${html}</div>` },
     toRecipients: [{ emailAddress: { address: env.LEAD_NOTIFY || from } }],
     from: { emailAddress: { address: from, name: "Pro Link Systems Website" } },
-  }, saveToSentItems: false });
+  }, saveToSentItems: !!keep });
 }
 
 // ---------------------------------------------------------------- delivery (inline, retries, digests)
@@ -1752,18 +1792,18 @@ async function digest(env, d, hostc, now) {
     const flags = [r.kind !== "lead" ? r.kind : "", Number(r.spam) >= 3 ? "possible spam: " + String(r.reasons || "").replace(/,/g, ", ") : "",
       p && p.shadow && p.shadow.verdict === "likely-automated" ? "pattern check (observation only): looks automated" : ""].filter(Boolean).join(" · ");
     return `<tr><td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top;white-space:nowrap">${esc(r.ref)}<br><span style="color:#666">${esc(pt(r.created))}</span></td>` +
-      `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc((f.first_name + " " + f.last_name).trim() || "(no name)")}</strong>` +
-      `${f.company ? " · " + esc(f.company) : ""}<br>${esc(f.email || "")}${f.phone ? " · " + esc(f.phone) : ""}<br><span style="color:#666">${esc(p && p.page)}${flags ? " · " + esc(flags) : ""}</span>` +
-      `<div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(clip(f.message, 400))}</div></td></tr>`;
+      `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc(plain((f.first_name + " " + f.last_name).trim()) || "(no name)")}</strong>` +
+      `${f.company ? " · " + esc(plain(f.company)) : ""}<br>${esc(plain(f.email))}${f.phone ? " · " + esc(plain(f.phone)) : ""}<br><span style="color:#666">${esc(p && p.page)}${flags ? " · " + esc(flags) : ""}</span>` +
+      `<div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(plain(clip(f.message, 400)))}</div></td></tr>`;
   });
   const html = `<h2 style="margin:0 0 6px">${rows.length} website ${rows.length === 1 ? "inquiry was" : "inquiries were"} held during unusually heavy traffic</h2>` +
     `<p>The contact form received more submissions than usual (more than ${GOV.ipHour} in an hour from one network, or more than ${GOV.mailDay} emails today), ` +
     `so instead of one email each they are listed here.${moreFollowText(left)} Nothing was discarded. ` +
     `<strong>Scan for real prospects and reply to them personally</strong>: none of them got a confirmation email.</p>` +
-    `<table style="border-collapse:collapse;font-size:13px">${items.join("")}</table>`;
+    `<table style="border-collapse:collapse;font-size:13px">${items.join("")}</table>${linkNote(items.join(""))}`;
   try {
     const token = await graphToken(env);
-    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[HELD] ${rows.length} website ${rows.length === 1 ? "inquiry" : "inquiries"} held during heavy traffic${moreFollow(left)} — Pro Link Systems Website`, html);
+    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[HELD] ${rows.length} website ${rows.length === 1 ? "inquiry" : "inquiries"} held during heavy traffic${moreFollow(left)} — Pro Link Systems Website`, html, true);
   } catch (e) {
     log({ outcome: "error", reason: "digest-send", code: (e && e.code) || "error", held: total });
     try { await inTime(d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind("digest:" + hostc, now).run(), env); } catch (x) {}
@@ -1816,14 +1856,14 @@ async function reviewDigest(env, d, hostc, now) {
       Number(r.spam) >= 3 ? "possible spam: " + String(r.reasons || "").split(",").filter(Boolean).map((x) => REASON_TEXT[x] || x).join("; ") : ""].filter(Boolean).join(" · ");
     const msg = String(f.message || "");
     return `<div style="border:1px solid #d9e2ec;border-left:4px solid #b7791f;border-radius:6px;padding:12px 14px;margin:0 0 14px">` +
-      `<div style="font-size:15px;font-weight:700;margin-bottom:2px">${i + 1}. ${esc(label)}${esc(name || "(no name given)")}${f.company ? " · " + esc(f.company) : ""}</div>` +
+      `<div style="font-size:15px;font-weight:700;margin-bottom:2px">${i + 1}. ${esc(label)}${esc(plain(name) || "(no name given)")}${f.company ? " · " + esc(plain(f.company)) : ""}</div>` +
       `<div style="color:#666;font-size:12px;margin-bottom:8px">Ref ${esc(r.ref)} · received ${esc(pt(r.created))} · from ${esc((p && p.page) || "unknown")}` +
       `${a.channel ? " · " + esc(a.channel) : ""}</div><table style="font-size:13px">` +
-      line("Email", f.email || "(not given)") + line("Phone", f.phone || "(not given)") + line("Service", f.interest) +
-      line("Form page", a.page_url || (p && p.page) || "") + line("Landed on", a.landing_page) + line("Came from", a.first_referrer) +
+      line("Email", plain(f.email) || "(not given)") + line("Phone", plain(f.phone) || "(not given)") + line("Service", plain(f.interest)) +
+      line("Form page", place(a.page_url || (p && p.page))) + line("Landed on", place(a.landing_page)) + line("Came from", place(a.first_referrer)) +
       line("Location (approx.)", a.location) + line("Device", a.device) +
-      line("Google click id (gclid)", a.gclid) + line("Microsoft click id (msclkid)", a.msclkid) + `</table>` +
-      `<div style="white-space:pre-wrap;background:#f6f8fb;border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;margin-top:8px">${esc(clip(msg, 6000)) || "(no message)"}</div>` +
+      line("Google click id (gclid)", plain(a.gclid)) + line("Microsoft click id (msclkid)", plain(a.msclkid)) + `</table>` +
+      `<div style="white-space:pre-wrap;background:#f6f8fb;border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;margin-top:8px">${esc(plain(clip(msg, 6000))) || "(no message)"}</div>` +
       `${msg.length > 6000 ? `<div style="color:#666;font-size:12px">The message was longer; the full text is kept in the website's database for 7 days (Ref ${esc(r.ref)}).</div>` : ""}` +
       `<div style="color:#888;font-size:12px;margin-top:6px">Why it is here: ${esc(why || "it could not be verified")}</div></div>`;
   });
@@ -1833,12 +1873,12 @@ async function reviewDigest(env, d, hostc, now) {
     `confirmed spam and some may be genuine prospects:</strong> please read each one and reply personally to any real prospect ` +
     `(none of them got a confirmation email; each saw the usual thank-you and their reference on screen). Confirmed automated campaigns ` +
     `are never listed here: they go to the separate [SPAM DIGEST].${moreFollowText(left)}</p>` +
-    items.join("") +
+    items.join("") + linkNote(items.join("")) +
     `<p style="color:#888;font-size:12px">Unverified inquiries are collected for up to ${Math.round(envNum(env, "CONTACT_REVIEW_EVERY", GOV.reviewEvery) / 60)} minutes ` +
     `and sent together (at most about 20 minutes after the first arrived). Reply-to is not set on this email: reply to each sender's own address.</p>`;
   try {
     const token = await graphToken(env);
-    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[REVIEW REQUIRED] Potential Website Inquiries (${rows.length}${left > 0 ? `; ${left} more in the next email` : ""}) — Pro Link Systems Website`, html);
+    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[REVIEW REQUIRED] Potential Website Inquiries (${rows.length}${left > 0 ? `; ${left} more in the next email` : ""}) — Pro Link Systems Website`, html, true);
   } catch (e) {
     log({ outcome: "error", reason: "review-digest-send", code: (e && e.code) || "error", queued: total });
     try {
@@ -1887,19 +1927,19 @@ async function spamDigest(env, d, hostc, now) {
       p && p.route === "campaign-signature" ? "matches a known automated campaign" : "looks automated (several independent signs; retired rule)",
       sh ? "signs: " + sh : "", p && p.ts && p.ts.s !== "off" ? "Turnstile: " + (TS_TEXT[p.ts.s] || p.ts.s).split(":")[0] : ""].filter(Boolean).join(" · ");
     return `<tr><td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top;white-space:nowrap">${esc(r.ref)}<br><span style="color:#666">${esc(pt(r.created))}</span></td>` +
-      `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc((f.first_name + " " + f.last_name).trim() || "(no name)")}</strong>` +
-      `${f.company ? " · " + esc(f.company) : ""}<br>${esc(f.email || "")}${f.phone ? " · " + esc(f.phone) : ""}<br>` +
+      `<td style="padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top"><strong>${esc(plain((f.first_name + " " + f.last_name).trim()) || "(no name)")}</strong>` +
+      `${f.company ? " · " + esc(plain(f.company)) : ""}<br>${esc(plain(f.email))}${f.phone ? " · " + esc(plain(f.phone)) : ""}<br>` +
       `<span style="color:#666">${esc(p && p.page)}${a.channel ? " · " + esc(a.channel) : ""}${a.location ? " · " + esc(a.location) : ""}</span><br>` +
-      `<span style="color:#7a4b00">${esc(why)}</span><div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(clip(f.message, 400))}</div></td></tr>`;
+      `<span style="color:#7a4b00">${esc(why)}</span><div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(plain(clip(f.message, 400)))}</div></td></tr>`;
   });
   const html = `<h2 style="margin:0 0 6px">${rows.length} website ${rows.length === 1 ? "submission looks" : "submissions look"} automated</h2>` +
     `<p>These matched a known automated campaign, so instead of one email each ` +
     `they are listed here.${moreFollowText(left)} Nothing was discarded, and none of them got a confirmation email. ` +
     `<strong>If one is a real prospect, reply to them personally</strong> (and tell Claude, so the rule can be corrected).</p>` +
-    `<table style="border-collapse:collapse;font-size:13px">${items.join("")}</table>`;
+    `<table style="border-collapse:collapse;font-size:13px">${items.join("")}</table>${linkNote(items.join(""))}`;
   try {
     const token = await graphToken(env);
-    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[SPAM DIGEST] ${rows.length} website ${rows.length === 1 ? "submission that looks" : "submissions that look"} automated${moreFollow(left)} — Pro Link Systems Website`, html);
+    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[SPAM DIGEST] ${rows.length} website ${rows.length === 1 ? "submission that looks" : "submissions that look"} automated${moreFollow(left)} — Pro Link Systems Website`, html, true);
   } catch (e) {
     log({ outcome: "error", reason: "spam-digest-send", code: (e && e.code) || "error", queued: total });
     try { await inTime(d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind("spamdigest:" + hostc, now).run(), env); } catch (x) {}
