@@ -24,9 +24,12 @@
  *    handing off twice
  * 4. Build the app's order, validate it against the app's schema, run its hand-off
  *    (GitHub issue for the M365 assessment), mark the order paid               -> 200
+ * 5. Tell Pro Link about the order at once: one email, whatever GitHub does afterwards.
+ *    /api/checkout/watch then makes sure the order is really taken in
  * Transient hand-off failures answer 503 so Authorize.net retries (3 x 3 min, 3 x 8 h,
  * 4 x 48 h; after 10 failures it disables the webhook) and Pro Link gets an email.
- * Permanent problems answer 200 (retrying can't help) and email Pro Link.
+ * Permanent problems answer 200 (retrying can't help) and email Pro Link. Once the payment is
+ * verified, the stored order is kept for 45 days even if the hand-off fails.
  */
 import {
   json, log, nowIso, anetConfig, transactionDetails, verifyAnetSignature, validate, paymentState,
@@ -173,8 +176,18 @@ export async function onRequestPost({ request, env }) {
       { transactionId: transId, amount: product.amount, verifiedAt, last4 },
       { orderId: invoice, placedAt: rec.created_at, sandbox: anet.sandbox || rec.mode === "sandbox" });
 
+    // The hand-off failed: keep the order (an unpaid one would expire after 7 days, before the last retry).
+    const keep = async () => {
+      try {
+        await putOrder(env, invoice, Object.assign({}, rec, { verified_at: rec.verified_at || verifiedAt, transaction_id: transId }), KV_TTL_PAID);
+      } catch (e) {
+        log({ outcome: "warn", reason: "kv-keep-failed", order: invoice });
+      }
+    };
+
     const errors = validate(product.schema, order);
     if (errors.length) {
+      await keep();
       log({ outcome: "error", reason: "schema", order: invoice, errors: errors.slice(0, 10) });
       await sendAlert(env, `webhook-schema-${invoice}`, `Paid order ${invoice} failed validation`,
         [`The order built after payment (transaction ${transId}) does not match the agent's schema: ${errors.slice(0, 5).join("; ")}.`,
@@ -185,6 +198,7 @@ export async function onRequestPost({ request, env }) {
     const run = HANDOFFS[product.handoff.type];
     const h = run ? await run(env, product.handoff, order) : { ok: false, transient: false, reason: "unknown hand-off type" };
     if (!h.ok) {
+      await keep();
       log({ outcome: h.transient ? "retry" : "error", reason: "handoff", detail: h.reason, order: invoice });
       await sendAlert(env, `webhook-handoff-${invoice}`, `Paid order ${invoice} is waiting`,
         [`Payment verified (transaction ${transId}), but the hand-off failed: ${h.reason}.`,
@@ -200,6 +214,10 @@ export async function onRequestPost({ request, env }) {
       // The hand-off happened; don't make Authorize.net retry (the duplicate check would catch it anyway).
       log({ outcome: "warn", reason: "kv-mark-paid-failed", order: invoice });
     }
+    await sendAlert(env, `paid-${invoice}`, `New paid order ${invoice}${test}`,
+      [`${product.name}: $${product.amount} received (Authorize.net transaction ${transId}).`, ...who,
+        "The assessment system now emails the customer the access steps, and you an \"[Order] ... awaiting your approval\" message, normally within a minute.",
+        `If the order is still waiting after 15 minutes, you get a warning. Order: ${h.ref}`]);
     log({ outcome: "paid", product: product.id, order: invoice, trans: transId, handoff: h.ref, existing: !!h.existing, mode: anet.mode, event: evt.eventType });
     return json(200, { ok: true });
   } finally {

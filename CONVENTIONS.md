@@ -965,7 +965,9 @@ that I would like to host on our site similarly". Every app follows this one pat
   naming the customer (sales follow-up; no alarm); held by a fraud filter -> an email to approve or
   decline it in Authorize.net, and approving it (event `fraud.approved`) hands the order off
   automatically; processing error -> log only; anything else or a wrong amount -> "needs a look"
-  email; a SECOND, different payment for an already-paid order -> "refund one" email. Hand-offs
+  email; a SECOND, different payment for an already-paid order -> "refund one" email. Every order
+  handed off gives Pro Link one "New paid order" email at once, and an order whose payment is verified
+  is kept for 45 days even if its hand-off fails (an unpaid one: 7 days). Hand-offs
   are idempotent (paid flag + KV lock + existing-issue check; the M365 agent also closes a second issue
   for an order_id it already has, and blocks concurrent duplicates, without registering or emailing
   anything; agent spec updated to these endpoints in commit ed90fac); the GitHub hand-off refuses to post

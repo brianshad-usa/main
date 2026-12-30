@@ -489,6 +489,32 @@ test("webhook: a concurrent delivery while locked gets 409 (retry later)", async
   assert.equal(r.status, 409);
 });
 
+test("webhook: Pro Link hears about a paid order at once, by one email that goes nowhere else", async () => {
+  const { env, orderId } = await paidScenario({ ANET_ENV: "production" });
+  await hook.onRequestPost({ request: webhookReq(evt("60212345678")), env });
+  await hook.onRequestPost({ request: webhookReq(evt("60212345678")), env });          // delivered twice
+  const sent = calls.filter((c) => c.url.endsWith("/sendMail")).map((c) => JSON.parse(c.body).message);
+  assert.deepEqual(sent.map((m) => m.subject), [`[Checkout] New paid order ${orderId}`]);
+  assert.deepEqual(sent[0].toRecipients, [{ emailAddress: { address: env.SEND_FROM } }]);
+  assert.match(sent[0].body.content, /Northwind Dental Group/);
+  assert.match(sent[0].body.content, /m365-security-agent#42/);
+});
+
+test("webhook: a verified order whose hand-off fails is kept for 45 days, not 7", async () => {
+  const { env, orderId } = await paidScenario();
+  const put = env.ORDERS.put.bind(env.ORDERS);
+  const ttl = [];
+  env.ORDERS.put = (k, v, o) => { if (k.startsWith("order:")) ttl.push(o.expirationTtl / 86400); return put(k, v); };
+  world.createStatus = 502;
+  await hook.onRequestPost({ request: webhookReq(evt("60212345678")), env });
+  const rec = await env.ORDERS.get(`order:${orderId}`, "json");
+  assert.deepEqual([rec.status, rec.transaction_id, ttl], ["pending", "60212345678", [45]]);
+  assert.ok(rec.verified_at);
+  world.createStatus = 201;
+  await hook.onRequestPost({ request: webhookReq(evt("60212345678")), env });
+  assert.equal((await env.ORDERS.get(`order:${orderId}`, "json")).status, "paid");
+});
+
 // ---------------------------------------------------------------- status
 test("status: unknown / pending / paid (+ test flag)", async () => {
   const { env, orderId } = await paidScenario();
