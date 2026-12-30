@@ -8,17 +8,20 @@
  *   GitHub issue    whether the intake has touched the order
  * and emails Pro Link when an order is late: after 15 minutes, 4 hours, 24 hours, then once a day.
  *
- * It only reads and emails Pro Link. It never charges or refunds, opens an issue, starts an intake or writes to a
- * customer, so it can't duplicate any of those. Nothing here depends on GitHub Actions.
+ * One thing it does itself: a captured payment whose notification never came, or whose hand-off failed, goes through
+ * the webhook's own code again, hourly. That asks Authorize.net, checks order and amount, takes the lock and looks for
+ * an existing issue, so an order can't be handed off twice. It never charges or refunds, starts an intake or writes to
+ * a customer. Nothing here depends on GitHub Actions.
  */
 import { anetConfig, anetRequest, getOrder, kvReady, log, merchantAuth, nowIso, sendAlert, KV_TTL_PAID } from "./core.js";
 import { productByOrderId } from "./products.js";
 import { issueState } from "./github.js";
+import { processPayment } from "../../api/checkout/anet-webhook.js";
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 export const LATE_AFTER = 15 * MIN;
-const PAYMENTS_EVERY = HOUR - 5 * MIN;          // hourly, whatever the timer's rhythm
+const HOURLY = HOUR - 5 * MIN;                  // whatever the timer's rhythm
 const CAPTURED = new Set(["capturedPendingSettlement", "settledSuccessfully"]);
 
 /** How many warnings an order of this age should have had: 15 minutes, 4 hours, 24 hours, then one a day. */
@@ -48,11 +51,23 @@ function who(rec) {
 const remember = (env, key, value) => env.ORDERS.put(`watch:${key}`, JSON.stringify(value), { expirationTtl: KV_TTL_PAID });
 const recall = async (env, key) => (await env.ORDERS.get(`watch:${key}`, "json")) || {};
 
+/** Hand the order of a captured payment off, if that hasn't happened. True = it is handed off now. */
+async function handOff(env, transId) {
+  try {
+    const r = await processPayment(env, String(transId), { eventType: "order-watch" });
+    const a = await r.json();
+    return a.ok === true && !a.ignored;
+  } catch (e) {
+    log({ outcome: "watch-error", part: "hand-off", trans: String(transId), error: String(e && e.message || e).slice(0, 120) });
+    return false;
+  }
+}
+
 /** One warning per step. The step counts as done only when the email really left. */
 async function warn(env, key, seen, age, subject, lines) {
   const due = warningsDue(age);
   if (due <= (seen.warned || 0)) return;
-  if (await sendAlert(env, `waiting-${key}-${due}`, subject, lines, { once: false })) await remember(env, key, { warned: due });
+  if (await sendAlert(env, `waiting-${key}-${due}`, subject, lines, { once: false })) await remember(env, key, { ...seen, warned: due });
 }
 
 /** A verified order: has the intake touched its issue? */
@@ -75,11 +90,16 @@ async function checkOrder(env, id, rec, now) {
     return "ok";
   }
   if (age < LATE_AFTER) return "ok";
+  if (!issue && !(now - Date.parse(seen.tried) < HOURLY)) {         // Authorize.net's own next attempt can be two days away
+    seen.tried = nowIso(new Date(now));
+    await remember(env, id, seen);
+    if (await handOff(env, rec.transaction_id)) return "ok";       // from now on its issue is watched
+  }
 
   const why = {
     waiting: "The payment is confirmed and the order is stored, but the assessment system hasn't started on it. The usual cause: GitHub isn't running jobs (its monthly allowance is used up, or an outage).",
     unknown: `The payment is confirmed, but GitHub can't be asked whether the order was taken in (${state.reason}).`,
-    "not handed off": "The payment is confirmed, but the order couldn't be handed to the assessment system. The earlier email says why.",
+    "not handed off": "The payment is confirmed, but the order couldn't be handed to the assessment system. The earlier email says why. The website tries again every hour.",
   }[state.state];
   await warn(env, id, seen, age, `Paid order ${id} has been waiting for ${waited(age)}${test}`, [
     why,
@@ -94,7 +114,7 @@ async function checkOrder(env, id, rec, now) {
 /** Captured payments for our orders that the website never recorded (the notification didn't arrive). */
 async function checkPayments(env, now) {
   const last = await recall(env, "payments");
-  if (last.at && now - Date.parse(last.at) < PAYMENTS_EVERY) return last.late ? "late" : "ok";
+  if (last.at && now - Date.parse(last.at) < HOURLY) return last.late ? "late" : "ok";
   const anet = anetConfig(env);
   const ask = async (name, body) => {
     const r = await anetRequest(anet, { [name]: { merchantAuthentication: merchantAuth(env), ...body } });
@@ -114,11 +134,18 @@ async function checkPayments(env, now) {
     if (rec && (rec.status === "paid" || rec.verified_at)) continue;                               // checkOrder has it
     const age = now - Date.parse(t.submitTimeUTC);
     if (!(age >= LATE_AFTER)) continue;
+    if (rec && await handOff(env, t.transId)) {
+      await sendAlert(env, `no-notification-${id}`, `Order ${id} started late: Authorize.net's message didn't arrive${rec.mode === "sandbox" ? " (test)" : ""}`, [
+        `The website found the payment (transaction ${t.transId}) by itself and started the order ${waited(age)} after it was paid. Nothing is lost, and the customer needs nothing from you.`,
+        "Please check in Authorize.net, under Account > Account and API Settings > Webhooks Notifications, that the webhook for prolinksystems.com is Active. Until it is, every order starts up to an hour late.",
+      ]);
+      continue;
+    }
     late = true;
     const key = `payment-${t.transId}`;
     await warn(env, key, await recall(env, key), age, `Payment for order ${id} arrived, but the order didn't start`, [
-      `Authorize.net captured transaction ${t.transId} (${t.settleAmount}) ${waited(age)} ago. The website never received the payment notification, so nothing has started.`,
-      rec ? "The order itself is stored. Authorize.net repeats its message for about 9 days, but only while its webhook is Active: please check that now (Account > Account and API Settings > Webhooks Notifications). If the order hasn't started by tomorrow, it has to be handed over by hand."
+      `Authorize.net captured transaction ${t.transId} (${t.settleAmount}) ${waited(age)} ago. Its message to the website never arrived, and the website couldn't start the order by itself.`,
+      rec ? "It tries again every hour. If there is another email about this order, that one names the reason."
         : "The website has no order with that number any more (unpaid orders are kept for 7 days). Look the customer up in the transaction and call them.",
       "Don't charge the customer again.", ...who(rec),
     ]);

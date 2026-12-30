@@ -75,7 +75,11 @@ export async function onRequestPost({ request, env }) {
   }
   const transId = String((evt.payload && evt.payload.id) || "");
   if (!/^[0-9]{1,20}$/.test(transId)) return json(200, { ok: true, ignored: "no-transaction-id" });
+  return processPayment(env, transId, evt);
+}
 
+/** Everything after the signature check. The order watch calls it, too, for a payment that wasn't handed off. */
+export async function processPayment(env, transId, evt) {
   const anet = anetConfig(env);
   if (!anet || !env.ANET_API_LOGIN_ID || !env.ANET_TRANSACTION_KEY || !kvReady(env)) {
     log({ outcome: "error", reason: "not-configured", trans: transId });

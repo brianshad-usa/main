@@ -57,12 +57,12 @@ class World {
       if (!this.up.anet) return reply(503, { messages: { resultCode: "Error", message: [{ code: "E00053" }] } });
       const [name, q] = Object.entries(JSON.parse(body))[0];
       const ok = (o) => reply(200, { ...o, messages: { resultCode: "Ok", message: [{ code: "I00001" }] } });
-      const row = (t) => ({ transId: t.id, submitTimeUTC: new Date(t.at).toISOString(), transactionStatus: t.status, invoiceNumber: t.invoice, settleAmount: 2500 });
-      const settled = (t) => Date.now() - t.at > 6 * HOUR;
+      const row = (t) => ({ transId: t.id, submitTimeUTC: new Date(t.at).toISOString(), transactionStatus: t.status, invoiceNumber: t.invoice, settleAmount: amount(t) });
+      const settled = (t) => Date.now() - t.at > 6 * HOUR; const amount = (t) => t.amount || 2500;
       if (name === "getHostedPaymentPageRequest") return ok({ token: "TOKEN" });
       if (name === "getTransactionDetailsRequest") {
         const t = this.tx.get(q.transId);
-        return ok({ transaction: { transId: t.id, responseCode: 1, transactionStatus: t.status, authAmount: 2500, order: { invoiceNumber: t.invoice }, payment: { creditCard: { cardNumber: "XXXX4242" } } } });
+        return ok({ transaction: { transId: t.id, responseCode: 1, transactionStatus: t.status, authAmount: amount(t), order: { invoiceNumber: t.invoice }, payment: { creditCard: { cardNumber: "XXXX4242" } } } });
       }
       const recent = [...this.tx.values()].filter((t) => Date.now() - t.at < 30 * HOUR);
       if (name === "getUnsettledTransactionListRequest") return ok({ transactions: recent.filter((t) => !settled(t)).map(row) });
@@ -169,39 +169,92 @@ for (const product of PRODUCTS) {
     nothingTwice(w, 1);
   });
 
-  test(`${product}: the payment notification never arrives`, async () => {
+  test(`${product}: the payment notification never arrives: the website starts the order itself`, async () => {
     const w = new World();
     w.up.notify = false;
     const { id, t } = await w.buy(product);
-    assert.equal(w.mails.length, 0);
-    await w.pass(2 * HOUR);
-    const m = w.mails.filter((x) => x.subject === `[Checkout] Payment for order ${id} arrived, but the order didn't start`);
-    assert.equal(m.length, 1);
-    assert.ok(m[0].at <= 70 * MIN, "within about an hour");
-    assert.match(m[0].body.content, /Webhooks/);
-    assert.equal(w.timer[0].status, 503);
-    w.up.notify = true;                            // Authorize.net's next attempt
-    assert.equal(await w.notify(t), 200);
-    await w.pass(2 * HOUR);
+    assert.equal(w.record(id).status, "pending");
+    await w.pass(70 * MIN);
     assert.equal(w.record(id).status, "paid");
-    assert.equal(w.timer.at(-1).status, 200);
+    assert.equal(w.issues.length, 1);
+    assert.match(w.issues[0].title, new RegExp(id));
+    assert.deepEqual(w.subjects(), [`[Checkout] Order ${id} started late: Authorize.net's message didn't arrive`]);
+    assert.match(w.mails[0].body.content, /Webhooks Notifications/);
+    assert.equal(await w.notify(t), 200, "the lost message comes after all");
+    await w.pass(3 * DAY);
+    assert.deepEqual([w.mails.length, w.timer.length], [1, 0]);
     nothingTwice(w, 1);
   });
 }
 
-test("the order can't be handed off for two days: warned about, and it still completes", async () => {
+for (const notified of [true, false]) {
+  test(`the order can't be handed off for two days (payment message ${notified ? "arrived" : "lost, too"}): warned about, and it completes by itself`, async () => {
+    const w = new World();
+    w.up.github = false; w.up.notify = notified;
+    const { id, t } = await w.buy();
+    await w.pass(2 * DAY);
+    assert.equal(w.issues.length, 0);
+    assert.equal(w.subjects(/has been waiting/).length, notified ? 4 : 3, "15 minutes, 4 hours, then daily, from the moment the website knew");
+    assert.ok(w.calls.filter((c) => c === "GET api.github.com").length < 60, "it tries once an hour, not every five minutes");
+    w.up.github = true;
+    await w.pass(65 * MIN);
+    assert.equal(w.record(id).status, "paid", "nobody had to do anything");
+    assert.equal(await w.notify(t), 200, "Authorize.net's own next attempt");
+    await w.pass(HOUR);
+    assert.equal(w.timer.at(-1).status, 200);
+    const mails = w.mails.length;
+    await w.pass(3 * DAY);
+    assert.equal(w.mails.length, mails, "then silence");
+    nothingTwice(w, 1);
+  });
+}
+
+test("the message and the website's own attempt arrive together: one hand-off", async () => {
+  for (const locked of [true, false]) {            // Workers KV may show the lock late: the second attempt then finds the issue
+    const w = new World();
+    w.up.notify = false;
+    const { t } = await w.buy();
+    mock.timers.setTime(T0 + 20 * MIN);
+    if (!locked) { const get = w.env.ORDERS.get; w.env.ORDERS.get = (k, type) => (k.startsWith("lock:") ? null : get(k, type)); }
+    if (locked) await Promise.all([w.ask(), w.notify(t)]);
+    else { await w.ask(); w.kv.set("order:" + t.invoice, { v: JSON.stringify({ ...w.record(t.invoice), status: "pending" }), until: Date.now() + DAY }); await w.notify(t); }
+    await w.notify(t);
+    await w.pass(DAY);
+    nothingTwice(w, 1);
+  }
+});
+
+test("a message that comes a few minutes late is no alarm", async () => {
   const w = new World();
-  w.up.github = false;
+  w.up.notify = false;
   const { id, t } = await w.buy();
-  assert.equal(w.issues.length, 0);
-  await w.pass(2 * DAY);
-  assert.ok(w.subjects(/has been waiting|didn't start/).length >= 3);
-  w.up.github = true;
-  assert.equal(await w.notify(t), 200, "Authorize.net's last retry");
-  await w.pass(HOUR);
-  assert.equal(w.record(id).status, "paid");
-  assert.equal(w.timer.at(-1).status, 200);
+  await w.pass(10 * MIN);
+  assert.equal(w.record(id).status, "pending", "the website waits for it");
+  await w.notify(t);
+  await w.pass(DAY);
+  assert.deepEqual([w.mails.length, w.timer.length], [0, 0]);
   nothingTwice(w, 1);
+});
+
+test("our key for the messages is wrong, so none is accepted: orders still start", async () => {
+  const w = new World({ ANET_SIGNATURE_KEY: "0".repeat(128) });
+  const { id, t } = await w.buy();
+  assert.equal(await w.notify(t), 401);
+  await w.pass(70 * MIN);
+  assert.equal(w.record(id).status, "paid");
+  nothingTwice(w, 1);
+});
+
+test("a payment that isn't the exact price is never handed off", async () => {
+  const w = new World();
+  w.up.notify = false;
+  const { id, t } = await w.buy();
+  t.amount = 25;
+  await w.pass(2 * DAY);
+  assert.equal(w.issues.length, 0);
+  assert.equal(w.record(id).status, "pending");
+  assert.ok(w.subjects(new RegExp(`Payment for ${id} needs a look`)).length >= 1);
+  assert.equal(w.timer[0].status, 503);
 });
 
 test("our own email is down: the timer still warns, and the warning goes out once email works again", async () => {
@@ -279,7 +332,8 @@ test("a payment that was settled before anyone looked is still found", async () 
   const { id } = await w.buy();
   mock.timers.setTime(Date.now() + 9 * HOUR);      // the timer was off all night
   await w.pass(5 * MIN);
-  assert.deepEqual(w.subjects(), [`[Checkout] Payment for order ${id} arrived, but the order didn't start`]);
+  assert.equal(w.record(id).status, "paid");
+  assert.deepEqual(w.subjects(), [`[Checkout] Order ${id} started late: Authorize.net's message didn't arrive`]);
 });
 
 test("a captured payment without any stored order is reported, not dropped", async () => {
