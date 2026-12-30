@@ -988,7 +988,8 @@ that I would like to host on our site similarly". Every app follows this one pat
   then once a day. It answers 200, or 503 while an order is late or a check can't run (so the timer warns by
   itself), and never says more. A captured payment whose notification never came, or whose hand-off failed, goes
   through `processPayment` (the webhook's own code) again, hourly; an order can't be handed off twice. No charge,
-  intake or customer email ever comes from it.
+  intake or customer email ever comes from it. The address is public, so calls must stay cheap: storage list,
+  Authorize.net and hand-off attempts run once an hour for the whole site (`hourly`), never once per call.
 - **Google Ads (2026-11-20, Brian):** campaign "ProLink M365 Security Assessment US 2026" (id
   24528974813): Search only, US presence, English, Manual CPC max $10, $10/day, 16 exact/phrase
   keywords, 40 negatives (the account's compliance list + DIY/jobs/training), one RSA with product-page

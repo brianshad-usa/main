@@ -12,6 +12,9 @@
  * the webhook's own code again, hourly. That asks Authorize.net, checks order and amount, takes the lock and looks for
  * an existing issue, so an order can't be handed off twice. It never charges or refunds, starts an intake or writes to
  * a customer. Nothing here depends on GitHub Actions.
+ *
+ * Anyone may call the address, from anywhere. So whatever costs something (listing the storage, asking Authorize.net,
+ * trying a hand-off) happens once an hour for the whole site, not once per call; a call in between reads a few keys.
  */
 import { anetConfig, anetRequest, getOrder, kvReady, log, merchantAuth, nowIso, sendAlert, KV_TTL_PAID } from "./core.js";
 import { productByOrderId } from "./products.js";
@@ -50,6 +53,21 @@ function who(rec) {
 
 const remember = (env, key, value) => env.ORDERS.put(`watch:${key}`, JSON.stringify(value), { expirationTtl: KV_TTL_PAID });
 const recall = async (env, key) => (await env.ORDERS.get(`watch:${key}`, "json")) || {};
+
+/** Run a job once an hour for the whole site, after a failure again in 10 minutes; in between, its last result. */
+async function hourly(env, key, now, job) {
+  const last = await recall(env, key);
+  if (now - Date.parse(last.at) < HOURLY) return last;
+  if (now - Date.parse(last.failed) < 10 * MIN) throw new Error("failed a moment ago");
+  try {
+    const result = { at: nowIso(new Date(now)), ...await job() };
+    await remember(env, key, result);
+    return result;
+  } catch (e) {
+    await remember(env, key, { ...last, failed: nowIso(new Date(now)) }).catch(() => {});
+    throw e;
+  }
+}
 
 /** Hand the order of a captured payment off, if that hasn't happened. True = it is handed off now. */
 async function handOff(env, transId) {
@@ -111,10 +129,25 @@ async function checkOrder(env, id, rec, now) {
   return "late";
 }
 
+const verified = (rec) => !!rec && (rec.status === "paid" || !!rec.verified_at);
+
+/** Every verified order the intake hasn't been seen to touch. */
+async function listOrders(env) {
+  const ids = [];
+  let cursor;
+  do {
+    const page = await env.ORDERS.list({ prefix: "order:", cursor });
+    for (const k of page.keys) {
+      const id = k.name.slice("order:".length);
+      if (productByOrderId(id) && verified(await getOrder(env, id)) && !(await recall(env, id)).done) ids.push(id);
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  return { ids };
+}
+
 /** Captured payments for our orders that the website never recorded (the notification didn't arrive). */
 async function checkPayments(env, now) {
-  const last = await recall(env, "payments");
-  if (last.at && now - Date.parse(last.at) < HOURLY) return last.late ? "late" : "ok";
   const anet = anetConfig(env);
   const ask = async (name, body) => {
     const r = await anetRequest(anet, { [name]: { merchantAuthentication: merchantAuth(env), ...body } });
@@ -131,7 +164,7 @@ async function checkPayments(env, now) {
     const id = String(t.invoiceNumber || "");
     if (!productByOrderId(id) || !CAPTURED.has(t.transactionStatus)) continue;
     const rec = await getOrder(env, id);
-    if (rec && (rec.status === "paid" || rec.verified_at)) continue;                               // checkOrder has it
+    if (verified(rec)) continue;                                                                   // checkOrder has it
     const age = now - Date.parse(t.submitTimeUTC);
     if (!(age >= LATE_AFTER)) continue;
     if (rec && await handOff(env, t.transId)) {
@@ -150,8 +183,7 @@ async function checkPayments(env, now) {
       "Don't charge the customer again.", ...who(rec),
     ]);
   }
-  await remember(env, "payments", { at: nowIso(new Date(now)), late });
-  return late ? "late" : "ok";
+  return { late };
 }
 
 /** { ok, late, blind }: late = something waits and Pro Link was warned; blind = a check couldn't run for over an hour. */
@@ -159,27 +191,25 @@ export async function runWatch(env, now = Date.now()) {
   if (!kvReady(env) || typeof env.ORDERS.list !== "function" || !anetConfig(env)) return { ok: false, late: 0, blind: "settings" };
   let late = 0;
   const failed = [];
-  try {
-    let cursor;
-    do {
-      const page = await env.ORDERS.list({ prefix: "order:", cursor });
-      for (const k of page.keys) {
-        const id = k.name.slice("order:".length);
-        const rec = productByOrderId(id) && await getOrder(env, id);
-        if (rec && (rec.status === "paid" || rec.verified_at) && await checkOrder(env, id, rec, now) === "late") late++;
-      }
-      cursor = page.list_complete ? null : page.cursor;
-    } while (cursor);
-  } catch (e) {
-    failed.push("orders");
-    log({ outcome: "watch-error", part: "orders", error: String(e && e.message || e).slice(0, 120) });
-  }
-  try {
-    if (await checkPayments(env, now) === "late") late++;
-  } catch (e) {
-    failed.push("payments");
-    log({ outcome: "watch-error", part: "payments", error: String(e && e.message || e).slice(0, 120) });
-  }
+  const part = async (name, run) => {
+    try {
+      await run();
+    } catch (e) {
+      if (!failed.includes(name)) failed.push(name);
+      log({ outcome: "watch-error", part: name, error: String(e && e.message || e).slice(0, 120) });
+    }
+  };
+  await part("orders", () => hourly(env, "open", now, () => listOrders(env)));
+  await part("orders", async () => {                              // the last list, and what was verified since
+    const ids = new Set([...(await recall(env, "open")).ids || [], ...(await recall(env, "new")).ids || []]);
+    for (const id of ids) {
+      const rec = await getOrder(env, id);
+      if (verified(rec) && await checkOrder(env, id, rec, now) === "late") late++;
+    }
+  });
+  await part("payments", async () => {
+    if ((await hourly(env, "payments", now, () => checkPayments(env, now))).late) late++;
+  });
 
   // A short hiccup is no alarm; a check that can't run for an hour is.
   let blind = "";

@@ -389,6 +389,11 @@ export async function getOrder(env, id) {
 
 export async function putOrder(env, id, rec, ttl) {
   await env.ORDERS.put(`order:${id}`, JSON.stringify(rec), { expirationTtl: ttl });
+  if (rec.status !== "paid" && !rec.verified_at) return;
+  try {                                    // for the order watch, which lists all orders only once an hour
+    const ids = ((await env.ORDERS.get("watch:new", "json")) || {}).ids || [];
+    if (!ids.includes(id)) await env.ORDERS.put("watch:new", JSON.stringify({ ids: [...ids, id].slice(-50) }), { expirationTtl: 24 * 3600 });
+  } catch (e) { /* its next list has the order */ }
 }
 
 // --------------------------------------------------------------------------

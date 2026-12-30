@@ -4,8 +4,9 @@
  * 200 { ok: true }   every paid order was taken in
  * 503 { ok: false }  an order is late, or the check itself can't run: the timer then warns Pro Link by itself, a second
  *                    way that needs neither GitHub nor our own email
- * The answer says nothing about orders or customers. The work happens at most once every 4 minutes per Cloudflare
- * location, however often the address is called. Logic: functions/_lib/checkout/watch.js.
+ * The answer says nothing about orders or customers. However often the address is called: a Cloudflare location looks
+ * at most once every 4 minutes, and the storage and Authorize.net are asked once an hour for the whole site.
+ * Logic: functions/_lib/checkout/watch.js.
  */
 import { json, log } from "../../_lib/checkout/core.js";
 import { runWatch } from "../../_lib/checkout/watch.js";

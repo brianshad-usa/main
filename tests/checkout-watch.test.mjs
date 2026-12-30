@@ -19,8 +19,8 @@ const reply = (status, obj) => new Response(obj === undefined ? null : JSON.stri
 
 class World {
   constructor(over = {}) {
-    this.up = { jobs: true, github: true, mail: true, anet: true, notify: true };
-    this.kv = new Map(); this.mails = []; this.issues = []; this.tx = new Map(); this.timer = []; this.calls = []; this.queue = [];
+    this.up = { jobs: true, github: true, mail: true, anet: true, notify: true, list: true };
+    this.kv = new Map(); this.mails = []; this.issues = []; this.tx = new Map(); this.timer = []; this.calls = []; this.queue = []; this.lists = 0;
     const w = this;
     this.env = Object.assign({
       ANET_ENV: "production", ANET_API_LOGIN_ID: "login", ANET_TRANSACTION_KEY: "key", ANET_SIGNATURE_KEY: KEY, TURNSTILE_SECRET_KEY: "ts",
@@ -30,6 +30,8 @@ class World {
         async put(k, v, o = {}) { assert.ok(o.expirationTtl >= 60); w.kv.set(k, { v, until: Date.now() + o.expirationTtl * 1000 }); w.calls.push("kv " + k.split(":")[0]); },
         async delete(k) { w.kv.delete(k); },
         async list({ prefix, cursor }) {
+          if (!cursor) w.lists++;
+          if (!w.up.list) throw new Error("KV list() limit exceeded for the day.");
           const all = [...w.kv.keys()].filter((k) => k.startsWith(prefix) && w.live(k) != null).sort();
           const from = Number(cursor || 0);
           return { keys: all.slice(from, from + 2).map((name) => ({ name })), list_complete: from + 2 >= all.length, cursor: String(from + 2) };
@@ -127,6 +129,11 @@ class World {
     assert.equal(text, method === "HEAD" ? "" : JSON.stringify({ ok: r.status === 200 }), "the answer never says more");
     return r.status;
   }
+  count(what) { return this.calls.filter((c) => c.includes(what)).length; }
+  /** One call every few seconds, each from a place that hasn't called before (no location memory). */
+  async storm(ms, calls, status) {
+    for (let i = 0; i < calls; i++) { mock.timers.setTime(Date.now() + ms / calls); assert.equal(await this.ask(), status); }
+  }
   subjects(re = /./) { return this.mails.map((m) => m.subject).filter((s) => re.test(s)); }
 }
 
@@ -142,12 +149,12 @@ for (const product of PRODUCTS) {
   test(`${product}: a normal order never gives a warning`, async () => {
     const w = new World();
     await w.buy(product);
+    await w.pass(10 * MIN);
+    const before = w.count("api.github.com");
     await w.pass(3 * DAY);
     assert.deepEqual(w.mails, []);
     assert.deepEqual(w.timer, [], "the timer always got 200");
-    const before = w.calls.filter((c) => c.includes("api.github.com")).length;
-    await w.pass(HOUR);
-    assert.equal(w.calls.filter((c) => c.includes("api.github.com")).length, before, "a finished order isn't asked about again");
+    assert.equal(w.count("api.github.com"), before, "a finished order isn't asked about again");
     nothingTwice(w, 1);
   });
 
@@ -276,6 +283,7 @@ test("several orders wait at once: a warning for every one of them", async () =>
   w.up.jobs = false;
   const ids = [];
   for (let i = 0; i < 5; i++) ids.push((await w.buy(PRODUCTS[i % 2], { company_domain: `client${i}.example` })).id);
+  w.kv.delete("watch:new");                        // the hourly list alone finds them, on all its pages
   await w.pass(HOUR);
   for (const id of ids) assert.equal(w.subjects(new RegExp(`${id} has been waiting`)).length, 1, id);
   nothingTwice(w, 5);
@@ -392,6 +400,42 @@ test("however often the address is called, the checks run once in four minutes",
   } finally {
     delete globalThis.caches;
   }
+});
+
+test("called from everywhere all the time: storage and payments are looked at once an hour, and nobody is warned twice", async () => {
+  for (const waiting of [false, true]) {
+    const w = new World();
+    w.up.jobs = !waiting;
+    await w.buy();
+    await w.pass(20 * MIN);
+    const now = () => [w.lists, w.count("authorize.net"), w.count("kv "), w.mails.length];
+    const before = now();
+    await w.storm(2 * HOUR, 1000, waiting ? 503 : 200);
+    const [lists, asked, writes, mails] = now().map((n, i) => n - before[i]);
+    assert.ok(lists <= 3 && asked <= 9 && writes <= 6, JSON.stringify({ lists, asked, writes }));
+    assert.equal(mails, 0);
+    nothingTwice(w, 1);
+  }
+});
+
+test("while a check fails it is tried again every 10 minutes, however often the address is called", async () => {
+  const w = new World();
+  w.up.anet = false; w.up.list = false;
+  await w.storm(50 * MIN, 500, 200);
+  assert.ok(w.lists >= 4 && w.lists <= 6 && w.count("authorize.net") >= 4 && w.count("authorize.net") <= 6, `${w.lists} ${w.count("authorize.net")}`);
+  assert.ok(w.count("kv ") <= 13, `${w.count("kv ")} writes`);
+});
+
+test("the storage can't be listed (its daily limit): an order is still watched, and after an hour there is an alarm", async () => {
+  const w = new World();
+  w.up.jobs = false;
+  await w.pass(10 * MIN);
+  w.up.list = false;
+  await w.pass(70 * MIN);                          // the list has been failing for a while when the order comes
+  const { id } = await w.buy();
+  await w.pass(3 * HOUR);
+  assert.deepEqual(w.subjects(), [`[Checkout] Paid order ${id} has been waiting for 15 minutes`, "[Checkout] The order watch can't do its checks"]);
+  assert.equal(w.timer.at(-1).status, 503);
 });
 
 test("warning steps: 15 minutes, 4 hours, 24 hours, then one a day", () => {
