@@ -397,14 +397,15 @@ export async function putOrder(env, id, rec, ttl) {
 // Authorize.net's retries can't flood the inbox. If KV itself is the problem the
 // alert still goes out, without de-duplication: every caller sits behind a solved
 // Turnstile check or a verified Authorize.net signature, so it can't be flooded.
+// The order watch keeps its own count of the warnings that really left (once: false).
 // --------------------------------------------------------------------------
 function esc(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export async function sendAlert(env, tag, subject, lines) {
+export async function sendAlert(env, tag, subject, lines, { once = true } = {}) {
   try {
-    if (kvReady(env)) {
+    if (once && kvReady(env)) {
       const k = `alert:${tag}`;
       try {
         if (await env.ORDERS.get(k)) return false;
