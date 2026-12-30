@@ -42,6 +42,11 @@ POST PHOTO (2026-11-30):
   posts with that card instead, after the same photo check; the fixed card stays
   the fallback.
 
+PACE (2026-12-31):
+  The profile gets two posts a week, shared with the daily social job (gbp_post.may_post_now). So a run posts at
+  most ONE article, and none when the week is full or the last post is less than three days old. The per-run
+  numbers below still apply on top of that.
+
 USAGE:
   python gbp_backfill.py --check          # show progress, post nothing
   python gbp_backfill.py --dry-run        # build the next batch, post nothing
@@ -372,6 +377,20 @@ def run(cli_max=None, dry_run=False):
     if not batch:
         _log("Nothing to do -- backfill complete or per_run=0.")
         return 0
+
+    # Two posts a week on the profile, shared with the daily social job.
+    try:
+        room, why = gbp_post.may_post_now()
+    except Exception as e:
+        if not dry_run:
+            _log(f"ERROR: could not read the live GBP posts ({e}). Posting nothing.")
+            return 1
+        room, why = False, f"the live posts can't be read ({e})"
+    if not room:
+        _log(f"Not today: {why}")
+        if not dry_run:
+            return 0
+    batch = batch[:1]
 
     # Never send Google a photo it will refuse (that is what stalled the queue
     # 11/15-11/30: a bare 400 INVALID_ARGUMENT on every post). Read-only check.

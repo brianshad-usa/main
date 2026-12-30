@@ -180,9 +180,11 @@ channel prints `[skipped] GBP (not configured)` only because the secrets below
 are not yet set in `brianshad-usa/main`. Add them and GBP posts automatically
 on the existing daily schedule (17:00 UTC / 10 AM LA). No separate cron.
 
-> Cadence note: Google recommends not over-posting. Daily is fine for a single
-> location, but if the profile ever looks spammy, gate GBP to e.g. 3×/week by
-> adding a weekday check in `social_publish.py` rather than a new workflow.
+> Cadence note: since 2026-12-31 the profile gets **two posts a week** (a 60-day
+> experiment to 2027-02-28). The daily social job and the article job both ask
+> `gbp_post.may_post_now()` first; on the other days the social job shows
+> `[not today] GBP` and posts to its other channels as usual. To change the pace,
+> change `POSTS_PER_WEEK` and `DAYS_APART` in `gbp_post.py`.
 
 ### Reuse the war-room GBP token (fastest path — no new OAuth)
 

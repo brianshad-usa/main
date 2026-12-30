@@ -37,6 +37,10 @@ RAW_BASE = os.environ.get(
 )
 
 
+class NotToday(str):
+    """What a channel returns when it has nothing to do today; the text says why. Not a failure."""
+
+
 def _has(*names):
     """True only if every named env var is set and non-empty."""
     return all(os.environ.get(n, "").strip() for n in names)
@@ -186,6 +190,13 @@ def main():
             return instagram_post.maybe_post_carousel(ig_caption, carousel_urls)
         return instagram_post.maybe_post(ig_caption, ig_image_url)
 
+    def do_gbp():
+        """The profile gets two posts a week (gbp_post.may_post_now); on the other days, none."""
+        room, why = gbp_post.may_post_now()
+        if not room:
+            return NotToday(why)
+        return gbp_post.maybe_post(gbp_text, m.get("cta_type", "LEARN_MORE"), m.get("cta_url"), image_url=image_url)
+
     # The image URL Instagram will try to fetch (first carousel slide, else the
     # single card jpg) -- used for the pre-flight liveness check below.
     ig_dep_url = carousel_urls[0] if len(carousel_urls) >= 2 else ig_image_url
@@ -206,9 +217,7 @@ def main():
             "GBP",
             (_has("GBP_REFRESH_TOKEN") or _has("GBP_ACCESS_TOKEN"))
             and _has("GBP_ACCOUNT_ID", "GBP_LOCATION_ID"),
-            lambda: gbp_post.maybe_post(
-                gbp_text, m.get("cta_type", "LEARN_MORE"), m.get("cta_url"), image_url=image_url
-            ),
+            do_gbp,
             image_url,
         ),
         (
@@ -265,7 +274,9 @@ def main():
         except Exception as e:
             print(f"[{name.lower()}] ERROR (isolated, pipeline unaffected): {e}")
             result = None
-        if result:
+        if isinstance(result, NotToday):
+            summary.append(f"  [not today] {name} ({result})")
+        elif result:
             summary.append(f"  [posted]  {name}")
         else:
             summary.append(f"  [FAILED]  {name} (see the log above for the reason)")

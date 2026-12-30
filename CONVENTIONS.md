@@ -221,6 +221,12 @@ bypass the guard; fix the content instead.
   failed ledger commit made it re-post the same 5 articles daily (~140 duplicates, deleted
   11/16). Any job that writes state must save it somewhere it can push, and fail loudly
   when it can't.
+- **Two posts a week on the Business Profile (2026-12-31, a 60-day experiment to 2027-02-28).** The daily social job and
+  `gbp_backfill.py` share the two: both ask `gbp_post.may_post_now()`, which reads the live profile (at most two posts from
+  Monday to Sunday, at least three days apart). A day without a post is `[not today] GBP`, never a failed run; a profile
+  that can't be read is a failure. LinkedIn, Facebook, Instagram and the article schedule are not affected. Our own links in
+  profile posts carry `utm_source=google&utm_medium=organic&utm_campaign=gbp_post` (`gbp_post.tagged`). Tests:
+  `tests/test_gbp_pace.py`.
 - **GBP post photos must meet Google's photo rules (2026-11-30):** JPG or PNG, 10 KB to 5 MB,
   at least 250x250 px (support.google.com/business/answer/6103862). A photo that fails them gets
   a bare `400 INVALID_ARGUMENT` with no field details. `logo.png` shrank from 1817x464 to 700x179
