@@ -108,8 +108,10 @@ const uniq = () => (++seq).toString(36) + "x" + realNow().toString(36);
 const newIp = () => { seq++; return `198.51.${Math.floor(seq / 250) % 250}.${(seq % 250) + 1}`; };
 
 function envWith(db, over = {}) {
+  // The daily statement (v5.7) is off here, so that every other test sees exactly the emails it is about; the v5.7 tests at
+  // the end switch it on.
   return Object.assign({ MS_TENANT_ID: "tenant", MS_CLIENT_ID: "client", MS_CLIENT_SECRET: "secret",
-    SEND_FROM: "info@prolinksystems.com", CONTACT_DB: db }, over);
+    SEND_FROM: "info@prolinksystems.com", CONTACT_DB: db, CONTACT_STATEMENT: "off" }, over);
 }
 const DB = new FakeD1();
 const ENV = envWith(DB);
@@ -319,7 +321,7 @@ test("Graph send failing: the visitor is still told it was received (it is store
   world.sendStatus = 202;
   advance(31);
   const h = await get("/api/contact?health=1", { env });
-  assert.equal(h.json.version, "2026-12-28-v5.6.1");
+  assert.equal(h.json.version, "2026-12-30-v5.7");
   assert.equal(notifications().length, 1);
   assert.equal(row(db, r.json.refNumber).status, "sent");
   assert.equal(row(db, r.json.refNumber).attempts, 2);
@@ -2655,8 +2657,9 @@ test("v5.5 R8: the code runs exactly these query texts (the equivalence tests be
     metricAll: V55.metricAll, metricWeek: V55.metricWeek, purgeAll: V55.purgeAll, purgeWindow: V55.purgeWindow, heldSent: V55.heldSent })) assert.ok(SRC.includes(sql), name);
   assert.ok(!SRC.includes(V542.heldSent), "the held digest no longer re-assigns confirm");
   // every place a row becomes 'held' gives it confirm = 'skipped:held' (so the digest has nothing to assign)
-  // 13 mentions on 12/19: one assignment (decide(), paired with confirm below), the rest reads and comparisons
-  assert.equal((SRC.match(/'held'|"held"/g) || []).length, 13, "the places that mention the held status (re-check this test if it changes)");
+  // 13 mentions on 12/19: one assignment (decide(), paired with confirm below), the rest reads and comparisons; the
+  // others since v5.7 are the daily statement's (it only reads and labels)
+  assert.equal((SRC.match(/'held'|"held"/g) || []).length, 17, "the places that mention the held status (re-check this test if it changes)");
   assert.ok(SRC.includes(`const confirm = c.cat === "C" ? "skipped:spam-digest" : c.cat === "R" ? "skipped:review" : status === "held" ? "skipped:held"`), "decide(): held => skipped:held");
   assert.ok(SRC.includes(".bind(now - keep, now - PURGE_AFTER - 14 * 86400)"), "the purge window: back to 14 days before the 30");
   assert.ok(SRC.includes(".bind(now - PURGE_SOON, now - PURGE_SOON - 14 * 86400)"), "the network hash: the 14 days before the 7");
@@ -3471,4 +3474,141 @@ test("v5.7: a digest says when it shows only part of a message, and never hides 
   const all = heldDigests().map(textOf).join(" ");
   assert.match(all, /Call Dana today\./, "a 700-character message is shown whole");
   assert.match(all, /Shortened: the first 1500 of 50\d\d characters\./);
+});
+
+// ---- the daily statement
+const statements = () => sent.filter((m) => /\[DAILY STATEMENT\]/.test(m.subject));
+const withStatement = (over = {}) => fresh(Object.assign({ CONTACT_STATEMENT: "" }, over));
+const la = (sec = nowSec()) => {
+  const o = {};
+  for (const x of new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+    .formatToParts(new Date(sec * 1000))) o[x.type] = x.value;
+  return { day: `${o.year}-${o.month}-${o.day}`, hour: Number(o.hour), minute: Number(o.minute) };
+};
+// Moves the clock forward to the next time it is hour:05 in Los Angeles (never back: sweeps are throttled by the clock).
+const toLA = (hour) => { do advance(60); while (la().minute !== 5 || la().hour !== hour); };
+
+test("v5.7 STATEMENT: once a day after 6 AM Pacific, every reference of the day before exactly once, under the email that carried it; no name, address, message or link in it", async () => {
+  resetWorld();
+  world.ts = TS_PASS;
+  const { db, env } = withStatement(withTs({ CONTACT_MAIL_DAY_MAX: "2" }));
+  toLA(0);                                                          // just after midnight
+  await kick(env);
+  assert.equal(statements().length, 0, "not before 6 AM");
+  const ok = { "cf-turnstile-response": "TOKEN-ok" };
+  const day = la().day, one = [], f1 = fields(ok);
+  one.push((await post(f1, { env })).json.refNumber);
+  one.push((await post(fields(Object.assign({ email: "staff@prolinksystems.com" }, ok)), { env })).json.refNumber);   // a staff test
+  toLA(9);
+  const review = [(await post(fields({ last_name: "Unverified" }), { env })).json.refNumber, (await post(fields(), { env })).json.refNumber];
+  const spam = [(await post(tefgm(1), { env })).json.refNumber, (await post(tefgm(2), { env })).json.refNumber];
+  const held = [(await post(fields(ok), { env })).json.refNumber, (await post(fields(ok), { env })).json.refNumber];      // over the day's email cap
+  for (const r of held) assert.equal(row(db, r).confirm, "skipped:held");
+  for (let i = 0; i < 30; i++) { advance(1200); await kick(env); }
+  assert.ok(db.rows().every((x) => x.status === "sent"));
+  assert.equal(statements().length, 1, "this morning's, about yesterday");
+  assert.match(statements()[0].subject, /^\[DAILY STATEMENT\] Website submissions of [A-Z][a-z]{2} \d+: 0 received, 0 handed over — Pro Link Systems Website$/, "a quiet day is reported too");
+  toLA(5);
+  await kick(env);
+  assert.equal(statements().length, 1);
+  toLA(6);
+  await kick(env); await kick(env); advance(3600); await kick(env);
+  assert.equal(statements().length, 2, "one a day");
+  const m = statements()[1], text = textOf(m);
+  assert.match(m.subject, /: 8 received, 8 handed over — /);
+  assert.ok(text.includes(`Statement ${day} to ${day}: stored 8, single 2, review 2, held 2, spam 2, waiting 0, failed 0, tests 1`), text.slice(-400));
+  const found = m.html.match(/PLS-[A-Z0-9]{6}/g);
+  assert.deepEqual(found.slice().sort(), [...one, ...review, ...held, ...spam].sort(), "every reference once: none missing, none twice");
+  // each digest line of the statement is one email that was sent, with the same references
+  const carried = (list) => list.map((x) => refsIn(x).sort().join()).sort();
+  const rowsOfTable = (label) => [...m.html.matchAll(/<tr>(.*?)<\/tr>/g)].filter((x) => x[1].includes(label)).map((x) => x[1].match(/PLS-[A-Z0-9]{6}/g).sort().join()).sort();
+  assert.deepEqual(rowsOfTable("[SPAM DIGEST]"), carried(spamDigests()));
+  assert.deepEqual(rowsOfTable("[REVIEW REQUIRED]"), carried(reviewDigests()));
+  assert.deepEqual(rowsOfTable("[HELD]"), carried(heldDigests()));
+  assert.deepEqual(rowsOfTable("Its own email"), [notifications().flatMap((x) => x.subject.match(/PLS-[A-Z0-9]{6}/g)).sort().join()]);
+  assert.match(m.html, new RegExp(one[1] + " \\(test\\)"));
+  for (const secret of ["Dana", "Rivera", "Unverified", "TefGM", f1.email, "818-555", "Microsoft 365 (", "http", "www.", "@"]) assert.ok(!m.html.includes(secret), secret);
+  assert.equal(m.saveToSentItems, true);
+  assert.equal(m.to, "info@prolinksystems.com");
+});
+
+test("v5.7 STATEMENT: what is still waiting or could not be delivered is listed first, also when it is older; a refused statement is tried again and nothing is lost", async () => {
+  resetWorld();
+  const { db, env } = withStatement();
+  toLA(12);
+  await kick(env);
+  const stuck = (await post(fields(), { env })).json.refNumber, dead = (await post(fields(), { env })).json.refNumber, fine = (await post(fields(), { env })).json.refNumber;
+  db.db.exec(`UPDATE inquiry SET status = 'pending', next_try = ${nowSec() + 40 * 86400}, sent_at = NULL WHERE ref = '${stuck}'`);
+  db.db.exec(`UPDATE inquiry SET status = 'failed', sent_at = NULL WHERE ref = '${dead}'`);
+  sent = [];
+  toLA(6);
+  world.sendStatus = 503;
+  await kick(env);
+  assert.equal(statements().length, 0, "Microsoft refused it");
+  advance(600); world.sendStatus = 202; await kick(env);
+  assert.equal(statements().length, 0, "not hammered: half an hour between attempts");
+  advance(1300); await kick(env); await kick(env);
+  assert.equal(statements().length, 1);
+  let m = statements()[0];
+  assert.match(m.subject, /: 3 received, 1 handed over, 2 still waiting — /);
+  assert.deepEqual(m.html.match(/PLS-[A-Z0-9]{6}/g), [dead, stuck, fine], "undelivered first");
+  assert.match(m.html, /NOT DELIVERED: please tell Claude/);
+  toLA(6); await kick(env);
+  m = statements()[1];
+  assert.match(m.subject, /: 0 received, 0 handed over, 2 older still waiting — /);
+  assert.deepEqual(m.html.match(/PLS-[A-Z0-9]{6}/g).sort(), [dead, stuck].sort(), "until they are dealt with");
+});
+
+test("v5.7 STATEMENT: two servers at once send one; days without any request are covered by the next one, with no gap and no overlap, across both clock changes", async () => {
+  resetWorld();
+  const { db, env } = withStatement();
+  const other = await import(FN + "?second-isolate");
+  toLA(7);
+  const ask = (h) => call(h, new Request("https://prolinksystems.com/api/contact?health=1"), env);
+  nextSweep();
+  await Promise.all([ask(onRequest), ask(other.onRequest), ask(onRequest)]);
+  assert.equal(statements().length, 1, "claimed by one of them");
+  // One submission every six hours for a year, but a request only every few days: every reference is listed exactly once.
+  const refs = [], start = la().day;
+  const offsets = new Set();
+  for (let i = 0; i < 4 * 370; i++) {
+    const ref = "PLS-" + String(100000 + i);
+    db.db.exec(`INSERT INTO inquiry (ref, idem, chash, created, hostc, status, kind, next_try, sent_at, confirm) VALUES ('${ref}', 'i${i}', 'c${i}', ${nowSec()}, 'prod', 'sent', 'lead', 0, ${nowSec() + 60}, 'skipped:spam-digest')`);
+    refs.push([ref, nowSec()]);
+    const p = la(); offsets.add((((Math.floor(nowSec() / 3600) % 24) - p.hour) + 24) % 24);
+    advance(6 * 3600);
+    if (i % 29 === 0 || i % 7 === 0) await kick(env);
+  }
+  assert.deepEqual([...offsets].sort(), [7, 8], "the year includes summer and winter time");
+  toLA(7); await kick(env);
+  const listed = statements().flatMap((m) => m.html.match(/PLS-\d{6}/g) || []);
+  const until = la().day;
+  const expected = refs.filter(([, at]) => la(at).day < until).map(([r]) => r);
+  assert.equal(new Set(listed).size, listed.length, "none twice");
+  assert.deepEqual(listed.slice().sort(), expected, "none missing between " + start + " and " + until);
+  const spans = statements().map((m) => m.html.match(/Statement (\S+) to (\S+?):/).slice(1));
+  for (let i = 1; i < spans.length; i++) {
+    const gap = (Date.parse(spans[i][0]) - Date.parse(spans[i - 1][1])) / 86400000;
+    assert.equal(gap, 1, "each one starts the day after the last one ended: " + spans[i - 1] + " | " + spans[i]);
+  }
+});
+
+test("v5.7 STATEMENT: off with CONTACT_STATEMENT=off, never from a preview or without mail settings; a database error in it never disturbs a sweep", async () => {
+  resetWorld();
+  toLA(8);
+  for (const over of [{ CONTACT_STATEMENT: "off" }, { CONTACT_STATEMENT: "No" }]) await kick(fresh(over).env);
+  const { env } = withStatement();
+  nextSweep(); await get("/api/contact?health=1", { env, host: "staging.plsmain.pages.dev" });
+  nextSweep(); await get("/api/contact?health=1", { env: { CONTACT_DB: env.CONTACT_DB } });
+  assert.equal(statements().length, 0);
+  class Broken extends FakeD1 { prepare(sql) { if (sql.includes("+hostc = ?3")) throw new Error("simulated"); return super.prepare(sql); } }
+  const db = new Broken(), benv = envWith(db, { CONTACT_STATEMENT: "" });
+  world.sendStatus = 503;
+  const ref = (await post(fields(), { env: benv })).json.refNumber;
+  assert.equal(row(db, ref).status, "pending");
+  world.sendStatus = 202;
+  advance(3600); await kick(benv);
+  assert.equal(row(db, ref).status, "sent", "the delivery goes on");
+  assert.equal(statements().length, 0);
+  assert.ok(logs.some((l) => l.includes('"reason":"statement"')));
 });

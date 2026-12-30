@@ -157,6 +157,11 @@
  *     GET ?cfg=1 (v5.3) gives the page the public Turnstile site key, or null while Turnstile is off, and (v5.4) a
  *     fresh confirmation pass; never cached. v5.4 counts pass outcomes (s:pass:*) and confirmation pauses
  *     (s:confirm_pause:*).
+ *   - Accountability (v5.7): a digest that can't list everything sends the rest within minutes and counts only what it
+ *     lists; visitors' links are shown without working links in our emails (see plain); every email that carries an
+ *     inquiry is also kept in Sent Items; and once a day one [DAILY STATEMENT] lists every stored reference with the
+ *     email that carried it (see statement). None of it changes what a visitor sees, what is accepted or how it is
+ *     classified.
  *   - Every user-supplied value is HTML-escaped before it goes into an email or a page; only plain top-level
  *     values are read; D1 queries are parameterized; credentials live only in Pages env vars.
  *
@@ -196,6 +201,7 @@
  *                       The same without a redeploy (Cloudflare dashboard, D1, pls-contact, Console; one line):
  * INSERT INTO contact_state (k, v, exp) VALUES ('switch:review', 'off', 4102444800) ON CONFLICT(k) DO UPDATE SET v = 'off', exp = 4102444800;
  *                       and back on: DELETE FROM contact_state WHERE k = 'switch:review';
+ *   CONTACT_STATEMENT   v5.7: "off" (the off words above) = no daily statement email.
  *   CONTACT_ROUTE       "off" (also 0, false, no, none, disabled) = EMERGENCY STOP: every inquiry individual, the
  *                       digest queue released at the next sweep. "signature" (or the retired "on") = verified
  *                       campaigns go to the separate digest. Unset or anything else = ROUTE_DEFAULT.
@@ -205,7 +211,7 @@
  */
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
-const VERSION = "2026-12-28-v5.6.1"; // reported by GET /api/contact?health=1 (release checks); v5.4.1 = REL-20261218-G; v5.4.2 = REL-20261218-H (confirmation wording only: "Free IT Consultation"); v5.5 = REL-20261219-A (capacity checks and query reads; nothing changes for visitors); v5.6 = Turnstile tiers (see the header); v5.6.1 = without JavaScript, the page name comes from the address the browser reports (reportedPage)
+const VERSION = "2026-12-30-v5.7"; // reported by GET /api/contact?health=1 (release checks); v5.4.1 = REL-20261218-G; v5.4.2 = REL-20261218-H (confirmation wording only: "Free IT Consultation"); v5.5 = REL-20261219-A (capacity checks and query reads; nothing changes for visitors); v5.6 = Turnstile tiers (see the header); v5.6.1 = without JavaScript, the page name comes from the address the browser reports (reportedPage)
 const MAIL_REQUIRED = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "SEND_FROM"];
 const PROD_HOSTS = new Set(["prolinksystems.com", "www.prolinksystems.com"]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -1736,7 +1742,9 @@ async function sweep(env, d, hostc, force) {
       // 4) Suspected-automated submissions (only with CONTACT_ROUTE on) -> their own digest, every 4 hours.
       await spamDigest(env, d, hostc, now);
     }
-    // 4) Now and then: remove delivered submissions' contents after PURGE_AFTER, and old rows and counters.
+    // 5) v5.7: once a day, the statement that accounts for every stored submission (also when nothing is waiting).
+    try { await statement(env, d, hostc, now); } catch (e) { log({ outcome: "error", reason: "statement", detail: String((e && e.message) || e).slice(0, 80) }); }
+    // 6) Now and then: remove delivered submissions' contents after PURGE_AFTER, and old rows and counters.
     //    v5.5 (R8): the same removals, read through the date indexes instead of every kept record. A submission
     //    delivered more than PURGE_AFTER ago was received before that too (and at most 7 days before its delivery),
     //    so the contents still to remove are found among the submissions received in the 14 days before that; the
@@ -1968,6 +1976,90 @@ async function spamDigest(env, d, hostc, now) {
   if (left > 0) stmts.push(nextPart(d, (flush ? "spamflush:" : "spamdigest:") + hostc, now));
   try { await inTime(d.batch(stmts), env); } catch (e) {}
   log({ outcome: "spam-digest", items: refs.length, queued: total });
+}
+
+// ---------------------------------------------------------------- the daily statement (v5.7)
+// "sent" in the database means that Microsoft 365 accepted the email; this Function cannot see whether it is still in the
+// mailbox. So once a day, at the first sweep after 6 AM Pacific, ONE email to info@ accounts for every submission stored
+// since the last statement (normally the day before, midnight to midnight Pacific): each reference once, grouped by
+// the email that carried it, plus anything older that still waits. An email named here and not found in the mailbox is a gap
+// that shows the same day, by reference. It holds no name, contact detail, message or link. It comes on quiet days too:
+// a morning without one is itself a warning. A failed send is tried again half an hour later; days without any request
+// to /api/contact are covered by the next one. CONTACT_STATEMENT=off switches it off. Live site only.
+const STATEMENT = { hour: 6, days: 14, rows: 6000, retry: 1800 };
+const STATEMENT_WAYS = [["failed", "NOT DELIVERED: please tell Claude"], ["waiting", "Still waiting to be sent"], ["single", "Its own email"],
+  ["review", "[REVIEW REQUIRED] digest"], ["held", "[HELD] digest"], ["spam", "[SPAM DIGEST]"]];
+let laFormat = null;
+// The Pacific calendar day of a moment, "2026-12-30"; and the first second of such a day, in summer and winter time.
+function laDay(sec) {
+  laFormat = laFormat || new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+  const o = {};
+  for (const x of laFormat.formatToParts(new Date(sec * 1000))) o[x.type] = x.value;
+  return `${o.year}-${o.month}-${o.day}`;
+}
+function laMidnight(day) {
+  const t = Date.parse(day + "T00:00:00Z") / 1000;
+  for (const h of [7, 8]) if (laDay(t + h * 3600) === day && laDay(t + h * 3600 - 1) !== day) return t + h * 3600;
+  return t + 8 * 3600;
+}
+const shortDay = (day) => new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+
+async function statement(env, d, hostc, now) {
+  if (hostc !== "prod" || !mailConfigured(env) || CONFIRM_OFF.has(String(env.CONTACT_STATEMENT || "").trim().toLowerCase())) return;
+  const key = "statement:" + hostc;                    // v = accounted for up to the start of this day; exp = the next one is due
+  const st = await inTime(d.prepare("SELECT v, exp FROM contact_state WHERE k = ?1").bind(key).first(), env);
+  if (st && Number(st.exp) > now) return;
+  const today = laDay(now), end = laMidnight(today);
+  if (!st && now < end + STATEMENT.hour * 3600) return;
+  if (!(await claimState(env, d, key + ":claim", STATEMENT.retry))) return;
+  const since = st && /^\d{4}-\d\d-\d\d$/.test(String(st.v)) ? laMidnight(String(st.v)) : laMidnight(laDay(end - 1));
+  const from = Math.max(since, end - STATEMENT.days * 86400);
+  const cols = "SELECT ref, kind, created, status, sent_at, confirm FROM inquiry WHERE ";
+  const res = await inTime(d.batch([
+    d.prepare(cols + "created >= ?1 AND created < ?2 AND +hostc = ?3 ORDER BY created LIMIT ?4").bind(from, end, hostc, STATEMENT.rows + 1),
+    d.prepare(cols + "hostc = ?1 AND status IN ('pending', 'sending', 'failed', 'held', 'review', 'spamq') AND created < ?2 ORDER BY created LIMIT 200").bind(hostc, from),
+  ]), env);
+  const rows = rowsOf(res, 0).slice(0, STATEMENT.rows), older = rowsOf(res, 1), cut = rowsOf(res, 0).length > rows.length;
+  const n = { failed: 0, waiting: 0, single: 0, review: 0, held: 0, spam: 0 };
+  let tests = 0;
+  const emails = new Map();                            // one line per email; the single ones and the waiting ones together
+  const wayOf = (r) => (r.status === "failed" ? "failed" : r.status !== "sent" ? "waiting" : r.confirm === "skipped:spam-digest" ? "spam"
+    : r.confirm === "skipped:held" ? "held" : r.confirm === "skipped:review" ? "review" : "single");
+  const add = (r, old) => {
+    const way = wayOf(r), digestOf = way === "review" || way === "held" || way === "spam", k = way + (digestOf ? ":" + r.sent_at : "");
+    if (!old) { n[way]++; if (r.kind !== "lead" && r.kind !== "suspected") tests++; }
+    if (!emails.has(k)) emails.set(k, { way, at: digestOf ? Number(r.sent_at) : 0, refs: [] });
+    emails.get(k).refs.push(r.ref + (r.kind === "test" || r.kind === "staging" ? " (test)" : "") + (old ? ` (from ${pt(r.created)})` : ""));
+  };
+  for (const r of older) add(r, true);
+  for (const r of rows) add(r, false);
+  const total = rows.length, open = n.failed + n.waiting, first = laDay(from), last = laDay(end - 1);
+  const span = first === last ? shortDay(last) : `${shortDay(first)} to ${shortDay(last)}`;
+  const heading = `${total}${cut ? "+" : ""} received, ${total - open} handed over${open ? `, ${open} still waiting` : ""}${older.length ? `, ${older.length} older still waiting` : ""}`;
+  const order = STATEMENT_WAYS.map((w) => w[0]), cell = "padding:6px 10px;border-top:1px solid #e2e8f0;vertical-align:top";
+  const lines = [...emails.values()].sort((a, b) => order.indexOf(a.way) - order.indexOf(b.way) || a.at - b.at)
+    .map((e) => `<tr><td style="${cell};white-space:nowrap">${esc(STATEMENT_WAYS[order.indexOf(e.way)][1])}${e.at ? `<br><span style="color:#666">sent ${esc(pt(e.at))}</span>` : ""}</td>` +
+      `<td style="${cell};text-align:right">${e.refs.length}</td><td style="${cell}">${esc(e.refs.join(", "))}</td></tr>`);
+  const html = `<h2 style="margin:0 0 6px">Website submissions of ${esc(span)}: ${esc(heading)}</h2>` +
+    `<p>Every submission the website stored, by reference number, with the email that carried it. Names and messages are left out on purpose.</p>` +
+    (lines.length ? `<table style="border-collapse:collapse;font-size:13px">${lines.join("")}</table>` : `<p><strong>None were received.</strong></p>`) +
+    (cut ? `<p><strong>More than ${STATEMENT.rows} were received; the rest are only in the website's database.</strong></p>` : "") +
+    `<p>Each email named here should be in this mailbox, with a second copy in Sent Items. If one is missing, nothing is lost: the website keeps ` +
+    `the contents for ${PURGE_AFTER / 86400} days and can send them again.</p>` +
+    `<p style="color:#888;font-size:12px">Statement ${first} to ${last}: stored ${total}, single ${n.single}, review ${n.review}, held ${n.held}, spam ${n.spam}, ` +
+    `waiting ${n.waiting}, failed ${n.failed}, tests ${tests}</p>`;
+  try {
+    const token = await graphToken(env);
+    await sendAlert(env, token, `[DAILY STATEMENT] Website submissions of ${span}: ${heading} — Pro Link Systems Website`, html, true);
+  } catch (e) {
+    log({ outcome: "error", reason: "statement-send", code: (e && e.code) || "error" });
+    return;                                            // the claim runs out in half an hour: tried again then
+  }
+  const next = laMidnight(laDay(end + 36 * 3600)) + STATEMENT.hour * 3600;
+  await inTime(d.batch([
+    d.prepare("INSERT INTO contact_state (k, v, exp) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = excluded.v, exp = excluded.exp").bind(key, today, next),
+    metricStmt(d, hostc, "s:statement"), metricStmt(d, hostc, "gov:mailed")]), env);
+  log({ outcome: "statement", days: first + ".." + last, items: total, waiting: open + older.length });
 }
 
 // ---------------------------------------------------------------- replies (JSON for the page, HTML without JavaScript)
