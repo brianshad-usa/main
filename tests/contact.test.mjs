@@ -3150,9 +3150,9 @@ const plainPost = (f, { referer, env, host = "prolinksystems.com", headers = {} 
   body: new URLSearchParams(f).toString() }), env);
 const typed = (over = {}) => { const u = uniq(); return Object.assign({ first_name: "Dana", last_name: "Rivera", email: `dana.${u}@clinic-${u}.net`, phone: "", company: "", message: `Our office network is slow (${u}).` }, over); };
 
-test("v5.6.1: without JavaScript, all 59 lead forms name their page exactly as the form script does; the address's query string is never kept", async () => {
-  assert.equal(LEAD_FORMS.length, 59, "every lead form on the site");
-  assert.equal(LEAD_FORMS.filter((x) => !x.own.source_page).length, 55, "the forms without a source_page field");
+test("v5.6.1: without JavaScript, all 63 lead forms name their page exactly as the form script does; the address's query string is never kept", async () => {
+  assert.equal(LEAD_FORMS.length, 63, "every lead form on the site");
+  assert.equal(LEAD_FORMS.filter((x) => !x.own.source_page).length, 59, "the forms without a source_page field");
   for (const form of LEAD_FORMS) {
     resetWorld();
     const { db, env } = fresh();

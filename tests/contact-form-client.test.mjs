@@ -1,4 +1,4 @@
-// Node tests for the page side of lead forms v5 (2026-12-15): /contact-form.js, the one handler for all 59 lead forms
+// Node tests for the page side of lead forms v5 (2026-12-15): /contact-form.js, the one handler for all 63 lead forms
 // (contact.html included), run in a vm sandbox with a small fake DOM. Run from the repo root:
 //   node --test tests/contact-form-client.test.mjs
 // Proves the lead-capture policy (CONVENTIONS.md "Lead capture first") on the page side:
@@ -150,7 +150,7 @@ function buildPage(doc, o = {}) {
     : { action: "/api/contact", method: "post", id: "cityForm", novalidate: "", "data-lead-form": "" };
   const form = E("form", formAttrs, fields);
   const body = E("div", { class: "form-body", id: "formBody" }, [...(o.lfAlert ? [E("div", { class: "lf-alert", role: "alert", hidden: "" })] : []), form]);
-  // plainPanel = the success panel of 53 of the 59 pages (no reference slot, no email wording); noPanel = none at all.
+  // plainPanel = the success panel of 57 of the 63 pages (no reference slot, no email wording); noPanel = none at all.
   const ok = o.plainPanel ? E("div", { class: "form-success", id: "formSuccess" }, [
     E("div", { class: "success-pill", text: "Request Received" }),
     E("h3", { text: "Thank you for contacting us." }),
@@ -309,7 +309,7 @@ test("received but not countable (suspected spam / test): thank-you shown, no co
   assert.ok(!/confirmation|inbox/i.test(t.page.ok.textContent));
 });
 
-test("panels without a reference slot (53 of the 59 pages): the standard wording, then the reference, then the phone button", async () => {
+test("panels without a reference slot (57 of the 63 pages): the standard wording, then the reference, then the phone button", async () => {
   const t = load({ page: { plainPanel: true }, replies: [received("PLS-REF123", { confirmation: false })] });
   t.fill(VALID);
   t.submit();
@@ -887,10 +887,12 @@ test("every lead page posts to /api/contact without JavaScript, loads this scrip
     assert.ok(html.includes(`/contact-form.js?v=${VERSION}`), f + " loads /contact-form.js?v=" + VERSION);
     assert.ok(!/cf-turnstile|challenges\.cloudflare\.com|name="botcheck"|lead-form-ux/.test(html), f + " has no challenge/honeypot");
   }
-  assert.equal(forms, 59); // 55 until 2026-12-17, + the IT Support Ads landing page (business-it-support.html),
+  assert.equal(forms, 63); // 55 until 2026-12-17, + the IT Support Ads landing page (business-it-support.html),
   // + the Cloud Services Ads landing page (los-angeles-cloud-services.html, 2026-12-20),
   // + the Microsoft 365 Security Assessment Ads landing page (microsoft-365-security-assessment-us.html, 2026-12-21),
   // + the Google Workspace Security Assessment Ads landing page (google-workspace-security-assessment-us.html, 2026-12-25)
+  // + the standard form on four service pages (virtual-cio, cybersecurity-services, microsoft-365-support-los-angeles,
+  // network-support-los-angeles)
   const contact = readFileSync(new URL("contact.html", ROOT), "utf8");
   assert.ok(!contact.includes("getElementById('contact-form')"), "contact.html's old inline handler is gone");
   assert.equal((contact.match(/data-noconfirm=/g) || []).length, 2);

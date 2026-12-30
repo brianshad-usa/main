@@ -317,7 +317,7 @@ forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` 
 
 Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noticing
 (diagnosis: `C:\Googleads\LEAD_DROP_FINDINGS_2026-11-09.md`). Keep the forms simple, durable and measured:
-- **Markup (59 forms; 55 until the IT Support Ads landing page, 2026-12-17; 56 until the Cloud Services Ads landing page, 2026-12-20; 57 until the Microsoft 365 Security Assessment Ads landing page, 2026-12-21; 58 until the Google Workspace Security Assessment Ads landing page, 2026-12-25):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
+- **Markup (63 forms; 55 until the IT Support Ads landing page, 2026-12-17; 56 until the Cloud Services Ads landing page, 2026-12-20; 57 until the Microsoft 365 Security Assessment Ads landing page, 2026-12-21; 58 until the Google Workspace Security Assessment Ads landing page, 2026-12-25; 59 until the standard form also went on `/virtual-cio`, `/cybersecurity-services`, `/microsoft-365-support-los-angeles` and `/network-support-los-angeles`, the city-page block with that page's own heading, introduction and bullets, right after the call-to-action band):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
   so it still works when JavaScript or the script doesn't load: `/api/contact` answers a classic POST with a
   thank-you page (303 → `/api/contact?received=PLS-…`) or, when there is no way to reply, a page that names the
   problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels (owner, 2026-12-16):
@@ -331,7 +331,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   landing page, `/microsoft-365-security-assessment-us`, owner 2026-12-21, and the Google Workspace Security
   Assessment Ads landing page, `/google-workspace-security-assessment-us`, owner 2026-12-25.) Never write "name and
   email are required" or "Fields marked * are required" (check 19).
-- **One script: `/contact-form.js?v=…` handles all 59 forms** (contact.html's inline handler and
+- **One script: `/contact-form.js?v=…` handles all 63 forms** (contact.html's inline handler and
   `assets/js/lead-form-ux.js` were retired 2026-12-15). One press sends at once (button disabled while sending);
   a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors
   are retried automatically (1.5 s, 4 s, 9 s; 20 s per request); offline, the message waits for the connection;
@@ -344,7 +344,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   (prominent) and the page's own phone line. Never "check your inbox" when nothing was sent. The script writes it
   over each page's own panel text, so the panel markup and design stay as they are.
 - **Cache-buster:** pages load `/contact-form.js?v=…`. Browsers keep the script for 24 h + 7 d stale
-  (`_headers`), so **bump `?v=` on every page that loads it (64 as of 2026-12-25: the 59 forms + 5 form-less
+  (`_headers`), so **bump `?v=` on every page that loads it (71 pages: the 63 forms + 8 form-less
   pages) whenever `contact-form.js` changes**; `tests/contact-form-client.test.mjs` fails unless every lead page
   loads the script's own `VERSION`, and an unversioned reference fails check 19.
 - **Conversions:** the Google Ads conversion (`transaction_id` = the reference, one per inquiry), UET
@@ -353,7 +353,7 @@ Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noti
   conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
   Everything else that was received fires GA4 `form_received_not_counted` only.
 - **Page name without JavaScript (v5.6.1):** `contact-form.js` names the page; a visitor without JavaScript sends only the
-  fields in the page, and 55 of the 59 forms carry no `source_page` field. The server then uses the path the browser
+  fields in the page, and 59 of the 63 forms carry no `source_page` field. The server then uses the path the browser
   reports (Referer, same site only, only what looks like a page address, never the query string). A label only: nothing
   is required, nothing is scored, and it is never advertising attribution (the channel comes from the first touch).
 - **Server: `functions/api/contact.js` (`VERSION` 2026-12-28-v5.6.1). Durable first:** every submission is written
