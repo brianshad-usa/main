@@ -1971,8 +1971,8 @@ test("v5.6 FLOOD: 130 unverified submissions without a campaign signature are al
   await get("/api/contact?health=1", { env });
   const dg = reviewDigests();
   assert.equal(dg.length, 2);
-  assert.equal(dg[0].subject.match(REVIEW_SUBJECT)[1], "130");
-  assert.match(dg[0].html, /This email lists the first 100; the next one lists the rest/);
+  assert.match(dg[0].subject, /^\[REVIEW REQUIRED\] Potential Website Inquiries \(100; 30 more in the next email\) — Pro Link Systems Website$/, "v5.7: the subject counts what the email lists");
+  assert.match(dg[0].html, /30 more are waiting and follow in the next email, within minutes/);
   assert.equal(dg[1].subject.match(REVIEW_SUBJECT)[1], "30");
   assert.ok(db.rows().every((x) => x.status === "sent"));
 });
@@ -3271,4 +3271,63 @@ test("v5.6.1: the page name changes nothing else: kind, spam reasons, routing, c
     assert.deepEqual(seen[1], seen[0], `${name}, robot check ${ts ? "on" : "off"}`);
     assert.equal(seen[0].rows, 1, "the repeat is a duplicate, not a second record");
   }
+});
+
+// ================================================================= v5.7: every stored submission stays accountable
+const refsIn = (m) => [...new Set(m.html.match(/PLS-[A-Z0-9]{6}/g) || [])];
+const leading = (m) => Number(m.subject.match(/\] (\d+) website/)[1]);
+const heldDigests = () => sent.filter((m) => /\[HELD\]/.test(m.subject));
+const kick = (env) => { nextSweep(); return get("/api/contact?health=1", { env }); };
+
+test("v5.7 COMPLETE DIGESTS: 250 campaign submissions waiting for one [SPAM DIGEST] all go out within minutes, each listed exactly once; the subjects add up to what was listed; then it is every 4 hours again", async () => {
+  resetWorld();
+  const { db, env } = fresh();
+  nextSweep();
+  const refs = [(await post(tefgm(0), { env })).json.refNumber];
+  assert.equal(spamDigests().length, 1, "the first one is listed at once");
+  for (let i = 1; i <= 250; i++) refs.push((await post(tefgm(i, { email: `user${i}@mail${i % 4}.fictional-isp.net` }), { env })).json.refNumber);
+  assert.equal(spamDigests().length, 1, "the rest wait for the 4 hours");
+  let h = await kick(env);
+  assert.ok(h.json.warnings.includes("spam-digest-backlog"));
+  advance(4 * 3600);
+  for (let i = 0; i < 6; i++) { await kick(env); advance(60); }
+  const dg = spamDigests();
+  assert.deepEqual(dg.map(leading), [1, 100, 100, 50]);
+  assert.deepEqual(dg.map((m) => refsIn(m).length), [1, 100, 100, 50], "a subject counts exactly what its email lists");
+  assert.match(dg[1].subject, /^\[SPAM DIGEST\] 100 website submissions that look automated \(150 more in the next email\) — Pro Link Systems Website$/);
+  assert.match(dg[1].html, /150 more are waiting and follow in the next email, within minutes/);
+  assert.match(dg[3].subject, /^\[SPAM DIGEST\] 50 website submissions that look automated — Pro Link Systems Website$/);
+  assert.doesNotMatch(dg[3].html, /in the next email/);
+  assert.deepEqual(dg.flatMap(refsIn).sort(), refs.slice().sort(), "every reference once: none missing, none twice");
+  assert.ok(db.rows().every((x) => x.status === "sent"));
+  h = await kick(env);
+  assert.ok(!h.json.warnings.includes("spam-digest-backlog"));
+  const late = (await post(tefgm(300), { env })).json.refNumber;
+  await kick(env); advance(3600); await kick(env);
+  assert.equal(spamDigests().length, 4, "nothing left over: the next digest waits its 4 hours again");
+  advance(3 * 3600);
+  await kick(env);
+  assert.deepEqual(refsIn(spamDigests()[4]), [late]);
+});
+
+test("v5.7 COMPLETE DIGESTS: 130 held inquiries arrive as 100 + 30 within minutes instead of an hour apart; a failed part is sent again and marks nothing as delivered", async () => {
+  resetWorld();
+  const { db, env } = fresh({ CONTACT_MAIL_DAY_MAX: "1" });
+  const refs = [];
+  for (let i = 0; i < 131; i++) refs.push((await post(fields(), { env })).json.refNumber);
+  const first = heldDigests().length;                                  // the first held one may already be listed
+  advance(3600);
+  world.sendStatus = 503;
+  await kick(env);
+  assert.equal(heldDigests().length, first, "Microsoft refused this one");
+  const waiting = db.rows().filter((x) => x.status === "held").length;
+  assert.ok(waiting >= 129, "a refused digest marks nothing as delivered: " + waiting);
+  world.sendStatus = 202;
+  for (let i = 0; i < 4; i++) { advance(60); await kick(env); }
+  const dg = heldDigests().slice(first);
+  assert.deepEqual(dg.map(leading), [100, waiting - 100]);
+  assert.match(dg[0].subject, new RegExp(`^\\[HELD\\] 100 website inquiries held during heavy traffic \\(${waiting - 100} more in the next email\\) — `));
+  assert.ok(db.rows().every((x) => x.status === "sent"));
+  const single = notifications().flatMap((m) => m.subject.match(/PLS-[A-Z0-9]{6}/g));
+  assert.deepEqual([...single, ...heldDigests().flatMap(refsIn)].sort(), refs.slice().sort(), "single emails + digests = every reference once");
 });

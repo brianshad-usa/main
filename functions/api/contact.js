@@ -67,7 +67,8 @@
  *     so "on" now means "signature". Never a verified visitor, a test or a staging submission, never when the
  *     pattern check is off or failed, never for a missing or failed token alone. C rows are stored (status
  *     "spamq") and listed IN FULL in a "[SPAM DIGEST]" email: the first at the next sweep, then at most one every
- *     4 hours, 100 per email; nothing is discarded. The sender gets the same reply as anyone. C rows do not count
+ *     4 hours, 100 per email (v5.7: with more waiting, the rest follows within minutes, and each subject counts
+ *     only what that email lists); nothing is discarded. The sender gets the same reply as anyone. C rows do not count
  *     towards their network's flood rule (they send no individual email), so a person sharing a network with a
  *     campaign is not held because of it. Without D1 there is no digest: C becomes B. Switching CONTACT_ROUTE off
  *     (an emergency stop) makes new submissions individual again and sends anything still queued at the next sweep.
@@ -1726,6 +1727,14 @@ async function stateDue(env, d, key) {
   return !row || Number(row.exp) <= nowSec();      // the same test as claimState's
 }
 
+// v5.7: a digest email lists at most GOV.digestMax submissions. When more are waiting, its subject and text count only
+// the ones IN that email and say how many follow, and its claim is shortened to a minute (in the same write that marks
+// the listed ones), so the next part goes out at the next sweep (minutes) instead of with the next digest (hours).
+const moreFollow = (left) => (left > 0 ? ` (${left} more in the next email)` : "");
+const moreFollowText = (left) => (left > 0
+  ? ` <strong>${left} more ${left === 1 ? "is waiting and follows" : "are waiting and follow"} in the next email, within minutes.</strong>` : "");
+const nextPart = (d, key, now) => d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind(key, now + 60);
+
 async function digest(env, d, hostc, now) {
   if (!(await stateDue(env, d, "digest:" + hostc))) return;
   const held = await inTime(d.prepare("SELECT COUNT(*) AS n FROM inquiry WHERE hostc = ?1 AND status = 'held'").bind(hostc).first(), env);
@@ -1734,7 +1743,8 @@ async function digest(env, d, hostc, now) {
   const res = await inTime(d.prepare("SELECT ref, kind, created, spam, reasons, payload FROM inquiry WHERE hostc = ?1 AND status = 'held' " +
     "ORDER BY created LIMIT ?2").bind(hostc, GOV.digestMax).all(), env);
   const rows = (res && res.results) || [];
-  const total = Number(held.n);
+  if (!rows.length) return;
+  const total = Math.max(Number(held.n) || 0, rows.length), left = total - rows.length;
   const items = rows.map((r) => {
     let p = null;
     try { p = JSON.parse(r.payload || "null"); } catch (e) {}
@@ -1746,14 +1756,14 @@ async function digest(env, d, hostc, now) {
       `${f.company ? " · " + esc(f.company) : ""}<br>${esc(f.email || "")}${f.phone ? " · " + esc(f.phone) : ""}<br><span style="color:#666">${esc(p && p.page)}${flags ? " · " + esc(flags) : ""}</span>` +
       `<div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(clip(f.message, 400))}</div></td></tr>`;
   });
-  const html = `<h2 style="margin:0 0 6px">${total} website ${total === 1 ? "inquiry was" : "inquiries were"} held during unusually heavy traffic</h2>` +
+  const html = `<h2 style="margin:0 0 6px">${rows.length} website ${rows.length === 1 ? "inquiry was" : "inquiries were"} held during unusually heavy traffic</h2>` +
     `<p>The contact form received more submissions than usual (more than ${GOV.ipHour} in an hour from one network, or more than ${GOV.mailDay} emails today), ` +
-    `so instead of one email each they are listed here${total > rows.length ? ` (the first ${rows.length}; the next digest lists the rest)` : ""}. Nothing was discarded. ` +
+    `so instead of one email each they are listed here.${moreFollowText(left)} Nothing was discarded. ` +
     `<strong>Scan for real prospects and reply to them personally</strong>: none of them got a confirmation email.</p>` +
     `<table style="border-collapse:collapse;font-size:13px">${items.join("")}</table>`;
   try {
     const token = await graphToken(env);
-    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[HELD] ${total} website ${total === 1 ? "inquiry" : "inquiries"} held during heavy traffic — Pro Link Systems Website`, html);
+    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[HELD] ${rows.length} website ${rows.length === 1 ? "inquiry" : "inquiries"} held during heavy traffic${moreFollow(left)} — Pro Link Systems Website`, html);
   } catch (e) {
     log({ outcome: "error", reason: "digest-send", code: (e && e.code) || "error", held: total });
     try { await inTime(d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind("digest:" + hostc, now).run(), env); } catch (x) {}
@@ -1765,6 +1775,7 @@ async function digest(env, d, hostc, now) {
   // 2 rows written per held inquiry in a flood, for no change.
   const stmts = refs.map((ref) => d.prepare("UPDATE inquiry SET status = 'sent', sent_at = ?2 WHERE ref = ?1 AND status = 'held'").bind(ref, now));
   stmts.push(metricStmt(d, hostc, "s:digest_items", refs.length), metricStmt(d, hostc, "gov:mailed"));
+  if (left > 0) stmts.push(nextPart(d, "digest:" + hostc, now));
   try { await inTime(d.batch(stmts), env); } catch (e) {}
   log({ outcome: "digest", items: refs.length, held: total });
 }
@@ -1787,6 +1798,7 @@ async function reviewDigest(env, d, hostc, now) {
     "ORDER BY created LIMIT ?2").bind(hostc, GOV.digestMax).all(), env);
   const rows = (res && res.results) || [];
   if (!rows.length) return;
+  const left = Math.max(0, total - rows.length);
   const cell = "padding:3px 12px 3px 0;color:#666;vertical-align:top;white-space:nowrap";
   const line = (k, v) => (v ? `<tr><td style="${cell}">${esc(k)}</td><td style="font-weight:600">${esc(v)}</td></tr>` : "");
   const items = rows.map((r, i) => {
@@ -1815,18 +1827,18 @@ async function reviewDigest(env, d, hostc, now) {
       `${msg.length > 6000 ? `<div style="color:#666;font-size:12px">The message was longer; the full text is kept in the website's database for 7 days (Ref ${esc(r.ref)}).</div>` : ""}` +
       `<div style="color:#888;font-size:12px;margin-top:6px">Why it is here: ${esc(why || "it could not be verified")}</div></div>`;
   });
-  const html = `<h2 style="margin:0 0 6px">${total} website ${total === 1 ? "inquiry needs" : "inquiries need"} a quick review</h2>` +
+  const html = `<h2 style="margin:0 0 6px">${rows.length} website ${rows.length === 1 ? "inquiry needs" : "inquiries need"} a quick review</h2>` +
     `<p>These came through the website forms but could not be verified automatically (Cloudflare Turnstile did not confirm a browser: ` +
     `no JavaScript, a privacy blocker or firewall, a very quick send, a direct post, or an automated sender). <strong>They are not ` +
     `confirmed spam and some may be genuine prospects:</strong> please read each one and reply personally to any real prospect ` +
     `(none of them got a confirmation email; each saw the usual thank-you and their reference on screen). Confirmed automated campaigns ` +
-    `are never listed here: they go to the separate [SPAM DIGEST].${total > rows.length ? ` This email lists the first ${rows.length}; the next one lists the rest.` : ""}</p>` +
+    `are never listed here: they go to the separate [SPAM DIGEST].${moreFollowText(left)}</p>` +
     items.join("") +
     `<p style="color:#888;font-size:12px">Unverified inquiries are collected for up to ${Math.round(envNum(env, "CONTACT_REVIEW_EVERY", GOV.reviewEvery) / 60)} minutes ` +
     `and sent together (at most about 20 minutes after the first arrived). Reply-to is not set on this email: reply to each sender's own address.</p>`;
   try {
     const token = await graphToken(env);
-    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[REVIEW REQUIRED] Potential Website Inquiries (${total}) — Pro Link Systems Website`, html);
+    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[REVIEW REQUIRED] Potential Website Inquiries (${rows.length}${left > 0 ? `; ${left} more in the next email` : ""}) — Pro Link Systems Website`, html);
   } catch (e) {
     log({ outcome: "error", reason: "review-digest-send", code: (e && e.code) || "error", queued: total });
     try {
@@ -1849,7 +1861,8 @@ async function reviewDigest(env, d, hostc, now) {
 
 // The suspected-automated digest (v5.3; only rows that categorize() put in "C", so only with CONTACT_ROUTE on): every
 // submission is listed with its full details and the reasons, at most every CONTACT_SPAM_DIGEST_EVERY seconds (4 h),
-// 100 per email. Nothing is discarded: a real prospect found here is answered personally.
+// 100 per email (more waiting: the next part follows within minutes, v5.7). Nothing is discarded: a real prospect found
+// here is answered personally.
 async function spamDigest(env, d, hostc, now) {
   // Routing switched off (e.g. an emergency stop): whatever is still queued goes out at the next sweep (at most one
   // flush a minute) instead of waiting for the 4-hour digest.
@@ -1863,6 +1876,8 @@ async function spamDigest(env, d, hostc, now) {
   const res = await inTime(d.prepare("SELECT ref, kind, created, spam, reasons, payload FROM inquiry WHERE hostc = ?1 AND status = 'spamq' " +
     "ORDER BY created LIMIT ?2").bind(hostc, GOV.digestMax).all(), env);
   const rows = (res && res.results) || [];
+  if (!rows.length) return;
+  const left = Math.max(0, total - rows.length);
   const items = rows.map((r) => {
     let p = null;
     try { p = JSON.parse(r.payload || "null"); } catch (e) {}
@@ -1877,14 +1892,14 @@ async function spamDigest(env, d, hostc, now) {
       `<span style="color:#666">${esc(p && p.page)}${a.channel ? " · " + esc(a.channel) : ""}${a.location ? " · " + esc(a.location) : ""}</span><br>` +
       `<span style="color:#7a4b00">${esc(why)}</span><div style="white-space:pre-wrap;color:#333;margin-top:4px">${esc(clip(f.message, 400))}</div></td></tr>`;
   });
-  const html = `<h2 style="margin:0 0 6px">${total} website ${total === 1 ? "submission looks" : "submissions look"} automated</h2>` +
+  const html = `<h2 style="margin:0 0 6px">${rows.length} website ${rows.length === 1 ? "submission looks" : "submissions look"} automated</h2>` +
     `<p>These matched a known automated campaign, so instead of one email each ` +
-    `they are listed here${total > rows.length ? ` (the first ${rows.length}; the next digest lists the rest)` : ""}. Nothing was discarded, and none of them got a confirmation email. ` +
+    `they are listed here.${moreFollowText(left)} Nothing was discarded, and none of them got a confirmation email. ` +
     `<strong>If one is a real prospect, reply to them personally</strong> (and tell Claude, so the rule can be corrected).</p>` +
     `<table style="border-collapse:collapse;font-size:13px">${items.join("")}</table>`;
   try {
     const token = await graphToken(env);
-    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[SPAM DIGEST] ${total} website ${total === 1 ? "submission that looks" : "submissions that look"} automated — Pro Link Systems Website`, html);
+    await sendAlert(env, token, `${hostc === "prod" ? "" : "[STAGING] "}[SPAM DIGEST] ${rows.length} website ${rows.length === 1 ? "submission that looks" : "submissions that look"} automated${moreFollow(left)} — Pro Link Systems Website`, html);
   } catch (e) {
     log({ outcome: "error", reason: "spam-digest-send", code: (e && e.code) || "error", queued: total });
     try { await inTime(d.prepare("UPDATE contact_state SET exp = ?2 WHERE k = ?1").bind("spamdigest:" + hostc, now).run(), env); } catch (x) {}
@@ -1893,6 +1908,7 @@ async function spamDigest(env, d, hostc, now) {
   const refs = rows.map((r) => r.ref);
   const stmts = refs.map((ref) => d.prepare("UPDATE inquiry SET status = 'sent', sent_at = ?2, confirm = 'skipped:spam-digest' WHERE ref = ?1 AND status = 'spamq'").bind(ref, now));
   stmts.push(metricStmt(d, hostc, "s:spam_digest_items", refs.length), metricStmt(d, hostc, "gov:mailed"));
+  if (left > 0) stmts.push(nextPart(d, (flush ? "spamflush:" : "spamdigest:") + hostc, now));
   try { await inTime(d.batch(stmts), env); } catch (e) {}
   log({ outcome: "spam-digest", items: refs.length, queued: total });
 }
