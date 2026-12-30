@@ -213,6 +213,20 @@
 
     @media (max-width: 1024px) { .services-grid-4 { grid-template-columns: repeat(2, 1fr); } .intro-grid { grid-template-columns: 1fr; gap: 40px; } }
     @media (max-width: 768px) { .page-hero { padding: 56px 20px 52px; } .intro-section, .services-section, .areas-section, .industries-section, .faq-section { padding: 56px 20px; } .services-grid-4 { grid-template-columns: 1fr; } .hero-cta-group { flex-direction: column; align-items: center; } }
+    /* Client references (facts: the linked case studies) */
+    .lc-section { padding: 72px 32px; background: var(--white); }
+    .lc-section .section-heading { margin-bottom: 0; }
+    .lc-logo { display: block; width: auto; height: auto; max-height: 40px; max-width: 170px; }
+    .lc-link { color: var(--navy); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .lc-link:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; border-radius: 2px; }
+    .lc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 1040px; margin: 40px auto 0; }
+    .lc-card { display: flex; flex-direction: column; background: var(--white); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 30px 28px 26px; }
+    .lc-card .lc-logo { margin-bottom: 18px; }
+    .lc-card h3 { font-size: 1.15rem; line-height: 1.35; color: var(--text); margin: 0 0 4px; }
+    .lc-meta { font-size: .92rem; line-height: 1.5; color: var(--text-muted); margin: 0 0 12px; }
+    .lc-card p.lc-body { font-size: 1rem; line-height: 1.65; color: var(--text); margin: 0 0 18px; }
+    .lc-card .lc-link { margin-top: auto; }
+    @media (max-width: 768px) { .lc-section { padding: 56px 20px; } .lc-grid { grid-template-columns: 1fr; gap: 16px; margin-top: 28px; } .lc-card { padding: 24px 20px 22px; } }
   </style>
   <script type="application/ld+json">
   {
@@ -657,6 +671,46 @@
       <a href="logistics-it-services" class="ind-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Logistics</a>
       <a href="nonprofit-it-services" class="ind-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>Nonprofits</a>
       <a href="waste-management-it-services" class="ind-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>Waste Management</a>
+    </div>
+  </div>
+</section>
+
+<!-- CLIENTS IN LOS ANGELES (every fact is in the linked case study) -->
+<section class="lc-section" aria-labelledby="clients-heading">
+  <div class="container">
+    <div class="centered">
+      <span class="section-label">Clients in Los Angeles</span>
+      <h2 class="section-heading" id="clients-heading">Four Los Angeles companies, four starting points</h2>
+    </div>
+    <div class="lc-grid">
+      <article class="lc-card" aria-labelledby="lc-cookes">
+        <img class="lc-logo" src="/assets/clients/cookes-crating.webp" width="96" height="96" alt="Cooke’s Crating & Fine Arts Transportation logo" loading="lazy" decoding="async">
+        <h3 id="lc-cookes">Locked out by the previous IT provider</h3>
+        <p class="lc-meta">Cooke&rsquo;s Crating, fine art logistics &middot; Client since 2022</p>
+        <p class="lc-body">After a dispute with its IT provider, the company had no administrative access to its own systems. We moved the whole environment to new infrastructure in five days, with zero downtime during the cutover.</p>
+        <a class="lc-link" href="/case-studies/cookes-crating">Read the Cooke&rsquo;s Crating story</a>
+      </article>
+      <article class="lc-card" aria-labelledby="lc-optical-zonu">
+        <img class="lc-logo" src="/assets/clients/optical-zonu.webp" width="195" height="96" alt="Optical Zonu Corporation logo" loading="lazy" decoding="async">
+        <h3 id="lc-optical-zonu">One team responsible for all of its IT</h3>
+        <p class="lc-meta">Optical Zonu, photonics manufacturer &middot; Client since 2017</p>
+        <p class="lc-body">We are the primary IT management team for this 50-person maker of fiber-optic communication systems, including its domain and DNS. The client talks about working with us in a short video.</p>
+        <a class="lc-link" href="/case-studies/optical-zonu">Read the Optical Zonu story and watch the video</a>
+      </article>
+      <article class="lc-card" aria-labelledby="lc-fralock">
+        <img class="lc-logo" src="/assets/clients/fralock.webp" width="316" height="33" alt="Fralock Holdings logo" loading="lazy" decoding="async">
+        <h3 id="lc-fralock">Several sites and newly acquired companies</h3>
+        <p class="lc-meta">Fralock, advanced materials &middot; Past engagement, 2022&ndash;2023</p>
+        <p class="lc-body">Alongside the internal IT staff of this 350-person manufacturer, we brought its networks, security and IT operations onto one framework across several states.</p>
+        <a class="lc-link" href="/case-studies/fralock">Read the Fralock story</a>
+      </article>
+      <article class="lc-card" aria-labelledby="lc-m13">
+        <img class="lc-logo" src="/assets/clients/m13.webp" width="197" height="96" alt="M13 logo" loading="lazy" decoding="async">
+        <h3 id="lc-m13">A young firm building its first platform</h3>
+        <p class="lc-meta">M13, venture capital &middot; Past engagement, 2017&ndash;2018</p>
+        <p class="lc-body">In the firm&rsquo;s early days, we helped design and build the IT and communications platform beneath it, made to grow with its portfolio.</p>
+        <a class="lc-link" href="/case-studies/m13">Read the M13 story</a>
+      </article>
     </div>
   </div>
 </section>

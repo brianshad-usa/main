@@ -291,6 +291,20 @@
     @media (max-width: 480px) {
       .industries-grid { grid-template-columns: 1fr; }
     }
+    /* Client references (facts: the linked case studies) */
+    .lc-section { padding: 72px 32px; background: var(--off-white); border-top: 1px solid var(--border); }
+    .lc-section .section-heading { margin-bottom: 0; }
+    .lc-logo { display: block; width: auto; height: auto; max-height: 40px; max-width: 170px; }
+    .lc-link { color: var(--navy); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .lc-link:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; border-radius: 2px; }
+    .lc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 1040px; margin: 40px auto 0; }
+    .lc-card { display: flex; flex-direction: column; background: var(--white); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 30px 28px 26px; }
+    .lc-card .lc-logo { margin-bottom: 18px; }
+    .lc-card h3 { font-size: 1.15rem; line-height: 1.35; color: var(--text); margin: 0 0 4px; }
+    .lc-meta { font-size: .92rem; line-height: 1.5; color: var(--text-muted); margin: 0 0 12px; }
+    .lc-card p.lc-body { font-size: 1rem; line-height: 1.65; color: var(--text); margin: 0 0 18px; }
+    .lc-card .lc-link { margin-top: auto; }
+    @media (max-width: 768px) { .lc-section { padding: 56px 20px; } .lc-grid { grid-template-columns: 1fr; gap: 16px; margin-top: 28px; } .lc-card { padding: 24px 20px 22px; } }
   </style>
   <script type="application/ld+json">
   {
@@ -769,6 +783,32 @@
         <h3>Professional Services</h3>
         <p>Managed IT for law firms, accounting practices, engineering consultants, and other professional services businesses throughout Torrance's commercial districts — with the reliability and security that client-facing firms demand.</p>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- CLIENTS IN TORRANCE (every fact is in the linked case study) -->
+<section class="lc-section" aria-labelledby="clients-heading">
+  <div class="container">
+    <div class="centered">
+      <span class="section-label">Clients in Torrance</span>
+      <h2 class="section-heading" id="clients-heading">Two Torrance companies we have worked for</h2>
+    </div>
+    <div class="lc-grid">
+      <article class="lc-card" aria-labelledby="lc-global-garden">
+        <img class="lc-logo" src="/assets/clients/global-garden.webp" width="733" height="96" alt="Global Garden logo" loading="lazy" decoding="async">
+        <h3 id="lc-global-garden">Global Garden</h3>
+        <p class="lc-meta">Wholesale distributor &middot; Current client</p>
+        <p class="lc-body">Based in Torrance, Global Garden supplies lighting, plant nutrition and hydroponic equipment to retailers and commercial growers across the United States and Canada. We manage its IT, and we put Proofpoint email security in place across all 18 of its mailboxes.</p>
+        <a class="lc-link" href="/case-studies/global-garden">Read the Global Garden story</a>
+      </article>
+      <article class="lc-card" aria-labelledby="lc-lisi">
+        <img class="lc-logo" src="/assets/clients/lisi-aerospace.webp" width="223" height="96" alt="LISI Aerospace logo" loading="lazy" decoding="async">
+        <h3 id="lc-lisi">LISI Aerospace</h3>
+        <p class="lc-meta">Aerospace manufacturer &middot; Past engagement, 2019&ndash;2021</p>
+        <p class="lc-body">This 700-person maker of aerospace fasteners has its main plant in Torrance. Working with its internal technology team, we took over IT administration, had operations stable within 90 days, and looked after three Southern California sites through the move to remote work in 2020.</p>
+        <a class="lc-link" href="/case-studies/lisi-aerospace">Read the LISI Aerospace story</a>
+      </article>
     </div>
   </div>
 </section>

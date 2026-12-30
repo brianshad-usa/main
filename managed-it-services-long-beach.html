@@ -284,6 +284,21 @@
     @media (max-width: 480px) {
       .industries-grid { grid-template-columns: 1fr; }
     }
+    /* Client references (facts: the linked case studies) */
+    .lc-section { padding: 72px 32px; background: var(--white); border-top: 1px solid var(--border); }
+    .lc-section .section-heading { margin-bottom: 0; }
+    .lc-logo { display: block; width: auto; height: auto; max-height: 40px; max-width: 170px; }
+    .lc-link { color: var(--navy); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .lc-link:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; border-radius: 2px; }
+    .lc-story { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; max-width: 1100px; margin: 0 auto; }
+    .lc-story p { font-size: 1.05rem; line-height: 1.7; color: var(--text); margin: 18px 0 0; }
+    .lc-story .lc-logo { margin-top: 24px; }
+    .lc-years { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+    .lc-years li { display: grid; grid-template-columns: 84px 1fr; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--border); font-size: 1rem; line-height: 1.6; color: var(--text); }
+    .lc-years b { color: var(--navy); }
+    .lc-story p.lc-small { font-size: .92rem; color: var(--text-muted); margin-top: 16px; }
+    @media (max-width: 900px) { .lc-story { grid-template-columns: 1fr; gap: 32px; } }
+    @media (max-width: 768px) { .lc-section { padding: 56px 20px; } .lc-years li { grid-template-columns: 64px 1fr; gap: 12px; } }
   </style>
   <script type="application/ld+json">
   {
@@ -760,6 +775,27 @@
         <h3>Nonprofits &amp; Education</h3>
         <p>Cost-conscious managed IT, cybersecurity, and cloud support for Long Beach nonprofits, educational organizations, and community institutions that need enterprise reliability on a careful budget.</p>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- A CLIENT IN LONG BEACH (every fact is in the linked case study) -->
+<section class="lc-section" aria-labelledby="client-heading">
+  <div class="lc-story">
+    <div>
+      <span class="section-label">A client in Long Beach</span>
+      <h2 class="section-heading" id="client-heading">IT for a Long Beach manufacturer since 2012</h2>
+      <img class="lc-logo" src="/assets/clients/cunico.webp" width="172" height="47" alt="Cunico logo" loading="lazy" decoding="async">
+      <p>Cunico Corporation makes valves, manifolds and fluid control components for naval and marine use. It has 35 employees, several sites, and systems both on its own premises and in the cloud.</p>
+      <p><a class="lc-link" href="/case-studies/cunico">Read the Cunico story</a></p>
+    </div>
+    <div>
+      <ol class="lc-years">
+        <li><b>2012</b><span>We become Cunico&rsquo;s outsourced IT partner. We build and maintain its systems, and plan its backup and disaster recovery.</span></li>
+        <li><b>2022</b><span>BWX Technologies acquires the company. We support the integration and align Cunico&rsquo;s systems with its new owner&rsquo;s practices.</span></li>
+        <li><b>Today</b><span>Cunico is still a client. We maintain its systems and monitor their security.</span></li>
+      </ol>
+      <p class="lc-small">Our work is for Cunico. The wider technology environment of BWX Technologies is outside it.</p>
     </div>
   </div>
 </section>
