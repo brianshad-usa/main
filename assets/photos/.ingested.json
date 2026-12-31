@@ -39,10 +39,11 @@
       "seed": true
     },
     "d5a0aca6b767e04f97d4caa54c1da026932197b8": {
-      "dest": "assets/photos/tech_laptop_notes.jpg",
+      "dest": null,
       "src": "Screenshot 2026-06-04 091828.png",
       "added": null,
-      "seed": true
+      "seed": true,
+      "removed": "2026-12-31: pulled from rotation"
     },
     "c2a5a1a8e827687baca10e75cf108a49b5973136": {
       "dest": "assets/photos/circuit_macro.jpg",

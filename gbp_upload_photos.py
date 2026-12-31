@@ -11,7 +11,7 @@ content hash is in the ledger is skipped, so re-runs never duplicate.
 
     python gbp_upload_photos.py              # dry run: shows what would post
     python gbp_upload_photos.py --apply      # upload
-    python gbp_upload_photos.py --apply --only office-exterior,monitoring-displays
+    python gbp_upload_photos.py --apply --only office-exterior,front-desk-support
 
 Category map below uses GBP's own buckets (EXTERIOR / TEAMS / AT_WORK / INTERIOR).
 Anything not mapped goes to ADDITIONAL.
@@ -29,7 +29,6 @@ V4     = gbp_audit.V4_API
 CATEGORY = {
     "office-exterior":          "EXTERIOR",
     "office-workstation":       "INTERIOR",
-    "monitoring-displays":      "INTERIOR",
     "conference-room-meeting":  "INTERIOR",
     "front-desk-support":       "INTERIOR",
     "office-team-at-work":      "TEAMS",
@@ -40,18 +39,15 @@ CATEGORY = {
     "server-rack-support":      "AT_WORK",
     "workstation-consultation": "AT_WORK",
     "client-consultation":      "AT_WORK",
-    "technology-planning":      "AT_WORK",
 }
 DESCRIPTION = {
     "office-exterior":          "Pro Link Systems headquarters on Ventura Blvd, Woodland Hills",
     "office-team-at-work":      "The Pro Link Systems team at work in our Woodland Hills office",
     "leadership-interview":     "Pro Link Systems leadership",
-    "monitoring-displays":      "24/7 monitoring at Pro Link Systems",
     "server-rack-support":      "On-site server and network support",
     "headset-support":          "Help desk - our in-house team answers calls in business hours",
     "onsite-computer-support":  "On-site computer support for Los Angeles businesses",
     "client-consultation":      "Client IT consultation",
-    "technology-planning":      "Technology planning session",
 }
 
 
