@@ -12,6 +12,7 @@ featured selection and per-article metadata) plus the article body itself. The s
   * profile pages, leadership/<author>.html, for Person authors that have a "profile".
 
     python chrome/insights.py --rebuild      # re-render every article, the index, home cards and profiles
+    python chrome/insights.py --share-meta   # point every article's og:image/twitter:image at its share card only
     python chrome/insights.py --check        # validate the registry and its assets; exit 1 on any problem
 
 Rules enforced here (Brian, 2026-11-21):
@@ -45,6 +46,7 @@ import insight_art   # noqa: E402
 SITE = "https://prolinksystems.com"
 REGISTRY = os.path.join(ROOT, "editorial", "blog_registry.json")
 ART_DIR = "assets/insights"
+SHARE_DIR = "assets/insights/share"   # branded share cards from brand_render.py: <slug>.jpg (1200x630), <slug>-gbp.jpg
 JS_VERSION = "20261122"
 PAGE_SIZE = 9             # cards shown before "Show more articles"
 LATEST_MAX = 24           # cards available in the Latest section (the Library lists every article)
@@ -439,9 +441,41 @@ def _object_span(text, start):
     raise ValueError("unbalanced JSON object")
 
 
+def share_image(slug):
+    """Absolute URL of the article's branded share card (brand_render.py), or the logo until one exists."""
+    rel = "%s/%s.jpg" % (SHARE_DIR, slug)
+    return "%s/%s" % (SITE, rel) if os.path.exists(os.path.join(ROOT, rel)) else SITE + "/logo.png"
+
+
+_SHARE_META = re.compile(r'(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*(">)')
+
+
+def set_share_meta(head, slug):
+    """Point og:image and twitter:image at the article's share card. Touches nothing else in the head."""
+    url = share_image(slug)
+    return _SHARE_META.sub(lambda m: m.group(1) + url + m.group(2), head)
+
+
+def update_share_meta(reg):
+    """--share-meta: set every article's og:image / twitter:image to its share card and change nothing else
+    (unlike --rebuild, which also refreshes related-article lists). Returns the changed files."""
+    changed = []
+    for slug in reg["posts"]:
+        rel = "blog/%s.html" % slug
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            continue
+        t = read(rel)
+        h = t.index("</head>")
+        if write(rel, set_share_meta(t[:h], slug) + t[h:]):
+            changed.append(rel)
+    return changed
+
+
 def update_head(head, reg, slug):
-    """Existing post <head>: drop the legacy blog <style>, set the author node, rename the breadcrumb label."""
+    """Existing post <head>: drop the legacy blog <style>, set the author node, rename the breadcrumb label,
+    point the share tags at the article's share card."""
     p = reg["posts"][slug]
+    head = set_share_meta(head, slug)
     head = re.sub(r"[ \t]*<style>(?:(?!</style>).)*?\.blog-(?:hero|cta-box)(?:(?!</style>).)*</style>\n?", "", head,
                   flags=re.S)
 
@@ -515,11 +549,11 @@ def new_post_page(reg, slug, seo_title, meta):
             "<title>%s</title>\n<meta name=\"description\" content=\"%s\">\n<meta name=\"robots\" content=\"index, follow\">\n"
             "<link rel=\"canonical\" href=\"%s\">\n<meta property=\"og:type\" content=\"article\">\n"
             "<meta property=\"og:url\" content=\"%s\">\n<meta property=\"og:title\" content=\"%s\">\n"
-            "<meta property=\"og:description\" content=\"%s\">\n<meta property=\"og:image\" content=\"%s/logo.png\">\n"
+            "<meta property=\"og:description\" content=\"%s\">\n<meta property=\"og:image\" content=\"%s\">\n"
             "<meta name=\"twitter:card\" content=\"summary_large_image\">\n<meta name=\"twitter:site\" content=\"@ProLink_Systems\">\n"
-            "<meta name=\"twitter:image\" content=\"%s/logo.png\">\n<meta name=\"twitter:title\" content=\"%s\">\n"
+            "<meta name=\"twitter:image\" content=\"%s\">\n<meta name=\"twitter:title\" content=\"%s\">\n"
             "<meta name=\"twitter:description\" content=\"%s\">\n"
-            % (E(t), A(d), url, url, A(t), A(d), SITE, SITE, A(t), A(d))
+            % (E(t), A(d), url, url, A(t), A(d), share_image(slug), share_image(slug), A(t), A(d))
             + ld(posting) +
             "<link rel=\"stylesheet\" href=\"/_shared.css?v=%s\">\n" % css_version() + TRACKING + ld(crumbs) + ld(webpage) +
             "</head>\n<body>\n<!-- PL:HEADER -->\n<!-- /PL:HEADER -->\n\n")
@@ -536,16 +570,19 @@ INDEX_META = ("Perspectives on technology leadership, cybersecurity, AI and IT s
               "checklists and guides from Pro Link Systems.")
 
 
-def lead_panel(reg, slug):
+def lead_panel(reg, slug, label="Featured analysis", more="Read the analysis", eager=True, byline=True):
+    """The dark featured-article panel. Defaults = the Insights index lead (output unchanged); profile pages
+    reuse it for a single featured perspective (lazy image, no byline: the page is that author's)."""
     p = reg["posts"][slug]
     cat = category(reg, p["category"])
     _, a = author_for(reg, p)
+    who = "<strong>%s</strong>" % E(a["name"]) if byline else ""
     return ('<article class="pl-feature"><a href="/blog/%s"><div class="pl-lead-img">%s</div><div class="pl-lead-text">'
-            '<p class="pl-lead-k">Featured analysis</p><span class="pl-cat">%s</span><h3 class="pl-lead-title">%s</h3>'
-            '<p class="pl-lead-dek">%s</p><span class="pl-meta"><strong>%s</strong>%s<span>%d min read</span></span>'
-            '<span class="pl-lead-more">Read the analysis</span></div></a></article>'
-            % (slug, art_img(reg, slug, eager=True), E(cat["name"]), E(p["title"]), E(dek(p)), E(a["name"]),
-               time_tag(p["date_published"]), minutes(p)))
+            '<p class="pl-lead-k">%s</p><span class="pl-cat">%s</span><h3 class="pl-lead-title">%s</h3>'
+            '<p class="pl-lead-dek">%s</p><span class="pl-meta">%s%s<span>%d min read</span></span>'
+            '<span class="pl-lead-more">%s</span></div></a></article>'
+            % (slug, art_img(reg, slug, eager=eager), E(label), E(cat["name"]), E(p["title"]), E(dek(p)), who,
+               time_tag(p["date_published"]), minutes(p), E(more)))
 
 
 def mini_card(reg, slug):
@@ -667,6 +704,83 @@ def write_home(reg):
 # ---------------------------------------------------------------------------------------------------------------
 # profile pages
 
+# Page-scoped CSS for leadership profiles (Brian, 2026-12-01: executive-profile redesign). Kept in the page, not in
+# _shared.css, so no other page changes and no site-wide ?v= bump is needed. Classes are .pl-exec-* only: the
+# portfolio's .pl-profile grid (216px / 1fr / 300px, _shared.css) must never apply here, which is what squeezed the
+# biography into a 216px column before.
+PROFILE_CSS = """\
+.pl-exec-hero { padding: 56px 0 0; }
+.pl-exec-hero .pl-crumbs { margin-bottom: 32px; }
+.pl-exec-hero-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap: 64px; }
+.pl-exec-hero-text { align-self: center; padding-bottom: 48px; }
+.pl-exec-hero .pl-h1 { margin-bottom: 14px; }
+.pl-exec-hero .pl-lead { max-width: 36rem; }
+.pl-exec-facts { display: flex; flex-wrap: wrap; gap: 22px 56px; margin-top: 36px; padding-top: 26px; border-top: 1px solid var(--line-dark); }
+.pl-exec-facts dt { font: 600 .7rem/1.3 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+.pl-exec-facts dd { margin-top: 8px; max-width: 22rem; font-size: 1rem; line-height: 1.5; color: #fff; }
+.pl-exec-connect { margin-top: 30px; }
+.pl-exec-connect .pl-arrow { color: #fff; }
+.pl-exec-portrait { position: relative; align-self: end; margin: 0; }
+.pl-exec-portrait img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; }
+.pl-exec-portrait figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pl-exec-bio { padding: 96px 0; }
+.pl-exec-bio-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 72px; align-items: start; }
+.pl-exec-bio .pl-body { margin-top: 28px; }
+.pl-exec-bio .pl-body p:last-child { margin-bottom: 0; }
+.pl-exec-aside { padding: 32px 32px 34px; background: var(--mist); border-top: 2px solid var(--accent); }
+.pl-exec-k { font: 600 .72rem/1.25 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--steel); }
+.pl-exec-aside .pl-checks { margin-top: 18px; gap: 12px; }
+.pl-exec-related { margin-top: 30px; padding-top: 26px; border-top: 1px solid var(--line); }
+.pl-exec-related ul { display: grid; gap: 12px; margin-top: 16px; list-style: none; }
+.pl-exec-persp { padding: 88px 0; }
+.pl-exec-persp .pl-head { margin-bottom: 36px; }
+.pl-ins-grid.pl-exec-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1024px) {
+  .pl-exec-hero-grid { grid-template-columns: minmax(0, 1.2fr) minmax(240px, .8fr); gap: 40px; }
+  .pl-exec-hero-text { padding-bottom: 40px; }
+  .pl-exec-bio { padding: 80px 0; }
+  .pl-exec-bio-grid { grid-template-columns: minmax(0, 1.4fr) minmax(250px, 1fr); gap: 48px; }
+  .pl-exec-persp { padding: 76px 0; }
+  .pl-exec-persp .pl-feature a { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pl-exec-persp .pl-lead-img .pl-art-img { height: 100%; min-height: 300px; aspect-ratio: auto; }
+  .pl-exec-persp .pl-lead-text { padding: 30px 30px 32px; }
+}
+@media (max-width: 768px) {
+  .pl-exec-hero { padding-top: 44px; }
+  .pl-exec-hero .pl-crumbs { margin-bottom: 24px; }
+  .pl-exec-hero-text { padding-bottom: 32px; }
+  .pl-exec-facts { gap: 18px 40px; }
+  .pl-exec-bio { padding: 64px 0; }
+  .pl-exec-bio-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .pl-exec-aside { padding: 26px 22px 28px; }
+  .pl-exec-persp { padding: 64px 0; }
+  .pl-ins-grid.pl-exec-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .pl-exec-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .pl-exec-hero-text { padding-bottom: 0; }
+  .pl-exec-portrait { max-width: 480px; }
+  .pl-exec-portrait img { aspect-ratio: 4 / 3; object-position: 50% 25%; }
+  .pl-exec-persp .pl-feature a { grid-template-columns: minmax(0, 1fr); }
+  .pl-exec-persp .pl-lead-img .pl-art-img { height: auto; min-height: 0; aspect-ratio: 2 / 1; }
+  .pl-exec-persp .pl-lead-text { padding: 24px 20px 28px; }
+}
+"""
+
+
+def profile_perspectives(reg, a, mine):
+    """One article = a featured panel; two = a two-column grid; three or more = the standard Insights grid."""
+    if len(mine) == 1:
+        body = "    " + lead_panel(reg, mine[0], label="Featured perspective", more="Read the article", eager=False,
+                                   byline=False)
+    else:
+        body = '    <ul class="pl-ins-grid%s">%s</ul>' % (" pl-exec-two" if len(mine) == 2 else "",
+                                                          "".join(card(reg, s) for s in mine[:6]))
+    return ('\n<section class="pl-section pl-mist pl-exec-persp" aria-labelledby="by-h">\n  <div class="pl-wrap">\n'
+            '    <div class="pl-head pl-head--stack"><p class="pl-eyebrow">Insights</p><h2 class="pl-h2" id="by-h">'
+            'Perspectives by %s</h2></div>\n%s\n  </div>\n</section>' % (E(a["name"]), body))
+
+
 def profile_page(reg, key):
     a = reg["authors"][key]
     pr = a["profile_page"]
@@ -694,34 +808,40 @@ def profile_page(reg, key):
     ld = lambda o: '<script type="application/ld+json">\n%s\n</script>\n' % json.dumps(o, ensure_ascii=False, indent=2)
     mine = [s for s, p in listed(reg) if author_for(reg, p)[0] == key]
     flags = "".join('<span class="pl-flag">Review %s</span>' % r for r in pr.get("flags", []))
-    main = "\n".join([
+    facts = "".join('<div><dt>%s</dt><dd>%s</dd></div>' % (E(f["label"]), E(f["value"])) for f in pr.get("facts", []))
+    linkedin = "".join('<a class="pl-arrow" href="%s" rel="me">LinkedIn profile</a>' % A(u) for u in a.get("same_as", [])[:1])
+    related = "".join('<li><a class="pl-arrow" href="%s">%s</a></li>' % (A(l["href"]), E(l["label"]))
+                      for l in pr.get("links", []) + [{"href": "/about", "label": "About Pro Link Systems"}])
+    main = "\n".join(x for x in [
         '<main>',
-        '<section class="pl-pagehead">\n  <div class="pl-wrap">',
+        '<section class="pl-pagehead pl-exec-hero">\n  <div class="pl-wrap">',
         '    <nav class="pl-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/about">About</a><span>/</span>%s</nav>' % E(a["name"]),
-        '    <p class="pl-eyebrow">Leadership</p>',
-        '    <h1 class="pl-h1">%s</h1>' % E(a["name"]),
-        '    <p class="pl-lead">%s</p>' % E(a["title"]),
-        '  </div>\n</section>',
-        '<section class="pl-section" aria-labelledby="bio-h">\n  <div class="pl-wrap">\n    <div class="pl-split pl-split--wide-text pl-profile">',
-        '      <div>',
-        '        <h2 class="pl-h2" id="bio-h">%s</h2>' % E(pr["heading"]),
-        '        <div class="pl-body" style="margin-top:28px">%s</div>' % "".join("<p>%s</p>" % E(x) for x in a["bio"]),
-        ('        <p class="pl-flag-note">%s</p>' % flags) if flags else "",
-        '        <p class="pl-profile-k">Areas of focus</p>',
-        '        <ul class="pl-checks">%s</ul>' % "".join("<li>%s</li>" % E(x) for x in a.get("focus", [])),
-        '        <div class="pl-actions">%s%s<a class="pl-arrow" href="/about">About Pro Link Systems</a></div>'
-        % ("".join('<a class="pl-arrow" href="%s" rel="me">LinkedIn profile</a>' % A(u) for u in a.get("same_as", [])[:1]),
-           "".join('<a class="pl-arrow" href="%s">%s</a>' % (A(l["href"]), E(l["label"])) for l in pr.get("links", []))),
+        '    <div class="pl-exec-hero-grid">',
+        '      <div class="pl-exec-hero-text">',
+        '        <p class="pl-eyebrow">Leadership</p>',
+        '        <h1 class="pl-h1">%s</h1>' % E(a["name"]),
+        '        <p class="pl-lead">%s</p>' % E(a["title"]),
+        ('        <dl class="pl-exec-facts">%s</dl>' % facts) if facts else "",
+        ('        <div class="pl-exec-connect">%s</div>' % linkedin) if linkedin else "",
         '      </div>',
-        '      <figure>\n        <img src="%s" srcset="%s" sizes="(max-width: 1024px) 92vw, 520px" width="%d" height="%d" '
-        'alt="%s" decoding="async">\n        <figcaption>%s</figcaption>\n      </figure>'
+        '      <figure class="pl-exec-portrait">\n        <img src="%s" srcset="%s" sizes="(max-width: 768px) 92vw, 440px" '
+        'width="%d" height="%d" alt="%s" decoding="async">\n        <figcaption>%s</figcaption>\n      </figure>'
         % (A(pr["photo"]), A(pr["srcset"]), pr["width"], pr["height"], A(pr["alt"]), E(pr["caption"])),
-        '    </div>\n  </div>\n</section>'])
+        '    </div>\n  </div>\n</section>',
+        '<section class="pl-section pl-exec-bio" aria-labelledby="bio-h">\n  <div class="pl-wrap pl-exec-bio-grid">',
+        '    <div>',
+        '      <h2 class="pl-h2" id="bio-h">%s</h2>' % E(pr["heading"]),
+        '      <div class="pl-body">%s</div>' % "".join("<p>%s</p>" % E(x) for x in a["bio"]),
+        ('      <p class="pl-flag-note">%s</p>' % flags) if flags else "",
+        '    </div>',
+        '    <aside class="pl-exec-aside" aria-labelledby="focus-h">',
+        '      <h3 class="pl-exec-k" id="focus-h">Areas of focus</h3>',
+        '      <ul class="pl-checks">%s</ul>' % "".join("<li>%s</li>" % E(x) for x in a.get("focus", [])),
+        '      <div class="pl-exec-related">\n        <h3 class="pl-exec-k">Related</h3>\n        <ul>%s</ul>\n      </div>' % related,
+        '    </aside>',
+        '  </div>\n</section>'] if x)
     if mine:
-        main += ('\n<section class="pl-section pl-mist" aria-labelledby="by-h">\n  <div class="pl-wrap">\n'
-                 '    <div class="pl-head pl-head--stack"><p class="pl-eyebrow">Insights</p><h2 class="pl-h2" id="by-h">'
-                 'Perspectives by %s</h2></div>\n    <ul class="pl-ins-grid">%s</ul>\n  </div>\n</section>'
-                 % (E(a["name"]), "".join(card(reg, s) for s in mine[:6])))
+        main += profile_perspectives(reg, a, mine)
     main += "\n" + cta_band(reg) + "\n</main>"
     page = ("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" + tracking +
@@ -731,7 +851,8 @@ def profile_page(reg, key):
             "<meta property=\"og:description\" content=\"%s\">\n<meta property=\"og:image\" content=\"%s/og/about.png\">\n"
             "<meta name=\"twitter:card\" content=\"summary_large_image\">\n"
             % (E(pr["title"]), A(pr["meta"]), url, url, A(pr["title"]), A(pr["meta"]), SITE) + ICONS +
-            "<link rel=\"stylesheet\" href=\"/_shared.css?v=%s\">\n" % css_version() + ld(crumbs) + ld(prof) +
+            "<link rel=\"stylesheet\" href=\"/_shared.css?v=%s\">\n" % css_version() +
+            "<style>\n" + PROFILE_CSS + "</style>\n" + ld(crumbs) + ld(prof) +
             "</head>\n<body>\n\n<!-- PL:HEADER -->\n<!-- /PL:HEADER -->\n\n" + main +
             "\n\n<!-- PL:FOOTER -->\n<!-- /PL:FOOTER -->\n\n</body>\n</html>\n")
     return rel, chrome(page, rel)
@@ -839,6 +960,9 @@ def main():
         changed = rebuild(reg)
         save(reg)
         print("[insights] rebuilt; %d file(s) changed" % len(changed))
+    elif "--share-meta" in sys.argv:
+        changed = update_share_meta(reg)
+        print("[insights] share tags updated; %d file(s) changed" % len(changed))
     probs = check(reg)
     if probs:
         print("[insights] registry problems (%d):\n  %s" % (len(probs), "\n  ".join(probs)))

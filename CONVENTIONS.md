@@ -36,6 +36,15 @@ bypass the guard; fix the content instead.
   **Preserve them exactly**; never wipe, reorder, or "clean up" this file.
 - `_headers` carries `Strict-Transport-Security: max-age=31536000` — deliberately
   no `includeSubDomains`, no `preload`. Do not add them without explicit approval.
+- The repo root is the deploy root, so internal files are served too: every `.py`,
+  `.md`, `.json`, `.yml`, `.mjs`, `.sh`, `.pyc` and dotfile (178 on 2026-12-02; no
+  page links to any of them). The zone's WAF custom rule **"Block internal repo
+  files"** (dashboard → Security → WAF, action Block) stops them on the apex and www,
+  and `_headers` marks the same patterns `X-Robots-Tag: noindex` as the in-repo
+  backstop. A page that needs a public file of one of these types needs an exception
+  in BOTH. Never block or noindex `.txt`/`.xml` (llms.txt, robots.txt, sitemap.xml).
+  Rule expression, so it can be rebuilt:
+  `(http.host in {"prolinksystems.com" "www.prolinksystems.com"} and (http.request.uri.path.extension in {"md" "py" "pyc" "sh" "ps1" "bat" "mjs" "cjs" "yml" "yaml" "json" "toml" "ini" "cfg" "env" "log" "tmp" "bak" "lock"} or (http.request.uri.path contains "/." and not http.request.uri.path contains "/.well-known/")) and http.request.uri.path ne "/assets/fonts/LICENSES.md")`
 - `404.html` in repo root is the custom 404 (Pages serves it with real 404 status).
   It stays `noindex` and out of the sitemap.
 - Cloudflare **Email Address Obfuscation is ON** by design; the resulting
@@ -133,18 +142,20 @@ bypass the guard; fix the content instead.
 
 - All Google API OAuth lives in ONE Cloud project: **"ProLink - Sandbox"**
   (being renamed "ProLink Marketing APIs"), project number **6748977141**,
-  owned by brianshad@gmail.com. It holds the "ProLink Ads client" OAuth client.
+  owned by Brian's personal Google account (exact login: the `login_hint` in
+  `C:\Googleads\dashboard\generate_gsc_token.py`, private war-room repo). It
+  holds the "ProLink Ads client" OAuth client.
   **Never migrate this client to another project** — OAuth clients can't move,
   and re-minting would touch the working Ads pipeline. Enabled APIs there:
   Google Ads, Search Console, Places (classic).
 - Search Console property is **URL-prefix `https://prolinksystems.com/`**
-  (NOT sc-domain), owner brianshad@gmail.com.
+  (NOT sc-domain), owner: the same personal Google account.
 - **Dual secret stores**: `C:\Googleads\secrets.env` (local scheduled tasks)
   AND GitHub Actions secrets on `brianshad-usa/prolink-warroom` (cloud
   workflows refresh.yml / cmo-weekly.yml). Any re-minted token or new key
   (esp. GSC_REFRESH_TOKEN, GOOGLE_PLACES_API_KEY) must be updated in BOTH,
   or local and cloud dashboards silently diverge.
-- `dashboard/generate_gsc_token.py` pins login_hint=brianshad@gmail.com,
+- `dashboard/generate_gsc_token.py` pins login_hint to that owner account,
   supports `--no-browser` (paste URL into the right browser profile), and
   prefers GSC_CLIENT_ID/GSC_CLIENT_SECRET when set (falls back to Ads client).
 
@@ -210,6 +221,23 @@ bypass the guard; fix the content instead.
   failed ledger commit made it re-post the same 5 articles daily (~140 duplicates, deleted
   11/16). Any job that writes state must save it somewhere it can push, and fail loudly
   when it can't.
+- **Two posts a week on the Business Profile (2026-12-31, a 60-day experiment to 2027-02-28).** The daily social job and
+  `gbp_backfill.py` share the two: both ask `gbp_post.may_post_now()`, which reads the live profile (at most two posts from
+  Monday to Sunday, at least three days apart). A day without a post is `[not today] GBP`, never a failed run; a profile
+  that can't be read is a failure. LinkedIn, Facebook, Instagram and the article schedule are not affected. Our own links in
+  profile posts carry `utm_source=google&utm_medium=organic&utm_campaign=gbp_post` (`gbp_post.tagged`). Tests:
+  `tests/test_gbp_pace.py`.
+- **GBP post photos must meet Google's photo rules (2026-11-30):** JPG or PNG, 10 KB to 5 MB,
+  at least 250x250 px (support.google.com/business/answer/6103862). A photo that fails them gets
+  a bare `400 INVALID_ARGUMENT` with no field details. `logo.png` shrank from 1817x464 to 700x179
+  on 11/10; the backfill attached each article's og:image (= `/logo.png`), so from 11/15 it failed
+  daily, stuck on one article. The few posts that still went up carry Google's stale cached copy
+  of the old 1817x464 logo (`logo.png` is served with a 30-day cache header). The backfill now
+  attaches one fixed 1200x900 card, `social/gbp/blog-post-card.png` (served from
+  raw.githubusercontent.com; override with the Actions variable `GBP_BACKFILL_IMAGE_URL`), and
+  checks the photo against those rules before posting. Never use a page's og:image or the site
+  logo as a GBP photo. `gbp_post.post_update` never sends a URL with a CALL button (Google
+  rejects it: the social job's GBP post failed that way 11/21, 11/22 and 11/25).
 
 ## Microsoft UET tag / Bing Ads conversions (2026-10-12)
 
@@ -222,8 +250,8 @@ bypass the guard; fix the content instead.
 - **Conversion events mirror the Google events and live where the gtag event
   actually fires now**, NOT where `UET_DEPLOYMENT_SPEC.md` (2026-10-12) assumed:
   - Form success `uetq.push('event','submit_lead_form')` → in **`contact-form.js`**
-    (shared handler, 15 pages) beside the gtag form-conversion, and in
-    **`contact.html`**'s inline success branch. The per-page inline
+    (the one handler for all lead forms since 2026-12-15; 56 as of 2026-12-17) beside the gtag form-conversion,
+    for a countable lead on prolinksystems.com only. The per-page inline
     `gtag_report_conversion()` snippets are **dead** (the capture-phase
     `contact-form.js` overrides submit and fires the conversion itself), so a UET
     push there would never run — do not add one.
@@ -232,83 +260,309 @@ bypass the guard; fix the content instead.
     pages that carry the delegated tel: listener.
 - Spec §2c (it-help-desk "UET event goes here" placeholder) was moot:
   `it-help-desk.html` has **no form** — it gets base + phone only, like any page.
-- Turnstile blocks automated form submits, so the `submit_lead_form` beacon can't
-  be self-tested from a headless browser — confirm it with a real human submit or
+- Conversions fire only on prolinksystems.com for a countable lead, so a preview or
+  headless test never fires `submit_lead_form` — confirm it with a real human submit or
   the UET Tag Helper. Base-tag `bat.js` load IS verifiable on any page load.
 
-## Lead forms — rules after the Sep–Nov 2026 lead drop (2026-11-09)
+## Lead capture first — PERMANENT BUSINESS POLICY (owner, 2026-12-15)
+
+> "Pro Link Systems accepts the operational inconvenience of additional spam in exchange for maximizing
+> legitimate lead capture. Any future proposal introducing submission challenges, additional mandatory
+> fields, aggressive spam filtering or automated rejection of inquiries requires my explicit approval."
+
+This supersedes every earlier rule that put spam prevention ahead of lead capture (Turnstile on the lead
+forms 2026-09-22 → 2026-12-15, the honeypot, per-IP drops, the `[UNVERIFIED]` caps). In practice:
+- **No submission challenge on a lead form, ever, without the owner's explicit approval:** no Turnstile,
+  reCAPTCHA or hCaptcha (visible or invisible), no honeypot, no minimum fill time, no behavioral check, nothing
+  that depends on cookies, consent, analytics, ad blockers, VPNs, Private Relay, IP reputation or country.
+  **Enforced by `site_guard.py` check 19.** The checkout keeps its Turnstile (payment forms, a separate decision).
+- **The one exception: a fail-open Cloudflare Turnstile *signal*, ON since v5.6 (owner's approval "APPROVED
+  TURNSTILE IMPLEMENTATION AND INBOX PROTECTION", 2026-12-19; v5.3–v5.5 shipped it switched off; live and verified
+  in production on 2026-12-20, REL-20261220-B).** **The lead-form architecture is FROZEN** from 2026-12-20 for the
+  observation period (owner's instruction): no change to `functions/api/contact.js`, `/contact-form.js`, the forms'
+  fields, the tiers, the signatures or the switches without the owner's approval, except to fix a genuine defect.
+  The dedicated **Invisible** widget "prolinksystems.com lead forms" (hostnames prolinksystems.com + www; never Managed; the older
+  Managed widget "prolinksystems contact" belongs to the checkout). It is not a challenge: `/contact-form.js` never
+  waits for it and never shows a checkbox (it hides the widget if Cloudflare ever asks for one); the server stores
+  every inquiry whatever the token says (missing, failed, expired, reused, timeout, outage, wrong keys, no
+  JavaScript). The token decides only **which inbox path** an inquiry takes (the tiers, "Lead forms" below) and
+  **whether a confirmation email may go out**; a missing or failed token is never on its own a reason for the spam
+  digest, a hold, a refusal or a lost conversion. The pages still carry no widget or script (check 19): the script
+  loads Cloudflare's only when `GET /api/contact?cfg=1` returns a site key, i.e. while the secret
+  (`CONTACT_TURNSTILE_SECRET`, the owner's, added 2026-12-20) is set. Like every variable, a new or changed secret
+  takes effect only with the next deployment (push a commit, or retry the latest Production deployment), and it is
+  never `TURNSTILE_SECRET_KEY` (the checkout's older widget). Its value is the widget's Secret Key, never the Site Key:
+  a wrong value makes Cloudflare answer `invalid-input-secret`, the failover below takes over at once (one `[ALERT]`)
+  and nothing is lost (seen on 2026-12-20). Every refused check renews the failover for 2 hours, so after the value is
+  fixed (and redeployed) the review digest resumes 2 hours after the last refused check. Every switch
+  (`CONTACT_TURNSTILE`, `CONTACT_REVIEW`, the
+  database switch, `CONTACT_ROUTE`, `CONTACT_CONFIRM`) is documented at the top of `functions/api/contact.js`.
+  The privacy policy references Cloudflare's Turnstile Privacy Addendum (a condition of Invisible mode).
+  `CONTACT_CONFIRM=script` (v5.3, no third party) instead confirms only submissions sent by the page's own current
+  script (its `form_version` and `submission_id`) with no strong automated signs; the December 2026 bots posted
+  directly and never sent those fields. They are easy to fake, so the strict outbound limits apply as in "verified".
+- **The only requirement is a way to reply:** a plausible email address or a phone number with 7+ digits.
+  Everything else is optional; any phone format (extensions, `+44 …`, dots), any email provider (Gmail, iCloud
+  Private Relay, …). A typo'd email with a phone number is accepted.
+- **Suspected spam is labeled, never dropped:** `[SUSPECTED SPAM]` subject prefix + a banner naming the signals;
+  no visitor confirmation; never a conversion. Heavy traffic is **held and delivered** (an hourly `[HELD]` digest),
+  not refused. Only a flood beyond 5,000 submissions a day is answered with "please call or email" (+ one
+  `[ALERT]` email). During a spam wave, raise or lower the caps (env vars below) or ask the owner — never add a
+  "temporary" challenge.
+- **Never an artificial success:** the thank-you appears only after `/api/contact` confirms it stored (or
+  delivered) the message.
+- Never reinstate EmailJS or Web3Forms; never client-side email keys.
+
+## Lead forms — how they work (v5, 2026-12-15; rules since the Sep–Nov 2026 lead drop)
 
 Genuine form leads went 7 (Jul 27–Sep 17) → 0 for 7½ weeks with nobody noticing
-(diagnosis: `C:\Googleads\LEAD_DROP_FINDINGS_2026-11-09.md`). The forms are now
-fail-safe and measured; keep them that way:
-- **Only name + email are required** — in `functions/api/contact.js` (`REQUIRED`),
-  `contact-form.js` and `contact.html`'s inline `validate()`. Never re-add required
-  fields; every one costs leads (the contact page had six). The **labels must match**:
-  only name/first-name/email carry `<span class="req">*</span>`; no other field gets an
-  asterisk or a `required` attribute (15 of 16 forms still showed phone/company/last-name
-  asterisks until the 2026-11-09 sweep). **Enforced by `site_guard.py` check 19.**
-- **Cache-buster:** pages load `/contact-form.js?v=YYYYMMDD`. Browsers keep the script
-  for 24 h + 7 d stale (`_headers`), so **bump `?v=` on all 15 pages whenever
-  `contact-form.js` changes** — an unversioned reference fails check 19.
-- **Nothing is emailed unless Turnstile fully passes (2026-11-27, Phase G final security
-  release).** Full pass = siteverify `success`, the token was solved **on this host**
-  (prolinksystems.com and www count as one; the site key also works on `plsmain.pages.dev` and
-  every preview / old-deployment subdomain), and its action is **`contact`**. Every lead-form
-  widget carries **`data-action="contact"`** (the checkout's is `checkout`; **enforced by check
-  19**, emitted by `gen_location_pages.py`). Everything else sends nothing and returns a retry
-  message the form shows (and resets its widget): no / forged token → 400 "Verification
-  failed"; expired or used (`timeout-or-duplicate`) → 400 "press Send again"; unlabeled token
-  (a page opened before a release) → 400 "reload the page"; another host or action → 400;
-  `invalid-input-secret` / `missing-input-secret` (e.g. a deployment left with a rotated key),
-  `internal-error`, Cloudflare unreachable or a non-JSON reply → 503 "try again in a minute,
-  or call". **There is no `[UNVERIFIED]` fallback any more** (11-09 to 11-27 it let a replayed
-  token or a Cloudflare error through to info@; it never carried a real lead). siteverify never
-  sends `remoteip` (an IP that differs between widget and POST must not cost a lead). The form
-  is validated **before** the token is spent, and a token longer than 2048 characters is refused.
-- **D1 is required: `CONTACT_DB`** (Pages > Settings > Bindings > D1 database; tables created on
-  first use). Without the binding `/api/contact` answers "Server not configured." Each verified
-  submission is written in **one atomic batch**: its token (one token = at most one lead,
-  worldwide; a repeat gets the same reference and sends nothing), its IP count (**5 per 10 min,
-  20 per day**, IPv6 per /64) and its address's confirmation count (**max 2 per day**). D1 runs
-  every statement on one primary, so the limits are exact across data centers and under
-  concurrency (proven in workerd: 5 of 16 concurrent over two data centers). **Only verified
-  submissions write to D1** (junk can't burn the quota); every POST is first throttled per IP in
-  the data center (**10 per 10 min**, memory + Cache API). Cache-only counting is per data
-  center (one IP over two data centers got 10 of 10 through in workerd), and so is Cloudflare's
-  WAF rate limiting. **D1 outage** (binding present, queries failing or slower than 5 s):
-  `CONTACT_DB_OUTAGE_MODE` = `degrade` (default: the verified lead still reaches info@, per-IP
-  counting falls back to the data center, **no confirmation to the typed address**, the
-  notification says so) or `refuse` (503, nothing sent). `GET /api/contact?health=1` →
-  `{ok, version, store}`, sends nothing (release checks). Visitor confirmations are also skipped
-  when the name / company / phone / service field holds a link or an address (the reply then
-  carries `confirmation: false`); echoed fields are clipped.
-  **Tests: `node --test tests/contact.test.mjs`** (D1 = real SQLite via `node:sqlite`, Node 22.5+;
-  Turnstile, Graph and the Cache API mocked).
-- **Old deployments keep their old code and credentials.** Every Cloudflare Pages deployment
-  stays reachable at `<hash>.plsmain.pages.dev` with the Functions and environment variables it
-  was built with, so a new protection only covers new deployments. Pages has **no automatic
-  retention**: on 2026-11-27 Cloudflare listed all 911 deployments since the project was created
-  (2026-05-15). Pre-2026-09-22 deployments still serve the retired EmailJS / Web3Forms forms
-  (inert since Brian removed both providers on 2026-11-26). The containment for old `/api/contact`
-  versions is **rotating the Turnstile secret** (every version refuses `invalid-input-secret`,
-  proven against the byte-identical files), then optionally deleting old deployments with the
-  war-room tool `seo/reports/program/phase-g/delete-old-pages-deployments.py` (dry run first).
-  After a rotation, update `TURNSTILE_SECRET_KEY` for **Production** and redeploy within the
-  2-hour overlap; never roll back to a deployment built before the rotation.
-- Every notification carries **"How they found us"** (channel, landing page, first
-  referrer, UTMs, gclid/msclkid, approx. location, device) from the session's first
-  touch (`sessionStorage.pls_first_touch`, written by both form scripts).
-- GA4 events: `form_submit_attempt`, `form_error` (`reason`: validation /
-  turnstile_missing / server_4xx|5xx / network), `generate_lead` (key event).
-  The SEO-intel collector stores `ga4.form_funnel_7d`; the engine raises
-  `LEADS-form-failing` when attempts ≥ 3 with 0 leads, or errors ≥ 3, in 7 days.
-- Function logs one JSON line per submission (`evt: "contact"`, outcome, reason/codes,
-  store, page, ref, channel; never the IP or the email) → Cloudflare Pages → Functions →
-  real-time logs.
-- Both form scripts **wait up to 8 s for the Turnstile token** before complaining.
-- Any form/handler/Function change: test in a scratch copy, run `site_guard.py` and
-  `node --test tests/contact.test.mjs`, then a **human** submit on mobile (cellular) +
-  desktop, and confirm the info@ notification shows the attribution block.
+(diagnosis: `C:\Googleads\LEAD_DROP_FINDINGS_2026-11-09.md`). Keep the forms simple, durable and measured:
+- **Markup (59 forms; 55 until the IT Support Ads landing page, 2026-12-17; 56 until the Cloud Services Ads landing page, 2026-12-20; 57 until the Microsoft 365 Security Assessment Ads landing page, 2026-12-21; 58 until the Google Workspace Security Assessment Ads landing page, 2026-12-25):** every lead form is `<form action="/api/contact" method="post" … novalidate data-lead-form>`,
+  so it still works when JavaScript or the script doesn't load: `/api/contact` answers a classic POST with a
+  thank-you page (303 → `/api/contact?received=PLS-…`) or, when there is no way to reply, a page that names the
+  problem with the form pre-filled. `gen_location_pages.py` emits the same form. Labels (owner, 2026-12-16):
+  no field carries an asterisk, `required`, `aria-required`, `pattern` or `minlength`; the email label is "Email"
+  (never "Work Email"); static `.form-error` spans stay empty (`/contact-form.js` writes the message); every form has
+  BOTH an `email` field and a `phone` field, so a visitor can send with either (the Ads landing page got its phone
+  field 2026-12-16); and each form's intro ends "Simply provide an email address or phone number so we can get in
+  touch." (The IT Support Ads landing page, `/business-it-support`, uses the owner's 2026-12-17 wording instead:
+  "Please provide either your email address or phone number so we can reach you."; so do the Cloud Services Ads
+  landing page, `/los-angeles-cloud-services`, owner 2026-12-20, the Microsoft 365 Security Assessment Ads
+  landing page, `/microsoft-365-security-assessment-us`, owner 2026-12-21, and the Google Workspace Security
+  Assessment Ads landing page, `/google-workspace-security-assessment-us`, owner 2026-12-25.) Never write "name and
+  email are required" or "Fields marked * are required" (check 19).
+- **One script: `/contact-form.js?v=…` handles all 59 forms** (contact.html's inline handler and
+  `assets/js/lead-form-ux.js` were retired 2026-12-15). One press sends at once (button disabled while sending);
+  a random `submission_id` is reused for every retry, so the server records an inquiry once; network errors
+  are retried automatically (1.5 s, 4 s, 9 s; 20 s per request); offline, the message waits for the connection;
+  a reply that isn't our JSON (a proxy or Cloudflare page) falls back to a classic POST; messages are inline
+  (never browser alerts) and **the fields are never cleared on an error**. **Success wording (owner, 2026-12-18,
+  v5.4; every panel, the no-JavaScript page and the server's own message):** heading "Thank you for contacting Pro
+  Link Systems." + "We have received your inquiry and sent a confirmation to your email address. A member of our
+  team will contact you within one business day." ONLY when the reply says `confirmation:true`; otherwise "We have
+  received your inquiry. A member of our team will contact you within one business day." Then the reference
+  (prominent) and the page's own phone line. Never "check your inbox" when nothing was sent. The script writes it
+  over each page's own panel text, so the panel markup and design stay as they are.
+- **Cache-buster:** pages load `/contact-form.js?v=…`. Browsers keep the script for 24 h + 7 d stale
+  (`_headers`), so **bump `?v=` on every page that loads it (64 as of 2026-12-25: the 59 forms + 5 form-less
+  pages) whenever `contact-form.js` changes**; `tests/contact-form-client.test.mjs` fails unless every lead page
+  loads the script's own `VERSION`, and an unversioned reference fails check 19.
+- **Conversions:** the Google Ads conversion (`transaction_id` = the reference, one per inquiry), UET
+  `submit_lead_form` and GA4 `generate_lead` fire only for a **countable lead** (reply `success:true`: not suspected
+  spam, not a test, not staging) **on prolinksystems.com / www**. **No personal data goes to Google:** enhanced
+  conversions (`gtag('set','user_data')`) were removed on 2026-12-15 and the form is emptied before the tags run.
+  Everything else that was received fires GA4 `form_received_not_counted` only.
+- **Page name without JavaScript (v5.6.1):** `contact-form.js` names the page; a visitor without JavaScript sends only the
+  fields in the page, and 55 of the 59 forms carry no `source_page` field. The server then uses the path the browser
+  reports (Referer, same site only, only what looks like a page address, never the query string). A label only: nothing
+  is required, nothing is scored, and it is never advertising attribution (the channel comes from the first touch).
+- **Server: `functions/api/contact.js` (`VERSION` 2026-12-28-v5.6.1). Durable first:** every submission is written
+  to D1 (`CONTACT_DB`, table `inquiry`, created on first use) **before** the reply, then delivered (Microsoft
+  Graph, `SEND_FROM` → `LEAD_NOTIFY`). A failed delivery is retried by a sweep (30 s, 2 min, 5 min, 15 min,
+  30 min, then hourly) for 7 days, then marked `failed`. The sweep runs on any request to `/api/contact` (form
+  posts, page beacons, the health check), at most every 20 s per data center. **Without D1** (binding missing,
+  errors, or slower than 5 s) the notification is sent directly (two tries, no visitor confirmation); only when
+  that fails too does the visitor get 503 + "call 1-800-890-6133 or email info@" with every field still on the page.
+- **Labels (subject prefixes; the rest of the subject is unchanged, the weekly lead ledger parses it):**
+  `New Contact Form Submission — Pro Link Systems Website [PLS-XXXXXX]` = a lead; `[SUSPECTED SPAM] ` (score ≥ 3:
+  an old page's honeypot field filled, links in the name/phone, a link-heavy message, SEO/crypto pitch phrases,
+  random-string fields, 3+ from one network in an hour); `[TEST] ` (an @prolinksystems.com sender, `pls_test=1` on
+  the page URL, or "SYNTHETIC TEST" in the message); `[STAGING] ` (any host other than prolinksystems.com / www,
+  e.g. a `*.plsmain.pages.dev` preview); `[HELD] …` (the hourly digest); `[ALERT] …` (the 5,000-a-day cap, and
+  since v5.5 the `[ALERT] Early warning: contact form capacity` emails, below). v5.6 adds
+  `[REVIEW REQUIRED] Potential Website Inquiries (N) — Pro Link Systems Website` (Tier 2, below) and
+  `[ALERT] Turnstile verification problem: website inquiries are being delivered individually — …` (the failover).
+- **Duplicates:** the same `submission_id` → the same reference and one email; the same content within 10 min
+  (two tabs, a no-JavaScript resend) → the same reference; later → a new inquiry whose notification names the
+  earlier reference.
+- **Visitor confirmation emails: `pass-verified` by default since v5.6** (owner's approval of 2026-12-19, section 6;
+  `pass` from REL-20261218-G; OFF from v5.2, 2026-12-18 12:00 PT, because bots typed strangers' addresses into the
+  forms and the site emailed third parties). Only a **Turnstile-verified Tier 1** visitor whose browser used the form
+  page (a valid, unused form-page pass, below) can get one, within every limit below; `CONTACT_CONFIRM=pass` restores
+  the v5.5 rule (no Turnstile needed). With Turnstile off or failing, few or none go out. Everyone
+  else's reply says `confirmation:false`, so the page shows the "we have received your inquiry" wording (never
+  "check your inbox"), and the notification carries an amber banner saying why none went. **Emergency stop:
+  `CONTACT_CONFIRM=off`** (also 0/false/no/none/disabled; needs a new deployment), or revert the commit that set
+  `CONFIRM_DEFAULT = "pass"`. `CONTACT_CONFIRM=on` restores the earlier every-visitor behaviour: only a lead on
+  production with a usable email; never for a reserved/test domain, a link in the name/company/phone, a third one
+  to the same address that day, or a delivery more than 2 h late; a staging host or a staff test confirms only
+  @prolinksystems.com addresses. Changing this is an owner decision (production email behaviour).
+  **Offer wording (REL-20261218-H, owner-approved):** the confirmation says "Free IT Consultation" (the site's
+  term, Naming rule below) in its two places, never "discovery call", "complimentary" or "free assessment"; a
+  test pins it. Any other change to the template text needs the owner's approval.
+  v5.3 adds the selective modes `verified` (Turnstile) and `script` (the page's own script ran), with
+  stricter limits: one per address a day, none to an address seen in another submission of the last 24 hours.
+  **v5.4 (owner's approval of 2026-12-18, sections 4–5): `pass`, the approved mode.** When a visitor first uses a
+  form, `GET /api/contact?cfg=1` (same origin, never cached) hands the page a short-lived pass signed by the server
+  (HMAC, key derived from the existing Microsoft secret: no new setting), bound to that browser, valid 2 s to 6 h,
+  usable once; the page sends it back as `form_pass` if it is ready and never waits for it. **It decides only
+  whether a confirmation email may go out** — never acceptance, storage, notification, routing, holds, labels,
+  conversions or recovery (a missing or bad pass is recorded and the inquiry goes on exactly the same). Outbound
+  limits (all modes): per UTC day 1 per address, 2 per sending network, 3 per company email domain (personal
+  mailboxes exempt) and 10 in all; pauses with ONE `[ALERT]` each: more than 3 in a clock hour (6 h), the daily
+  limit reached, a Microsoft 365 refusal (403/429) or a second send failure in a day (24 h). The confirmation
+  carries **no links**, nothing the visitor typed except the reference, and goes out after the notification (it can
+  never delay it). Nothing escalates automatically: Turnstile is never switched on by code. Bounces / Proofpoint
+  blocks arrive as emails in info@ (the Function cannot read mail), so the `genuine-inquiry-alert` routine watches
+  for them. Each notification carries two grey lines: whether a confirmation is due, and the pass outcome.
+- **Pattern check, observation only (v5.2):** a stricter multi-signal check records what it *would* say
+  (`likely-automated` / `possible` / `none` / `unavailable` + reasons) in the stored row (`payload.shadow`), the
+  daily counter `s:shadow:<verdict>:<kind>` and a grey line in the notification. **It changes nothing**: acceptance,
+  storage, delivery, labels, holds, confirmations and conversions are decided exactly as before. "Likely automated"
+  needs two independent kinds of evidence, one of them in the submission itself (never location, IP, VPN, email
+  provider, missing optional fields, short messages, timing, cookies, JavaScript or language on their own). Its one
+  D1 lookup has a 300 ms limit; an error or delay records `unavailable` and the inquiry goes on as before.
+  `CONTACT_SHADOW=off` switches it off. Using its verdict for anything (e.g. routing to the digest) needs the
+  owner's approval after the observation period.
+- **Campaign routing (v5.3; ON since REL-20261218-E, owner's approval of 2026-12-18, sections 2–3) = TIER 3:** only
+  a submission carrying a **verified campaign signature** (`SIGNATURES` in `functions/api/contact.js`: names ending
+  "TefGM"; "SCAM SERVICE 24/7" / myxa.cc in the name, company or phone fields; since v5.6, from the 2026-12-19
+  mailbox review and validated against every stored record: `xrumer-defaults` (big-brand placeholder company + a
+  link in the message + the same single word as first and last name, or forum/HTML link markup), `link-in-name` (a
+  full http(s) link in a name field; a bare "www." does not count) and `leadgen-template` (a lead-gen mailer's
+  "unsubscribe.aspx?d=" opt-out link)) goes to the separate
+  `[SPAM DIGEST]` (stored in full, the first at once, then at most every 4 hours, 100 per email, never discarded,
+  never confirmed). Since v5.6 that holds **whatever Turnstile said** (a signature is high-confidence; tests and
+  staging carry their label into the digest), but a failed or missing token alone never puts anything there.
+  Everything else and every uncertain case stays out of it (Tier 1 or Tier 2, below). Never
+  by location, IP, missing JavaScript, missing verification, personal email, short or blank messages, missing
+  optional fields or speed. Routed rows don't count towards their network's flood rule, so a person sharing a
+  network with a campaign is not held because of it. **Adding or widening a signature needs the owner's approval
+  and the false-positive validation (tests/contact.test.mjs, "FALSE-POSITIVE VALIDATION") passing first**; the
+  broader "on" mode was retired 2026-12-18 ("on" = "signature"). Rollback: revert the commit that set
+  `ROUTE_DEFAULT = "signature"` (anything queued goes out at the next sweep), or the owner's emergency stop
+  `CONTACT_ROUTE=off` (also 0/false/no/none/disabled) + redeploy. Health stays green while the digest is
+  waiting; it turns red only when a routed row has waited more than 6 hours (`spam-digest-undelivered`); the
+  30-minute threshold for ordinary inquiries is unchanged.
+- **Turnstile tiers (v5.6, owner's approval of 2026-12-19).** TIER 1 = verified with no campaign signature: emailed
+  individually at once (unchanged format), the only tier that can get a confirmation. **TIER 2 = not verified**
+  (no token: JavaScript off, a blocked or slow widget, a direct POST; or a failed/expired/reused token; or
+  siteverify unreachable): stored, then listed **in full** (contact details, message, page, time, reference, why)
+  in a separate **`[REVIEW REQUIRED] Potential Website Inquiries`** email once the oldest has waited 15 minutes
+  (`CONTACT_REVIEW_EVERY`, seconds); the sweep comes with the 5-minute health check, so **the longest wait is about
+  20 minutes** (tested); never held, never combined with the spam digest, no confirmation, the visitor sees the
+  usual thank-you and reference; the Ads conversion is unchanged (owner, section 7). Health turns red
+  (`review-undelivered`) if one has waited 45 minutes; a failed send is retried at every sweep. TIER 3 = routing
+  above. **Switches (each restores individual delivery of unverified inquiries; anything queued goes out at the next
+  sweep):** `CONTACT_TURNSTILE=off` + redeploy (Turnstile off entirely: nothing loads; also no confirmations unless
+  `CONTACT_CONFIRM=pass`); `CONTACT_REVIEW=off` + redeploy (Turnstile keeps running); **without a redeploy**, in the
+  D1 console of `pls-contact`: `INSERT INTO contact_state (k, v, exp) VALUES ('switch:review', 'off', 4102444800)
+  ON CONFLICT(k) DO UPDATE SET v = 'off', exp = 4102444800;` (undo: `DELETE FROM contact_state WHERE k =
+  'switch:review';`). **Automatic failover:** a set-up error (Cloudflare refuses our secret; a form-page browser's
+  widget reports an invalid site key or a domain not on the widget) at once, or 2 Cloudflare failures in a clock
+  hour, turns Tier 2 off for 2 hours (renewed while it lasts), flushes the queue and sends ONE `[ALERT] Turnstile
+  verification problem` (at most every 6 h); health lists `turnstile-failover` (warnings never change `ok`). The
+  failover is per host class: `plsmain.pages.dev` (the production deployment's own address, not on the widget) can
+  only trip the `[STAGING]` one. Widening Tier 3 or making a failed check stricter needs the owner's approval.
+  **A code rollback to v5.5 or earlier must empty the review queue first** (v5.5 does not know the `review` status):
+  set the database switch above, wait for the next sweep (about 5 minutes) to send everything queued in one review
+  digest, check `SELECT COUNT(*) FROM inquiry WHERE status = 'review';` returns 0, then roll back (the prepared branch
+  `rollback-v56-golive-2026-12-20`, reverts on top of the go-live; `rollback-v56-2026-12-20` is superseded). v5.5
+  ignores `CONTACT_TURNSTILE_SECRET`, so the secret can stay. If the queue step was skipped, run once after the rollback:
+  `UPDATE inquiry SET status = 'pending', next_try = 0 WHERE status = 'review';` (v5.5 then sends them individually).
+- **Abuse safeguards (nothing is dropped):** more than 10 an hour from one network (IPv6 per /64) or more than
+  200 notification emails a day (protects info@'s sending limits) → **held** and delivered in one `[HELD]` digest
+  an hour (up to 100 each); more than 5,000 stored a day → 503 + one `[ALERT]`. Env overrides
+  `CONTACT_IP_HOUR_MAX`, `CONTACT_MAIL_DAY_MAX`, `CONTACT_STORE_DAY_MAX`. Body ≤ 100 KB (413), ≤ 60 fields,
+  2,000 characters a field and 20,000 for the message (longer is shortened and marked, never refused), only
+  plain top-level values (`__proto__` tricks ignored), everything HTML-escaped in the emails.
+- **Privacy:** the IP is stored only as a salted hash (flood counting); a delivered submission's contents are
+  purged after 7 days (reference, status and page stay 400 days). Since v5.5 each clean-up purges by date (the
+  inquiries that arrived 7 to 21 days ago); about once a day a full pass also catches one delivered more than 2
+  weeks after it arrived (only after a long digest backlog or outage), so such a submission can keep its contents
+  up to about a day longer. Logs (`evt: "contact"`, Cloudflare Pages →
+  Functions → real-time logs) never carry the email, the IP or the message.
+- **Monitoring:** `GET /api/contact?health=1` → `{ok, version, mail, store, login, queue, capacity, warnings}`
+  (`ok` stays the first key and the only `"ok":` in the text: the uptime monitor's keyword is `"ok":true`); 503 + `reason` when mail
+  or D1 is missing (`mail-not-configured`, `store-missing`, `store-unavailable`), Microsoft refuses the mail sign-in
+  (`mail-login-rejected`, e.g. an expired client secret; checked even with no inquiry waiting, at most every 30
+  minutes per set of credentials while it works and every 5 while it doesn't, one caller at a time: a new secret is
+  checked on the next health check, a flood of checks can't flood Microsoft, and each real check logs
+  `health-login`; an outage or throttling shows as `login: "unreachable"` and is not red on its own; it proves the
+  sign-in only, so a removed Mail.Send permission or a wrong `SEND_FROM` still shows as `delivery-delayed` once an
+  inquiry has waited 30 minutes), a notification has waited more than 30 min (`delivery-delayed`) or failed
+  (`delivery-failed`), or a held inquiry has waited more than 2 hours (`held-undelivered`: its hourly digest keeps
+  failing, or more than 100 are queued), and (v5.5, R1) while the 5,000-a-day storage cap is refusing submissions
+  (`store-cap-refusing`) or the 200-a-day email cap is holding them for the digest (`mail-cap-holding`), until
+  midnight UTC; earlier reasons keep their priority. The timely alert is an external uptime monitor on that URL (owner's account, free plan,
+  every 5 minutes; each check also runs the retry sweep). `.github/workflows/contact-health.yml` is only a slow
+  backup: GitHub has been starting this repo's scheduled jobs 6–21 hours late (Dec 2026). `POST /api/contact?beacon=1` (from the page, no cookies, no personal data) counts
+  `form_start`, `validation_error`, `network_error`, `server_error`, `fallback_native`, `offline_wait` and
+  `retry_success` per page per day in D1 (`contact_metric`, next to the server's own accepted / duplicate /
+  delivered / delivery-failed / held counters). `GET /api/contact?metrics=1` with `Authorization: Bearer
+  <CONTACT_ADMIN_TOKEN>` returns those counters and the last 500 inquiries without personal data (404 without
+  the token; the secret is optional). GA4 events: `form_submit_attempt`, `form_error` (`reason`: validation /
+  network / server_NNN / fallback_native), `generate_lead` (key event), `form_received_not_counted`. The SEO-intel
+  collector stores `ga4.form_funnel_7d`; the engine raises `LEADS-form-failing` when attempts ≥ 3 with 0 leads,
+  or errors ≥ 3, in 7 days.
+- **Capacity and early warnings (v5.5, REL-20261219-A, owner's approval of 2026-12-19, R2).** Health adds
+  `capacity` (today's percent of each limit: `stored_pct` of the storage cap, `emails_pct` of the email cap,
+  `db_reads_pct` / `db_writes_pct` of D1's free 5,000,000 rows read and 100,000 written a day, `db_size_pct` of
+  500 MB, `requests_pct` of the Workers free 100,000 requests a day; `null` without D1) and `warnings` (codes such as
+  `stored-20`, `emails-50`, `db-writes-75`, `velocity` = 100+ stored in the last hour, `fallback-used` /
+  `fallback-refused`, `delivery-retrying`, `held-backlog`, `spam-digest-backlog`, `capacity-unavailable`). **A
+  warning never turns health red and never changes how anything is accepted, stored or delivered.** Levels: 20 / 50
+  / 75 / 90 % of the storage cap, 50 / 75 / 90 % of everything else. Each new level sends ONE combined email to
+  info@, `[ALERT] Early warning: contact form capacity — Pro Link Systems Website`, opening "Early warning, not an
+  outage", at most once per measure and level per UTC day (database size: per week); a failed send is retried by a
+  health check 30 minutes later. Database-wide measures are emailed from the live site only. The D1 and request
+  figures come from a per-server meter (each D1 answer's own rows read / written / size), added to the day's
+  `contact_metric` counters (`db:cap:*`, `db:s:fallback:*`) once an hour, every 15 minutes in heavy use and at once
+  after a direct-email fallback: a lower bound, not a bill. Cloudflare's own figures: dashboard → D1 → pls-contact →
+  Metrics.
+- **Query reads (v5.5, R8): recurring queries read only what they need,** so daily rows read stay about flat as
+  the 400 days of records grow (about 2–3 % of the free plan at 400 days, against more than 100 % by about 45 days
+  before). The health queue figures and the due-delivery sweep read only waiting statuses (`inquiry_due`), the
+  pattern-check lookup reads the last day by date (`inquiry_created`, at most 100 rows), the per-network count stops
+  at the rule's 10 through the partial index `inquiry_iph_open` (created by the sweep, `IF NOT EXISTS`; campaign
+  rows are not in it, so it costs no write for them and about 2 for each other inquiry), the purge and counter
+  clean-ups read a date range, digests count their queue only when due, and the held digest no longer re-assigns
+  `confirm` (it was always `skipped:held`). Every result is the same as before: `tests/contact.test.mjs` compares
+  each new query with the old one on random databases, and the capacity simulation (owner's private folder,
+  `ads/lead-forms-maint-2026-12-19/`) measured both at 30–400 days and in five bot floods. If D1 ever refuses the
+  index, everything still works, only with more reads. **Writes are the scarce resource** (100,000 a day; about 14
+  per stored submission): about 25,000 POSTs in one UTC day from an unrecognised flood would reach the limit, after
+  which inquiries go to the direct-email fallback until midnight UTC. Don't add indexes or per-submission writes
+  without counting them.
+- **Recovering an undelivered inquiry.** After 7 days of failed retries an inquiry is marked `failed`; its contents
+  are kept (only delivered ones are purged) and the health check stays red. Fix the mail problem, then in Cloudflare
+  → Storage & Databases → D1 → the database bound as `CONTACT_DB` → Console run
+  `UPDATE inquiry SET status = 'pending', next_try = 0 WHERE status = 'failed';` — the next request to `/api/contact`
+  (at the latest the 30-minute health check) delivers them with a "Delayed" banner (tested). To read them directly:
+  `SELECT ref, created, payload FROM inquiry WHERE status IN ('pending', 'failed');`.
+- **No wording under the forms (owner, 2026-12-16):** "remove any wording under the forms; no need to give any type
+  of disclaimer". Nothing follows a lead form's Send button: no privacy notice, no response-time line, no links. The
+  site footer keeps the Privacy policy and Your privacy choices links on every page. site_guard check 19 enforces it.
+- **Tests: `node --test tests/contact.test.mjs tests/contact-form-client.test.mjs`** (D1 = real SQLite via
+  `node:sqlite`, Node 22.5+; Graph mocked, any other outbound call fails the test; the client file runs
+  `contact-form.js` in a vm sandbox with a small fake DOM). Then `site_guard.py`, a staging end-to-end test on the
+  branch preview (needs the Preview mail variables + a separate D1 `contact-staging` bound as `CONTACT_DB`) and a
+  **human** submit on a phone (cellular) and a desktop; confirm the info@ notification shows the attribution block.
+- **Old deployments keep their old code and credentials.** Every Cloudflare Pages deployment stays reachable at
+  `<hash>.plsmain.pages.dev` with the Functions and environment variables it was built with. Deployments from
+  before 2026-12-15 still verify Turnstile (`TURNSTILE_SECRET_KEY` stays: the checkout uses it); the containment
+  for those is rotating that secret, then optionally deleting old deployments with the war-room tool
+  `seo/reports/program/phase-g/delete-old-pages-deployments.py` (dry run first). Never roll back to a deployment
+  built before a rotation. A v5 deployment's `*.pages.dev` address labels everything `[STAGING]` (separate caps).
+- **First touch on ad pages without a form (2026-12-07, decision A).** `/it-help-desk`, `/cloud-services`,
+  `/cybersecurity-services`, `/ai-automation-services` and the home page load `contact-form.js` only so the first
+  touch is recorded; a visitor who goes on to `/contact` keeps the ad attribution. Keep the tag if those pages are
+  rebuilt, and add it to any new ad or sitelink destination that has no form. Added 2026-12-28 to `/about`,
+  `/backup-disaster-recovery` and `/microsoft-365-support-los-angeles`, and 2026-12-29 to
+  `/how-to-choose-managed-it-provider-los-angeles` and `/why-pro-link-systems` (sitelink pages that had been missed).
+- **Ad click ids follow advertising consent (2026-12-07; privacy policy section 7).** `contact-form.js` and
+  `/api/contact` keep `gclid`/`gbraid`/`wbraid`/`msclkid` (and `_gl`) only while advertising measurement is allowed
+  (`plsConsent.ads()`: off for Global Privacy Control, a saved opt-out and the EEA until accepted). Otherwise they
+  are not stored, not sent and stripped from the landing page, referrer and other URL fields. The server also
+  honors `Sec-GPC: 1` and `ad_measurement=off`. Campaign tags (`utm_*`) are always kept. The form itself never
+  depends on consent: it sends either way. **The checkout follows the same rule since 2026-12-29:** `checkout.js`
+  drops and strips the ids the same way (a saved opt-out also counts when consent.js did not load or another tab
+  saved it), looks again when the order is submitted, and sends `source.ad_measurement` = `on` or `off`; the server
+  stores a `gclid` with an order only with an explicit `on` and never with `Sec-GPC: 1` (`cleanSource` in
+  `assessment-base.js`, `start.js`). The flag itself is never stored, the order schema is unchanged, and an order
+  never depends on attribution. Tests: `tests/checkout-consent.test.mjs`.
+- Every notification carries **"How they found us"** (channel, landing page, first referrer, UTMs,
+  gclid/msclkid, approx. location, device) from the session's first touch (`sessionStorage.pls_first_touch`).
 - Ads landing page (`/managed-it-services`) + home: Hotjar + Clarity load on the
   first scroll/tap/key or after 6 s (main-thread time = Ads landing-page experience).
   Keep `/managed-it-services` LA-focused — it is the Google + Microsoft Ads landing
@@ -316,11 +570,10 @@ fail-safe and measured; keep them that way:
 - **City pages carry the shared form (2026-11-11).** All 39 location pages
   (`managed-it-services-*.html` + `it-support-burbank.html`) have the standard lead form in
   a `#talk-to-us` section above the FAQ (styles in `/lead-form.css?v=…`, handler
-  `/contact-form.js?v=…` + Turnstile), and their hero / CTA-band "free assessment" buttons
+  `/contact-form.js?v=…`), and their hero / CTA-band "free assessment" buttons
   scroll to it instead of sending people to /contact. `gen_location_pages.py` emits the same
-  section and anchors. **Check 19 now fails any page with a Turnstile form that does not load
-  `/contact-form.js?v=` and the Turnstile script** (contact.html excepted: it has its own
-  inline handler): without them the form POSTs to the page itself and the lead is lost.
+  section and anchors. **Check 19 fails any lead form without `action="/api/contact"` or on a page that
+  does not load `/contact-form.js?v=`.**
 - **City pages are paid landing pages too (2026-11-14).** Google Ads city keywords
   ("it support pasadena") now land on the matching city page instead of
   `/managed-it-services`. Keep each city page's `#talk-to-us` form, `contact-form.js` and
@@ -463,6 +716,68 @@ generator (blog, GBP posts, social, SEO engine).
   the blog runs weekly (Tuesday 16:00 UTC); `llms.txt` service descriptions are claim-free;
   the SEO engine's content-gap list no longer includes CMMC / NIST / ITAR / GCC High.
 
+## Assessment coverage in words — PERMANENT RULE (owner, 2026-12-28)
+
+Three things are separate measurements and are never mixed up:
+1. a **rule definition**: a check that exists in the assessment software;
+2. an **evaluated control**: a check that could be carried out in one client's environment. It depends on the client's
+   licensing, the permissions granted and the configuration data available, so it differs from client to client;
+3. a **finding**: what the client sees in the report.
+
+- **Never advertise numerical assessment coverage** (a count of controls, checks, settings, rules or policies, or how many
+  were completed or follow a published baseline) unless the figure is supported by documented evidence AND applies to the
+  service being advertised. The one documented figure is the Microsoft 365 assessment's **13 areas**: each area has
+  controls that are evaluated at every licence level. It never applies to Google Workspace.
+- **Say it in words:** "key security controls across identity, email, sharing and devices". Where it helps, add that what can
+  be assessed depends on licensing, permissions and the configuration data available, and that anything that can't be
+  assessed is listed as not assessed.
+- **CISA SCuBA:** the Google Workspace alignment is partial. "Most of the controls correspond to a policy in the CISA SCuBA
+  security baselines" is accurate; never certified, endorsed, complete or guaranteed, and never a count.
+- **Scope:** website pages, articles, social posts, ads and ad handoffs, sales material and every generator.
+- **How it holds:** `assessment_claims.py` finds a numeric coverage claim and puts it into words. `content_studio.py`,
+  `generate_blog.py`, `announce_blog.py` and `gbp_backfill.py` run it before anything is rendered or published, so a stray
+  number is reworded and never holds a post back. `site_guard.py` check 25 runs the same detection on every page and on
+  the generators' own inputs (facts, standards, backlog, queued announcements, `llms.txt`). Its `COVERAGE_LATER` list
+  names the pages that still carried a number on 2026-12-28. The list goes away with the scheduled content release that
+  corrects the last of them; never add a page to it to make a build pass.
+
+## Google rating and review count (2026-12-08)
+
+- **One source of truth: `data/google-reviews.json`** (`ratingValue`, `reviewCount`, `placeId`). Never type the
+  rating or the count into a page, a meta description or a generator. Pages get them from the data file via
+  `python google_reviews.py stamp`; generators call `google_reviews.rating_text()` / `count_text()`
+  (`gen_location_pages.py` does).
+- **Known phrasings only** (`google_reviews.PHRASES`): "Rated X/5 on Google" / "Rated X on Google", "X · Average
+  Google rating", "Google rating … X out of 5", stat blocks "X … Rated on Google", and "N Google reviews" for a
+  count. On 2026-12-08: 34 copies of the rating in 26 files (12 visible on 9 pages, 22 meta tags on 18 pages).
+  `python google_reviews.py list` prints every copy (file, line, value, visible/meta).
+- **Review count on high-intent pages only** (Brian, 2026-12-08): "4.9★ average Google rating from 43 Google
+  reviews", the count linked to the Google reviews page (`https://share.google/ab8YpK16DxCYbt1Hd`), on the home page
+  (hero fact + reviews block), `/managed-it-services` (hero fact), `/why-pro-link-systems` (testimonials lead),
+  and as a `hero-note` line under the hero buttons on `/managed-it-services-pricing-los-angeles`, Woodland Hills,
+  Downtown LA and (Brian, 2026-12-14) `/managed-it-services-los-angeles`, plus (Brian, 2026-12-17) the hero badge on
+  the IT Support Ads landing page `/business-it-support`, and (Brian's brief, 2026-12-20) the hero badge on the Cloud
+  Services Ads landing page `/los-angeles-cloud-services`, and (Brian's briefs, 2026-12-21 and 2026-12-25) the hero
+  badges on the two assessment Ads landing pages, `/microsoft-365-security-assessment-us` and
+  `/google-workspace-security-assessment-us`. Visible copy only: meta descriptions keep "Rated X/5 on Google" without a count. Never add a
+  count or rating to blog posts, legal/privacy pages or the security-assessment / self-service pages (the only
+  exceptions are those two Ads landing pages, at Brian's explicit request; `/m365-security-assessment`,
+  `/google-workspace-security-assessment`, `/self-service` and their order pages stay without). The star is
+  an inline `aria-hidden` SVG directly after the number (a typed ★ there would break the "X average Google
+  rating" phrasing). Downtown LA is a `gen_location_pages.py` page, but its body is hand-edited (the generator
+  never rewrites an existing page without `--force`).
+- **Enforced by `site_guard.py` check 23**: a copy that differs from the data file, an unrecognised phrasing of our
+  Google rating or count, or a number in generator code fails the build. Fix with `stamp` or rephrase the copy;
+  never weaken the check. Its look-alike detector skips generated `blog/` articles (known phrasings are still
+  checked there) so a post about someone else's ratings can't block the blog bot.
+- **Daily sync:** `.github/workflows/google-reviews-sync.yml` fetches Google's numbers (Places API (New) when
+  `GOOGLE_PLACES_API_KEY` is set, else the Business Profile API with the existing `GBP_*` secrets) and, when they
+  changed, opens a PR that auto-merges after `guard`, like the blog bot. More reviews or a new average update
+  automatically; FEWER reviews change nothing and fail the run (re-run with `accept_decrease=true` if real).
+  Manual update: `python google_reviews.py set --rating R --count N`. Setup: `GOOGLE_REVIEWS_SETUP.md`.
+- **Still no `aggregateRating`** (check 20). The markup removed on 2026-11-10 from 10 pages carried a stale
+  hardcoded `"reviewCount": "37"`.
+
 ## SEO / local-search push (2026-10-14)
 
 - **City-page titles/H1s are dual-intent**: "Managed IT Services & IT Support {City} |
@@ -475,7 +790,9 @@ generator (blog, GBP posts, social, SEO engine).
   inherit the formula — write new entries' title/meta in the same dual-intent form
   (<=60 / <=155 rendered chars). Sync method: copy live page values INTO CITIES
   (the live page is the source of truth), never the reverse.
-- **Cannibalization split**: `/managed-it-services` (hub) owns "Managed IT Services
+- **SUPERSEDED 2026-12-14** by "Ads landing page vs organic Los Angeles page" (end of this file): the
+  Ads landing page is now noindexed and every organic link points to `/managed-it-services-los-angeles`.
+  History: **Cannibalization split**: `/managed-it-services` (hub) owns "Managed IT Services
   Los Angeles"; `/managed-it-services-los-angeles` owns "IT Support Los Angeles". The
   hub was **"Crawled – currently not indexed"** (Google treated it as a duplicate of
   the LA page) despite 142 inbound links. Fixed by differentiating it (title/H1, a
@@ -483,9 +800,10 @@ generator (blog, GBP posts, social, SEO engine).
   the FIRST footer "Services" link site-wide plus a homepage link. **Request
   Indexing must be done in the GSC UI** — the API's URL Inspection is read-only.
 - Meta descriptions use only verifiable hooks: flat-rate, "no long-term contracts"
-  (never "no contracts" — there is an MSA), since 1999, "Rated 4.9/5 on Google"
-  (the live GBP rating). No aggregateRating markup: Google ignores self-serving
-  review stars on LocalBusiness/Organization.
+  (never "no contracts" — there is an MSA), since 1999, "Rated X/5 on Google"
+  (the live Google rating from `data/google-reviews.json`; never type the number, see
+  "Google rating and review count" below). No aggregateRating markup: Google ignores
+  self-serving review stars on LocalBusiness/Organization.
 - Every city page now carries Speakable, office GeoCoordinates (34.1684, -118.5997
   = the HQ; never fake per-city coords), a "Nearby service areas" section and a
   `/case-studies` proof link. `update_site_links.py` NEARBY_ADD only appends to
@@ -563,9 +881,9 @@ that I would like to host on our site similarly". Every app follows this one pat
   Re-measure before adding another menu item; `bump_shared_css.py <date>` after any `_shared.css` change.
 - **Where the assessments are promoted (Microsoft 365 2026-11-20; Google Workspace added 2026-11-30 at
   Brian's request: "the home page has a banner about assessment which only displays microsoft").**
-  Every claim matches the product pages: Microsoft 365 about 80 controls / 13 areas, Google Workspace
-  about 60 controls (CISA SCuBA-aligned) / 10 areas; both read-only, findings by severity, checked by
-  our team, review call, $2,500, remediation quoted separately.
+  Every claim follows "Assessment coverage in words": Microsoft 365 key security controls across 13
+  areas; Google Workspace key security controls, most of them matching a CISA SCuBA policy; both
+  read-only, findings by severity, checked by our team, review call, $2,500, remediation quoted separately.
   - BOTH platforms (one button per platform: visible text "Microsoft 365" / "Google Workspace", full
     product name in `aria-label`, so the label never wraps at 360px; equal widths via `min-width:200px`
     in rows, or a `flex-direction:column` wrapper when stacked): home page `.pl-feature-strip` after the
@@ -597,7 +915,8 @@ that I would like to host on our site similarly". Every app follows this one pat
 - **Shared front end.** `/assets/apps/apps.css` + `/assets/apps/checkout.js` (versioned `?v=`, bump
   on change). The order form is `<form data-checkout-product="<slug>" data-value data-currency>` with
   Turnstile; the thank-you page is `[data-checkout-thankyou]` with `[data-state]` panels. The script
-  records first touch exactly like `contact-form.js` (`sessionStorage.pls_first_touch`).
+  records first touch exactly like `contact-form.js` (`sessionStorage.pls_first_touch`; ad click ids only while
+  advertising measurement is allowed, see "Ad click ids follow advertising consent").
 - **Payment is embedded (2026-11-20, Brian: keep customers on our branded page).** After `start`,
   checkout.js hides the form and shows a "Payment" step below it: Authorize.net's hosted form in an
   iframe (token posted into it), the order summary stays beside it. Authorize.net only lets us set
@@ -652,7 +971,9 @@ that I would like to host on our site similarly". Every app follows this one pat
   naming the customer (sales follow-up; no alarm); held by a fraud filter -> an email to approve or
   decline it in Authorize.net, and approving it (event `fraud.approved`) hands the order off
   automatically; processing error -> log only; anything else or a wrong amount -> "needs a look"
-  email; a SECOND, different payment for an already-paid order -> "refund one" email. Hand-offs
+  email; a SECOND, different payment for an already-paid order -> "refund one" email. Every order
+  handed off gives Pro Link one "New paid order" email at once, and an order whose payment is verified
+  is kept for 45 days even if its hand-off fails (an unpaid one: 7 days). Hand-offs
   are idempotent (paid flag + KV lock + existing-issue check; the M365 agent also closes a second issue
   for an order_id it already has, and blocks concurrent duplicates, without registering or emailing
   anything; agent spec updated to these endpoints in commit ed90fac); the GitHub hand-off refuses to post
@@ -667,6 +988,14 @@ that I would like to host on our site similarly". Every app follows this one pat
   Google Workspace = "Purchase - Google Workspace Security Assessment" (id 7924513097, same settings, primary)
   = `AW-1068497497/PuDcCMny2cIdENn0v_0D` (2026-11-30). Add each new action to `primary_actions` in the
   war-room `ads/verify_config.py` and to `ACTION_CATEGORY` in `ads_engine/rules.py` ("purchases").
+- **Order watch:** `/api/checkout/watch` (logic `functions/_lib/checkout/watch.js`), asked every 5 minutes by
+  an outside timer. It compares the payments captured at Authorize.net (hourly), the stored orders and the
+  hand-off issue, and emails Pro Link when a paid order wasn't taken in after 15 minutes, 4 hours, 24 hours,
+  then once a day. It answers 200, or 503 while an order is late or a check can't run (so the timer warns by
+  itself), and never says more. A captured payment whose notification never came, or whose hand-off failed, goes
+  through `processPayment` (the webhook's own code) again, hourly; an order can't be handed off twice. No charge,
+  intake or customer email ever comes from it. The address is public, so calls must stay cheap: storage list,
+  Authorize.net and hand-off attempts run once an hour for the whole site (`hourly`), never once per call.
 - **Google Ads (2026-11-20, Brian):** campaign "ProLink M365 Security Assessment US 2026" (id
   24528974813): Search only, US presence, English, Manual CPC max $10, $10/day, 16 exact/phrase
   keywords, 40 negatives (the account's compliance list + DIY/jobs/training), one RSA with product-page
@@ -696,7 +1025,13 @@ that I would like to host on our site similarly". Every app follows this one pat
   Bookings), in a new tab; write the URL's `@` as `%40` so Cloudflare Email Address Obfuscation
   can't rewrite it; clicks = GA4 `book_call_click`); Pro Link approves every engagement (full refund if declined); access is
   read-only by app consent only; never suggest giving us an account or a password. Numbers quoted
-  from the sample report are labelled sample data.
+  from the sample report are labelled sample data. **Both sample PDFs carry the owner's note (2026-12-29)** as the last
+  paragraph of the page-1 introduction: "The figures in this sample describe a fictitious environment. In a real
+  assessment, the number of controls evaluated depends on your Microsoft 365 licensing [Workspace: Google Workspace
+  edition], permissions granted, available configuration data and environment." The agent's own copies do not have it:
+  after a new sample is copied in, add it again. Page pictures (pages 1-3): 110 dpi, 935 and 600 px wide, WebP quality
+  82 (Microsoft 365) and 86 (Workspace), same file names; when a picture changes, raise its `?v=` in the four pages'
+  `<img>` tags (pictures are cached for 30 days).
 - **App #2, Google Workspace Security Assessment (2026-11-30; spec section "Google Workspace Security
   Assessment" of the agent's `docs/website-integration.md`).** Same rules, price, checkout, webhook,
   hand-off and `terms_version` 2026-11 as Microsoft 365 (the order page's authorization text is the
@@ -706,8 +1041,9 @@ that I would like to host on our site similarly". Every app follows this one pat
   page: Google has no redirect for this step); order ids `GWS-YYMMDD-XXXX`; `access_method`
   `google_dwd`; a REQUIRED `google_admin_email` (label "Your Google Workspace super admin's email",
   help "The person who will authorize read-only access. We never ask for a password."); domain label
-  "Google Workspace email domain". Copy facts (agent spec): about 60 controls aligned with the CISA
-  SCuBA Google Workspace baselines; access in about three minutes: the super admin authorizes Pro
+  "Google Workspace email domain". Copy facts (agent spec): key security controls, most of them matching a
+  policy in the CISA SCuBA Google Workspace baselines (never a number, see "Assessment coverage in words");
+  access in about three minutes: the super admin authorizes Pro
   Link's read-only service account in admin.google.com > Security > Access and data control > API
   controls > Manage Domain Wide Delegation; the client ID and scopes come only in the agent's email
   (never on the site); every permission read-only, no access to email or file content; removing
@@ -748,7 +1084,8 @@ that I would like to host on our site similarly". Every app follows this one pat
   and to the globs of `bump_shared_css.py`, `chrome/company_name.py`, `chrome/refine_wording.py` and
   `chrome/update_messaging.py` (product page in its SKIP list); (6) tests: `node --test
   tests/checkout.test.mjs` (app #1: validation, signatures, idempotency, payment states, privacy guard,
-  alerts) and one file per app like `tests/checkout-gws.test.mjs`; then `site_guard.py`,
+  alerts), `tests/checkout-consent.test.mjs` (consent matrix: add the new app to its `PRODUCTS`) and one file per
+  app like `tests/checkout-gws.test.mjs`; then `site_guard.py`,
   `chrome/link_check.py`, `chrome/golive_check.py --seo`, and an Authorize.net SANDBOX order end to end
   before production (Cloudflare Pages project `plsmain`: a pushed branch previews at
   `https://<branch>.plsmain.pages.dev` with the Preview variables; the sandbox webhook points there;
@@ -807,8 +1144,8 @@ that I would like to host on our site similarly". Every app follows this one pat
     or registry change; `--check` validates the registry. Existing posts keep their head byte-for-byte except
     the BlogPosting author node, the breadcrumb label ("Insights") and the old inline blog `<style>`; the body
     between `<!-- PL:BODY -->` markers is never rewritten. Illustrations are generated SVGs
-    (`chrome/insight_art.py` -> `assets/insights/<slug>.svg`); og:image stays `/logo.png` (GBP backfill posts
-    og:image as a photo, so it must stay raster).
+    (`chrome/insight_art.py` -> `assets/insights/<slug>.svg`); og:image stays `/logo.png` (social link
+    previews need a raster image; since 2026-11-30 the GBP backfill no longer uses og:image at all).
   - **Attribution rule (Brian):** a post shows Brian Shad as author only when its entry has `"author":
     "brian-shad"` AND `approved_by`; everything else is published under the organization. New posts default to
     the organization.
@@ -883,7 +1220,8 @@ that I would like to host on our site similarly". Every app follows this one pat
     Consultation" (free, no obligation); a tap-to-call button shows in the header below 920px. The consultation is never
     called an assessment; the Microsoft 365 and Google Workspace Security Assessments are the separately priced products.
   - **Lead forms:** contact page and the Ads landing page have an optional "Number of users" select named `firm_size`,
-    which `functions/api/contact.js` already writes into the lead email. Only name and email are required.
+    which `functions/api/contact.js` already writes into the lead email. Only an email address or a phone number is
+    needed (2026-12-16).
   - **Service pages:** the hero sentence leads with the business benefit; titles, H1 keywords, technical sections and
     structured data are unchanged. Small-business questions sit in the home and outsourced IT FAQs (structured data equal
     to the visible text).
@@ -899,7 +1237,8 @@ that I would like to host on our site similarly". Every app follows this one pat
     with the supporting line it carried in iteration 5. Tenure is written as a start year: Waverly since 2003, Snitzer since
     2006, Cunico since 2012, Cooke's since 2022 (no elapsed-year counts that go stale).
   - **Insights:** the t90 Copilot governance article was merged into t49 and 301s to it; t89 stays (owner/CFO decision).
-  - **Link labels:** "Fully Managed IT" means `/services#managed-it`; "Managed IT Services" means `/managed-it-services`;
+  - **Link labels:** "Fully Managed IT" means `/services#managed-it`; "Managed IT Services" means
+    `/managed-it-services-los-angeles` (since 2026-12-14; `/managed-it-services` is the noindexed Ads landing page);
     "Outsourced IT department" means `/outsourced-it-services-los-angeles`.
   - **_redirects order:** every static rule above the first splat/placeholder rule (Cloudflare: 2,000 static + 100
     dynamic). Mixed in higher up, Cloudflare silently ignored every rule after the 100th (62 rules, live site included).
@@ -962,3 +1301,227 @@ that I would like to host on our site similarly". Every app follows this one pat
   war-room `seo/reports/program/phase-g/redirect-map-2026-11-25.md`.
 - **Reports and data stay private:** the program report, baseline and audits live in the war-room repo
   (`seo/reports/program/`, `seo/baseline/`), never in this public repo.
+
+## Ads landing page vs organic Los Angeles page (2026-12-14, Brian)
+
+- **`/managed-it-services` is the Google Ads landing page only.** `<meta name="robots" content="noindex, follow">`
+  with its self-referencing canonical kept (never noindex plus a canonical to another page). It is not in
+  `sitemap.xml` or `llms.txt` (guard checks 11 and 18 enforce both) and nothing organic links to it: not the footer,
+  the menu, page or post bodies, or the generators. Ads keep it as their final URL; noindex does not stop ads from
+  serving or AdsBot from checking the page. Never delete it or its `_redirects` rule, and tell the Ads session
+  (war-room `ADS_HANDOFF_FROM_WEBSITE.md`) before changing its URL, form or tags.
+- **`/managed-it-services-los-angeles` is the one organic page** for "managed IT services Los Angeles" and "IT support
+  Los Angeles": `index, follow`, self canonical, in `sitemap.xml` and in `llms.txt` (Services "Managed IT Services" and
+  Locations "Los Angeles (flagship)"). Keep "Managed IT Services" in its title so the term keeps an indexable page.
+- **Where links point:** the footer "Managed IT Services" link (`chrome/footer.html`); city pages' "See all Los Angeles
+  managed IT service areas" -> `/managed-it-services-los-angeles#areas-heading` (`gen_location_pages.py`); "Schedule a
+  Technology Consultation" buttons on pages without a form -> `/managed-it-services-los-angeles#talk-to-us`; contextual
+  "managed IT" links in pages and posts -> the LA page (`generate_blog.py` link list). On the LA page itself the
+  "Managed IT & Help Desk" card links `/it-help-desk` and "See all" jumps to `#areas-heading`.
+- **Social CTAs:** `content_studio.CTA_ALIASES` sends a CTA aimed at `/managed-it-services` to the LA page.
+- **LA page copy:** clients of "about 10 to 200 employees, with or without internal IT staff" (the positioning on
+  `/managed-it-services` and the batch 1 pages); the review count as a `hero-note` (see "Google rating and review
+  count"); the block listing Downtown LA, Hollywood, Koreatown and West LA is headed "Neighborhoods & Business Districts
+  We Serve Across Los Angeles" (they are inside the city, so never "beyond" or "just outside" it).
+- Supersedes the 2026-10-14 "Cannibalization split".
+
+## IT Support Ads landing page (2026-12-17, Brian's brief; released 2026-12-18 with his approval)
+
+- **`/business-it-support` is the Google Ads landing page for the "IT Support - Problem Aware" ad group**, built the
+  same way as `/managed-it-services` (rules above apply word for word): `noindex, follow` with its self canonical, not
+  in `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused header and footer (`OWN_CHROME` in
+  `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads session is told before its URL, form
+  or tags change. Brian approved (2026-12-18) pointing ad 817871909747 here once the live page passed verification;
+  only the Ads session makes that change.
+- **`/it-help-desk` stays the organic help desk page** (`index, follow`, in the shared menu and footer, the Phase H
+  keyword-map owner for "IT help desk"). The Ads page was split off rather than rewriting it so its rankings, internal
+  links, redirects and backlink are untouched (organic baseline: war-room `ads/it-support-lp-2026-12-17/`).
+- **Owner-approved hero copy (2026-12-17):** H1 "Fast Business IT Support & Help Desk in Los Angeles"; subheadline
+  "Tired of waiting hours for ticket callbacks or offshore escalations? Get fast US-based engineering
+  support—built for LA businesses with 10 to 200 employees."; proof strip "15-minute average ticket first-response
+  time", "90% first-contact resolution", "24/7 response for managed-service clients" (F003, F004, F001; Brian approved
+  showing all three in full); the synced Google rating badge with "Serving LA since 1999"; "Call Now: 1-800-890-6133".
+- **Form:** the standard v5 lead form (one per page, `/contact-form.js`, `/api/contact`): Full name (optional),
+  Company name (optional), Email, Phone, Message (optional); email OR phone is the only requirement; button "Speak
+  With an IT Expert". No employee-count, business-email or qualification questions on this page.
+- **Tags:** the same set as `/it-help-desk` (consent, Google tag for Ads + GA4, UET, the click-to-call conversion). No
+  Hotjar or Clarity. SiteFootprint loads through `consent.js` here as on every page (next section).
+
+## Cloud Services Ads landing page (2026-12-20, Brian's brief; released 2026-12-20, REL-20261220-C)
+
+- **Reference implementation (Brian, 2026-12-20):** `/los-angeles-cloud-services` and `/business-it-support` are the two
+  standardized PPC landing pages. The remaining Ads landing-page projects copy their structure: own header and footer,
+  hero with the form beside it, trust strip, three problem/delivery/benefit cards, pain-to-resolution table, approved
+  local proof, FAQ, closing CTA, the unchanged v5.6 form with a hidden `source_page`, and the same tags.
+- **`/los-angeles-cloud-services` is the Google Ads landing page for the "Cloud Services LA" ad group**, built the same
+  way as `/business-it-support` and `/managed-it-services` (rules above apply word for word): `noindex, follow` with its
+  self canonical, not in `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused header and footer
+  (`OWN_CHROME` in `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads session is told before
+  its URL, form or tags change. Only the Ads session moves the ad's final URL, and only after Brian approves.
+- **`/cloud-services` stays the organic cloud page** (`index, follow`, in the menu, footer, `sitemap.xml` and
+  `llms.txt`); its content, metadata, structured data, links and redirects are untouched, and the campaign sitelink
+  "Cloud Solutions LA" keeps pointing there. `/cloud-migration-services-la` was rejected as the URL: the `_redirects`
+  rule `/cloud-migration*` sends it to `/cloud-services`.
+- **Owner's hero copy (2026-12-20):** H1 "Los Angeles Cloud Services, Migration & Management"; subheadline "Secure
+  Microsoft 365, Azure, hybrid cloud infrastructure, and restore-tested cloud backups for Los Angeles and Woodland
+  Hills businesses with 10 to 200 employees."; "Call Now: 1-800-890-6133"; CTA "Request a Free Cloud Consultation"
+  (never a free assessment or a free migration plan); trust strip "15-minute average ticket first-response time"
+  (F003: a ticket metric, never a response promise for new inquiries), "Since 1999" (F012), "24/7 response for
+  managed-service clients" (F001); the synced Google rating badge.
+- **Claims:** capability cards in the order cloud & hybrid migration, Microsoft 365 & Azure administration, cloud
+  backup & disaster recovery (Azure infrastructure leads; Microsoft 365 licensing never does). No zero-downtime promise
+  (the only "zero downtime" is the Cooke's engagement wording F018 approves), no "immutable" (Brian 2026-12-20: only
+  for a backup service that a verified fact says is configured that way; no fact does yet), no recovery-time
+  guarantee, no pricing, no savings figures; products named exactly as F021. Client proof: CR&R, Snitzer and Cooke's in
+  their `editorial/clients.json` wording (F018), with no links off the page. Snitzer's card also gives its approved
+  `metric` ("over 90% of the firm's environment runs on Microsoft Azure"; Brian 2026-12-20): one client's result,
+  never a promise to a prospect.
+- **Form:** the standard v5.6 lead form (`/contact-form.js`, `/api/contact`, both unchanged): Full name (optional),
+  Email, Phone, Company name (optional), Message (optional; placeholder "Tell us about your cloud environment, migration
+  plans or current IT challenges."); email OR phone is the only requirement; button "Request a Free Cloud
+  Consultation". A hidden `source_page` = `los-angeles-cloud-services` (the contact page's pattern) names the page in
+  the notification and the database even when JavaScript is off.
+- **Tags:** the same set as `/cloud-services` and `/business-it-support` (consent, Google tag for Ads + GA4, UET, the
+  click-to-call conversion). No Hotjar or Clarity; SiteFootprint through `consent.js` as on every page.
+- **Release decisions (Brian, 2026-12-20):** the visitor confirmation email keeps the frozen "Free IT Consultation"
+  wording (no cloud-specific template); inquiries from this page are the `cloud_services` family in the war-room lead
+  ledger (no change to conversion definitions or form processing).
+
+## Microsoft 365 Security Assessment Ads landing page (2026-12-21, Brian's brief; live since 2026-12-22, REL-20261221-A)
+
+- **`/microsoft-365-security-assessment-us` is the nationwide Google Ads landing page for the "ProLink M365 Security
+  Assessment US 2026" campaign's Microsoft 365 ads** (live since 2026-12-22; moving the ads' final URLs needs
+  Brian's separate approval). Built like the two reference pages above (those rules apply word for word): `noindex,
+  follow` with its self canonical, not in `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused
+  header and footer (`OWN_CHROME` in `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads
+  session is told before its URL, form or tags change. Only the Ads session moves the ads' final URLs, and only after
+  Brian approves.
+- **`/m365-security-assessment` stays the organic product page** (`index, follow`, in the menu, footer, `/self-service`,
+  `sitemap.xml` and `llms.txt`): its content, metadata, Service structured data, canonical, links, redirects and its
+  order, thank-you and access-granted pages are untouched. `/m365-security-assessment-us` was rejected as the URL: it
+  starts with the product page's path, so GA4 and landing-page filters (and any future `/m365-security-assessment*`
+  rule) would lump the two together; the chosen URL matches the H1 and the "microsoft 365 security ..." keywords.
+- **Purchase first.** Unlike the consultation pages, the main action is buying: every order button is a same-tab link
+  to the existing `/m365-security-assessment/order` (price, form, Turnstile, Authorize.net, webhook, admin consent and
+  automation all unchanged). The page never copies the checkout, never fires `begin_checkout` or `purchase`, and never
+  makes the inquiry form a step before buying. Attribution: `/contact-form.js` writes the session's first touch
+  (`pls_first_touch`, consent rules included) on this page, and the order page sends it with the order, so the order
+  records this landing page, its UTMs and the gclid. `/assets/apps/checkout.js` (same version as the product page)
+  loads here only to count Bookings clicks (`book_call_click`). Second action: "Discuss Your Assessment" (the same
+  Bookings link as the product page, a free 30-minute Teams call); third: the inquiry form and the phone.
+- **Owner's hero copy (2026-12-21):** H1 "Microsoft 365 Security Assessment for US Organizations"; subheadline
+  "Identify security gaps across Microsoft 365, Microsoft Entra ID, Conditional Access, MFA and Exchange Online before
+  they become business risks." (the brief's "Entra ID" with Microsoft's full product name); "A comprehensive,
+  read-only security assessment built for organizations with 10 to 200 employees across the United States." ("built
+  for": never an eligibility limit; the order form takes every size at one price, and the FAQ says so); the order card
+  "$2,500 One-Time Assessment" (never $1,999, discounts, financing, urgency or guarantees). Trust strip: the 13
+  areas and read-only (F022), since 1999 (F012), the synced Google rating, "In-house, US-based engineering team"
+  (F002/F007/F008), "Detailed security report included". Nationwide and remote, no site visit: never Los Angeles,
+  the 15-minute figure or 24/7 on this page; the headquarters address appears in the footer only, and the
+  Organization structured data is the site-wide block, unchanged.
+- **Claims (F022's publishing rule applies in full):** five categories group the product page's 13 areas; no
+  number of controls (owner, 2026-12-28; see "Assessment coverage in words"; never quote the sample report's counts or
+  the number of rules); deliverables as the
+  product page and the report template show them: "Executive summary and overall risk rating" (never "Executive Risk
+  Scorecard"), "findings prioritized by severity" (never "prioritized recommendations", fix instructions, a
+  remediation plan or a roadmap); a configuration review, never a penetration test, compliance audit or
+  certification; never a "free assessment" (only the review call is complimentary; the consultation is free and
+  separate); the Microsoft trademark and non-endorsement notice in the footer. No testimonials: none is documented
+  for the assessment. "Office 365" appears only in the FAQ "Is this an Office 365 security assessment?" (for the
+  campaign's "office 365 ..." keywords) and in the footer's trademark notice. The FAQ says "many" Microsoft plans that
+  were called Office 365 now carry the Microsoft 365 name, because Office 365 E1, E3 and E5 keep the name (Microsoft
+  Learn, "Microsoft 365 and Office 365 plan options"), and it makes no claim about which plans the assessment supports.
+  Elsewhere the copy says Microsoft 365, never M365 or O365.
+- **Form:** the standard v5.6 lead form (`/contact-form.js`, `/api/contact`, both unchanged), below the sample report
+  for visitors with questions: Full name (optional), Email, Phone, Company name (optional), Message (optional;
+  placeholder "Tell us about your Microsoft 365 environment or security concerns."); email OR phone is the only
+  requirement; the intro ends "Please provide either your email address or phone number so we can reach you.";
+  button "Request a Consultation"; hidden `source_page` = `microsoft-365-security-assessment-us`. It never asks for
+  tenant details or credentials. The visitor confirmation email keeps the frozen "Free IT Consultation" wording.
+- **Tags:** the same set as `/m365-security-assessment` and the other Ads landing pages (consent, Google tag for Ads +
+  GA4, UET, the click-to-call conversion). The page has no checkout form, thank-you or consent markers, so it needs no
+  `pls-recording` meta (check 24); SiteFootprint loads through `consent.js` as on every page.
+
+## Google Workspace Security Assessment Ads landing page (2026-12-25, Brian's brief; staging, not released)
+
+- **`/google-workspace-security-assessment-us` is the nationwide Google Ads landing page for the "Google Workspace
+  Security Assessment" ad group** (staging until Brian approves a release). Built like the Microsoft 365 page above and
+  the other Ads landing pages (those rules apply word for word): `noindex, follow` with its self canonical, not in
+  `sitemap.xml` or `llms.txt`, nothing organic links to it, its own focused header and footer (`OWN_CHROME` in
+  `chrome/apply_chrome.py`; never add `pl.js` or the shared menu), and the Ads session is told before its URL, form or
+  tags change.
+- **`/google-workspace-security-assessment` stays the organic product page** (content, metadata, Service structured data,
+  canonical, links, `sitemap.xml`, `llms.txt`, order and thank-you pages untouched). The Ads page's URL is Brian's choice
+  and **starts with the product page's path, so every report, goal or redirect rule must match the exact path** (GA4:
+  "exactly matches", never "begins with" or "contains"). `_redirects` has only exact rules for the product page: keep it so.
+- **Purchase first**, exactly as on the Microsoft 365 page: every order button is a same-tab link to the existing
+  `/google-workspace-security-assessment/order` (price, form, Turnstile, Authorize.net, webhook, access step and
+  automation unchanged), never the Microsoft 365 order page. `/contact-form.js` writes the first touch the order page
+  sends with the order; `/assets/apps/checkout.js` loads only to count Bookings clicks (`book_call_click`,
+  `data-bookings-link="gws-security-assessment"`). Second action "Discuss Your Assessment" (a free 30-minute online call;
+  this page never says "Teams call"), third the inquiry form and the phone.
+- **No Microsoft wording on this page** (visible text, alt and aria text, metadata, structured data): no Microsoft 365,
+  Entra ID, Conditional Access, Exchange Online, SharePoint, OneDrive, Teams, Defender, Purview, Intune or Global
+  Administrator, and no link to the Microsoft 365 assessment. The Bookings address is the one functional exception.
+- **Owner's hero copy (2026-12-25):** H1 "Google Workspace Security Assessment for US Organizations"; the brief's
+  subheadline with "external Google Drive sharing" for "exposure" (the assessment reads sharing settings, not files); "A
+  comprehensive, read-only security assessment for organizations with 10 to 200 employees across the United States."
+  (positioning, never an eligibility limit: the FAQ says so); "$2,500 One-Time Assessment". Nationwide and remote: never
+  Los Angeles, the 15-minute figure or 24/7; the headquarters address appears in the footer only.
+- **Claims (F022's publishing rule applies in full).** Six categories; no number of controls or areas (owner, 2026-12-28;
+  see "Assessment coverage in words"). The note "When a control can't be assessed" says that coverage depends on the
+  edition, the permissions approved and the settings Google makes available. Add a capability only after
+  checking it against the assessment's current rules; the verified scope, and what to leave out, is in the private war-room
+  report (`ads/GWS_ASSESSMENT_LP_2026-12-25.md`). Drive means organization-wide sharing settings, never individual files or
+  their permissions. "Assessment aligned with applicable CISA SCuBA security baselines for Google Workspace" describes
+  partial alignment, so the copy says "most" and "does not cover every SCuBA policy"; never a CISA seal, endorsement or
+  certification, and never that the report lists SCuBA policies. The client reference (The Waverly School) uses its approved
+  `editorial/clients.json` wording and says it is separate from the assessment.
+- **Access wording:** the Super Admin authorizes read-only access in the Google Admin console (domain-wide delegation, about
+  three minutes; that figure is the access step only, never the assessment or the report). No access to the content of
+  email or files; it does read users, groups, admin roles, settings and the last 30 days of sign-in, admin and app activity.
+- **Icons:** Google's Gmail, Drive, Calendar and Chat icons from `assets/apps/brand` (artwork unmodified, on white, only
+  services the assessment covers) with the product page's trademark notice in the footer.
+- **Form, tags:** as on the Microsoft 365 page (standard v5.6 form, unchanged; hidden `source_page` =
+  `google-workspace-security-assessment-us`; placeholder "Tell us about your Google Workspace environment or security
+  concerns."; button "Request a Consultation"; the same tags; no `pls-recording` meta).
+
+## SiteFootprint session replay (2026-12-17, Brian; live since 2026-12-17, REL-20261217-A)
+
+SiteFootprint is Brian's own session-replay analytics (`https://sitefootprint.brian-shad.workers.dev/t.js`, public
+site key `bbc7d26683b74373e4a89882`; the key is not a secret). Brian chose (2026-12-17): every page, staged first,
+checkout pages excluded, privacy page unchanged.
+- **Loaded only by `/assets/js/consent.js`**, never by a tag pasted into a page (site_guard check 24). That puts it
+  on every page that carries consent defaults (all of them, generators included) and keeps it under the visitor's
+  analytics choice, the same rule as Hotjar and Clarity: on by default in the US, off in the EEA/UK/CH until the
+  visitor allows analytics, off after an opt-out in Your Privacy Choices, and never with Global Privacy Control.
+- **Ad click ids never reach SiteFootprint:**
+  - SiteFootprint's own script (live 2026-12-17, sha256 `1bfea255…`) keeps only the path and `utm_*` tags of page
+    addresses and referrers. In place of `gclid`, `gbraid`, `wbraid`, `dclid`, `msclkid` or `fbclid` it sends the ad
+    network's name (`meta.click`), and it records hidden form fields only as empty placeholders.
+  - The loader therefore no longer skips ad-click pages when advertising measurement is off: Brian lifted that rule on
+    2026-12-17.
+  - If SiteFootprint's script ever stops stripping click ids, put the rule back (ads consent off + a click id in the
+    address or referrer = skip the page). The forms keep their own rule (see "Ad click ids follow advertising
+    consent").
+- **Late:** it loads on the first scroll / tap / key press, or 6 s after the page has loaded, so it never competes with
+  the page (Core Web Vitals, Ads landing-page experience). It is injected with `data-require-consent="true"` and told
+  to start (`siteFootprint.consent()`) only after a fresh consent check; a choice that no longer allows it calls
+  `optOut()` at once and removes SiteFootprint's own `sf_optout` flag, so the visitor's saved site choice stays the
+  one source of truth.
+- **Masking:** SiteFootprint masks every form field. Text is recorded as shown, so the loader adds class `sf-mask` to
+  the lead-form thank-you panels (`.form-success` and the success-name elements), which show the visitor's first
+  name. Any new place that shows what a visitor typed needs `sf-mask` (asterisks) or `sf-block` (grey box).
+- **Checkout flow excluded:** a page with a checkout form (`data-checkout-product`), an order thank-you panel
+  (`data-checkout-thankyou`) or the Microsoft 365 access-approval step (`admin_consent`) carries
+  `<meta name="pls-recording" content="off">` (check 24): card payment happens there, and the order number and the
+  client's tenant ID ride in those addresses. The product pages (`/self-service`, the two assessment pages) record.
+- **Data:** SiteFootprint refuses `*.pages.dev` previews (its owner, 2026-12-17), so previews do not reach its data.
+  Bump `CONSENT_VERSION` in `chrome/apply_chrome.py` and run it whenever `consent.js` changes.
+- **Releasing a new `?v=`:** never request the new versioned script address on prolinksystems.com until a page's HTML
+  shows the new version. Pages ignores the query, so an early request returns the OLD file, and Cloudflare then caches
+  it under the new address for a day (`max-age=86400`). This happened at the 2026-12-17 release and was fixed with
+  `20261217b`.
+- **Privacy page:** left unchanged by Brian's decision (2026-12-17), although it names only Clarity and Hotjar as page
+  recorders "on some pages". Do not edit the privacy wording without his request.
+- Tests: `node --test tests/consent.test.mjs` (consent defaults unchanged + every loader rule).

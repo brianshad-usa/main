@@ -34,7 +34,8 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install anthropic beautifulsoup4
+        # pillow: brand_render.py saves the article's share cards (rendered by the runner's Google Chrome)
+        run: pip install anthropic beautifulsoup4 pillow
 
       - name: Generate and publish blog post
         env:

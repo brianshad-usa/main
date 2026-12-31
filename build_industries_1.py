@@ -7,6 +7,10 @@ Run:   python build_industries_1.py
 """
 import os, json, re
 
+raise SystemExit("build_industries_1.py is retired (2026-12-16): it still emits the pre-September EmailJS form, which "
+                 "must never return. The industry pages carry the v5 lead form; edit them directly "
+                 "(CONVENTIONS.md, 'Lead forms').")
+
 OUT = r"C:\Users\brian.shad\prolink-landing-page\main"
 
 # ─── CSS (identical to healthcare-it-services.html) ──────────────────────────

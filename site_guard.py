@@ -29,7 +29,7 @@ import json
 import glob
 import html as _html
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APEX = "https://prolinksystems.com"
@@ -340,55 +340,126 @@ else:
             V(18, name, f"indexable page missing from llms.txt (expected a link to {page_url(name)})")
 
 # --------------------------------------------------------------------------- #
-# 19: lead forms (2026-11-09, after genuine leads went 7 -> 0 for 7 weeks).
-#     Every form carrying a Turnstile widget marks ONLY name / first_name / email
-#     as required -- no asterisk (<span class="req"> or a trailing "*" in the
-#     label) and no `required` attribute on any other field: the Function and
-#     both form scripts accept everything else as optional, and a phone/company
-#     asterisk costs leads. Pages must load the shared handler with a ?v=
-#     cache-buster: browsers keep /contact-form.js for 24 h + 7 d stale, so an
-#     unversioned reference can keep serving yesterday's rules (bump it whenever
-#     contact-form.js changes).
+# 19: lead forms. PERMANENT BUSINESS POLICY (owner, 2026-12-15; CONVENTIONS.md
+#     "Lead capture first"): accepting more spam is far better than losing one
+#     legitimate prospect. Any submission challenge, extra mandatory field or
+#     automated rejection needs the owner's explicit approval. So every lead form
+#     (action="/api/contact" or data-lead-form; before v5: a Turnstile widget):
+#       - posts to /api/contact with method="post" (it still works when
+#         JavaScript or /contact-form.js doesn't load);
+#       - carries NO challenge or honeypot: no Turnstile / reCAPTCHA / hCaptcha
+#         widget, no hidden "botcheck"-style field, and its page loads none of
+#         their scripts;
+#       - marks NO field as required: no asterisk, `required` or
+#         `aria-required` (owner, 2026-12-16: the one rule, an email address
+#         or a phone number, is checked by /contact-form.js and /api/contact);
+#         labels its email field "Email", not "Work Email"; keeps its static
+#         .form-error spans empty (the script writes the message); and has no
+#         pattern= / minlength= rules (any phone format, any email provider);
+#       - offers BOTH ways to reply: a field named "email" and a field named
+#         "phone" (owner, 2026-12-16: every visitor, including the paid Ads
+#         landing page's, can send with an email address OR a phone number);
+#       - sits on a page that never says "name and email are required",
+#         "Fields marked * are required" or "required fields" (the forms say
+#         "Simply provide an email address or phone number so we can get in
+#         touch.");
+#       - is on a page that loads /contact-form.js with a ?v= cache-buster
+#         (browsers keep it 24 h + 7 d stale; bump it whenever it changes);
+#       - has NO wording under its Send button (owner, 2026-12-16: "remove any
+#         wording under the forms; no need to give any type of disclaimer").
+#         The footer carries the privacy policy and privacy-choices links.
+#     History: 2026-11-09 only name/email required (leads 7 -> 0 for 7 weeks);
+#     2026-11-26 Turnstile action rule; 2026-12-15 v5 removed every challenge;
+#     2026-12-16 no field is marked required, and every form has email + phone.
+#     2026-12-18 v5.3 (staged; owner approval before it is switched on): an
+#     optional FAIL-OPEN Turnstile signal that /contact-form.js loads only when
+#     /api/contact?cfg=1 returns a site key; never waited for, never blocking.
+#     The pages themselves still carry no widget or script (this check).
+#     The checkout (checkout.js, data-action="checkout") keeps its Turnstile.
 # --------------------------------------------------------------------------- #
-FORM_REQUIRED_OK = {"first_name", "name", "email"}
-SKIP_TYPES = {"hidden", "submit", "checkbox", "button"}
+REQUIRED_WORDING = re.compile(r"name and email (?:are|is) required|fields? marked\b.{0,60}?\brequired|"
+                              r"\brequired fields?\b|\(required\)", re.I)
+CHALLENGE_CLASSES = ["cf-turnstile", "g-recaptcha", "h-captcha"]
+CHALLENGE_SCRIPTS = re.compile(r"challenges\.cloudflare\.com/turnstile|google\.com/recaptcha|gstatic\.com/recaptcha|hcaptcha\.com", re.I)
+HONEYPOT_NAMES = re.compile(r"^(botcheck|honeypot|hp|hp_field|website_url|leave_blank|_gotcha)$", re.I)
+
+
+def is_lead_form(form, page_srcs):
+    if (form.get("action") or "").strip() == "/api/contact" or form.has_attr("data-lead-form"):
+        return True
+    # A challenge widget on a non-checkout page = a pre-v5 lead form.
+    checkout = any(re.search(r"(^|/)checkout\.js", x) for x in page_srcs)
+    return not checkout and any(form.find(class_=c) for c in CHALLENGE_CLASSES)
+
+
 for name, pg in pages.items():
-    for form in pg["soup"].find_all("form"):
-        if not form.find(class_="cf-turnstile"):
-            continue
-        seq = form.find_all(["label", "input", "select", "textarea"])
-        for i, el in enumerate(seq):
-            if el.name != "label":
-                continue
-            starred = el.find("span", class_="req") is not None or el.get_text().rstrip().endswith("*")
-            if not starred:
-                continue
-            field = next((x for x in seq[i + 1:] if x.name != "label" and x.get("name")
-                          and (x.get("type") or "").lower() not in SKIP_TYPES), None)
-            if field is not None and field.get("name") not in FORM_REQUIRED_OK:
-                V(19, name, f"form field '{field.get('name')}' is marked required (asterisk) -- only name/email may be")
+    srcs = [sc["src"] for sc in pg["soup"].find_all("script", src=True)]
+    lead_forms = [f for f in pg["soup"].find_all("form") if is_lead_form(f, srcs)]
+    for form in lead_forms:
+        if (form.get("action") or "").strip() != "/api/contact" or (form.get("method") or "").strip().lower() != "post":
+            V(19, name, 'lead form without action="/api/contact" method="post" (without JavaScript it would post to the page itself and the lead is lost)')
+        for c in CHALLENGE_CLASSES:
+            if form.find(class_=c):
+                V(19, name, f"lead form carries a {c} challenge -- lead-capture policy: submission challenges need the owner's explicit approval")
+        for fld in form.find_all("input"):
+            hidden_style = re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", fld.get("style") or "", re.I)
+            if HONEYPOT_NAMES.match(fld.get("name") or "") or (hidden_style and (fld.get("type") or "text").lower() != "hidden"):
+                V(19, name, f"lead form carries a honeypot-style hidden field '{fld.get('name')}' -- lead-capture policy forbids silent filters")
+        for fld in form.find_all(["input", "textarea"]):
+            for attr in ("pattern", "minlength"):
+                if fld.has_attr(attr):
+                    V(19, name, f"lead form field '{fld.get('name')}' has {attr}= -- extra validation needs the owner's approval")
+        for want in ("email", "phone"):
+            if form.find(["input", "textarea"], attrs={"name": want}) is None:
+                V(19, name, f"lead form has no '{want}' field -- owner 2026-12-16: every lead form lets the visitor "
+                            "reply with an email address OR a phone number, so it needs both fields")
+        for el in form.find_all("label"):
+            text = el.get_text(" ", strip=True)
+            if el.find("span", class_="req") is not None or text.endswith("*"):
+                V(19, name, f"lead form label '{text[:40]}' carries a required asterisk -- owner 2026-12-16: no field "
+                            "is required (only an email address or a phone number)")
+            if re.search(r"\bwork\s*e-?mail\b", text, re.I):
+                V(19, name, f"lead form label '{text[:40]}' -- owner 2026-12-16: the email label is 'Email', "
+                            "not 'Work Email'")
         for fld in form.find_all(["input", "select", "textarea"]):
-            if fld.has_attr("required") and fld.get("name") not in FORM_REQUIRED_OK:
-                V(19, name, f"form field '{fld.get('name')}' has a required attribute -- only name/email may")
-    for sc in pg["soup"].find_all("script", src=True):
-        if re.search(r"(^|/)contact-form\.js$", sc["src"]):
+            if fld.has_attr("required") or (fld.get("aria-required") or "").strip().lower() == "true":
+                V(19, name, f"lead form field '{fld.get('name')}' is marked required (required / aria-required) -- "
+                            "owner 2026-12-16: no field is required")
+        for e in form.find_all(class_="form-error"):
+            if e.get_text(strip=True):
+                V(19, name, f"lead form has error text '{e.get_text(strip=True)[:40]}' written in the page -- keep "
+                            ".form-error empty; /contact-form.js writes the right message")
+        btn = (form.find("button", attrs={"type": "submit"}) or form.find("input", attrs={"type": "submit"})
+               or form.find("button"))
+        if btn is not None:
+            tail = " ".join(s.strip() for s in btn.find_all_next(string=True)
+                            if s.strip() and not isinstance(s, Comment) and s.find_parent("form") is form
+                            and btn not in s.parents and not s.find_parent(["script", "style", "noscript"]))
+            if tail:
+                V(19, name, f"wording under a lead form's Send button ('{tail[:70]}') -- owner decision 2026-12-16: "
+                            "no disclaimer or other text under the forms")
+    for x in srcs:
+        if re.search(r"(^|/)contact-form\.js$", x):
             V(19, name, "contact-form.js referenced without a ?v= cache-buster (bump it whenever the script changes)")
-    # 2026-11-11: a Turnstile form without its handler silently POSTs to the page itself and the lead is lost.
-    # contact.html has its own inline handler; every other form page must load /contact-form.js + Turnstile.
-    if any(f.find(class_="cf-turnstile") for f in pg["soup"].find_all("form")):
-        srcs = [sc["src"] for sc in pg["soup"].find_all("script", src=True)]
-        if name != "contact.html" and not any(re.search(r"(^|/)contact-form\.js\?v=", x) for x in srcs):
-            V(19, name, "Turnstile form on a page that does not load /contact-form.js?v=... (submissions would be lost)")
-        if not any("challenges.cloudflare.com/turnstile/" in x for x in srcs):
-            V(19, name, "Turnstile form on a page that does not load the Turnstile api.js script")
-        # 2026-11-26 (Phase G security): /api/contact refuses a token whose Turnstile action is not "contact"
-        # (an unlabeled one only gets the [UNVERIFIED] path), so every lead-form widget carries
-        # data-action="contact"; the checkout's widget carries "checkout".
-        want = "checkout" if any(re.search(r"(^|/)checkout\.js", x) for x in srcs) else "contact"
+    if lead_forms:
+        shown = " ".join(t.strip() for t in pg["soup"].find_all(string=True) if t.strip() and not isinstance(t, Comment)
+                         and not t.find_parent(["script", "style", "noscript", "template"]))
+        m = REQUIRED_WORDING.search(shown)
+        if m:
+            V(19, name, f"lead-form page says '{m.group(0)[:60]}' -- owner 2026-12-16: only an email address or a "
+                        "phone number is needed (say 'Simply provide an email address or phone number so we can get "
+                        "in touch.')")
+        if not any(re.search(r"(^|/)contact-form\.js\?v=", x) for x in srcs):
+            V(19, name, "lead form on a page that does not load /contact-form.js?v=... (no inline messages, retries or attribution)")
+        for x in srcs:
+            if CHALLENGE_SCRIPTS.search(x):
+                V(19, name, f"lead-form page loads a challenge script ({x}) -- lead-capture policy: needs the owner's explicit approval")
+    # The checkout keeps Cloudflare Turnstile (payment forms; its own Function verifies action "checkout").
+    if any(re.search(r"(^|/)checkout\.js", x) for x in srcs):
         for f in pg["soup"].find_all("form"):
             for w in f.find_all(class_="cf-turnstile"):
-                if w.get("data-action") != want:
-                    V(19, name, f'Turnstile widget without data-action="{want}" (/api/contact refuses other actions)')
+                if w.get("data-action") != "checkout":
+                    V(19, name, 'checkout Turnstile widget without data-action="checkout"')
 
 # --------------------------------------------------------------------------- #
 # 20: verified claims only (2026-11-09). Brian: "I don't want to advertise any
@@ -537,6 +608,113 @@ for name, pg in pages.items():
     i = pg["src"].find(CONSENT_MARK)
     if i < 0 or i > m.start() or "/assets/js/consent.js" not in pg["src"][i:i + 200]:
         V(22, name, "Google tag / Microsoft UET without consent.js before it (run python chrome/apply_chrome.py)")
+
+# --------------------------------------------------------------------------- #
+# 23: Google rating / review count = data/google-reviews.json (2026-12-08). The
+#     numbers live only in that file: google_reviews.py stamps them into every
+#     known phrasing, and the daily google-reviews-sync.yml job keeps the file
+#     equal to Google's own numbers. A copy that differs, an unrecognised phrasing
+#     of our Google rating/count, or a number hardcoded in generator code fails
+#     here. Fix with `python google_reviews.py stamp` (or rephrase the copy);
+#     never hand-edit the number in a page.
+# --------------------------------------------------------------------------- #
+sys.path.insert(0, ROOT)
+import google_reviews  # noqa: E402  (stdlib only)
+for path, detail in google_reviews.problems(ROOT):
+    V(23, path, detail)
+
+# --------------------------------------------------------------------------- #
+# 24: SiteFootprint session replay (2026-12-17, Brian). It loads ONLY through
+#     /assets/js/consent.js (analytics consent, Global Privacy Control, late
+#     load), never from a tag pasted into a page, and never on the checkout
+#     flow: a page with a checkout form, an order thank-you panel or the
+#     Microsoft 365 access-approval step must carry
+#     <meta name="pls-recording" content="off"> (the order number and the
+#     client's tenant ID ride in those pages' addresses).
+# --------------------------------------------------------------------------- #
+SF_OFF = '<meta name="pls-recording" content="off">'
+SF_FLOW = re.compile(r"data-checkout-product|data-checkout-thankyou|admin_consent")
+SF_SKIP = {".git", ".github", "chrome", "editorial", "functions", "node_modules", "tools", "apps", "videos"}
+for dirpath, dirnames, filenames in os.walk(ROOT):
+    dirnames[:] = [d for d in dirnames if d not in SF_SKIP]
+    for fname in filenames:
+        if not fname.endswith(".html"):
+            continue
+        p = os.path.join(dirpath, fname)
+        src = read(p)
+        if "sitefootprint" in src.lower():
+            V(24, rel(p), "SiteFootprint referenced in the page: it loads only through /assets/js/consent.js")
+        if SF_FLOW.search(src) and SF_OFF not in src:
+            V(24, rel(p), "checkout-flow page without " + SF_OFF)
+
+# --------------------------------------------------------------------------- #
+# 25: assessment coverage in words, never in numbers (2026-12-28, owner; permanent.
+#     CONVENTIONS.md "Assessment coverage in words"). A rule definition, a control
+#     evaluated in one client's environment and a finding are three separate
+#     measurements, so no page and no input of the content generators counts
+#     controls, checks, settings, rules or policies. The generators put a stray
+#     number into words before publishing (assessment_claims.scrub), so a post is
+#     never held back; this check keeps the pages and the generators' own sources
+#     clean. COVERAGE_LATER: the pages that still carried a number on 2026-12-28.
+#     The list goes away with the scheduled content release that corrects the last
+#     of them; never add a page to it.
+# --------------------------------------------------------------------------- #
+import assessment_claims  # noqa: E402  (stdlib only)
+
+COVERAGE_LATER = {
+    "blog/2026-06-t3-cybersecurity-threats-targeting-southern-california-bus.html",
+    "blog/2026-06-t4-microsoft-365-vs-google-workspace-which-is-better-for-l.html",
+    "blog/2026-07-15-t4-cybersecurity-threats-targeting-southern-california-bus.html",
+    "blog/2026-08-11-t89-preparing-your-microsoft-365-tenant-before-deploying-co.html",
+    "blog/2026-08-15-t91-voice-cloning-and-deepfake-fraud-new-verification-rules.html",
+    "blog/2026-08-17-t92-ai-generated-phishing-why-well-written-email-is-the-new.html",
+    "blog/2026-08-19-t93-passkeys-and-passwordless-sign-in-for-los-angeles-busin.html",
+    "blog/2026-08-21-t94-identity-is-the-new-perimeter-what-that-means-for-your-.html",
+    "blog/2026-08-23-t95-mfa-fatigue-attacks-and-number-matching-closing-the-app.html",
+    "blog/2026-08-25-t96-session-token-theft-the-attack-that-bypasses-your-mfa.html",
+    "blog/2026-09-03-t101-saas-sprawl-the-subscription-audit-that-is-also-a-secur.html",
+    "blog/2026-09-05-t102-modern-ransomware-is-data-theft-why-backups-alone-no-lo.html",
+    "blog/2026-09-11-t105-the-edge-device-problem-why-firewalls-and-vpns-are-now-.html",
+    "blog/2026-09-13-t106-oauth-app-grants-the-third-party-access-that-survives-p.html",
+    "blog/2026-10-13-t29-zero-trust-security-for-remote-and-hybrid-teams-in-los-.html",
+    "blog/2026-10-20-t32-business-email-compromise-how-to-protect-your-los-angel.html",
+    "blog/2026-11-10-t49-deploying-microsoft-copilot-safely-at-your-los-angeles-.html",
+    "blog/2026-11-17-t53-security-awareness-training-turning-employees-into-your.html",
+    "blog/2026-11-20-what-a-microsoft-365-security-assessment-checks.html",
+    "blog/index.html",
+    "cybersecurity-services.html",
+    "email-security-services.html",
+    "google-workspace-security-assessment-us.html",
+    "google-workspace-security-assessment.html",
+    "identity-access-management.html",
+    "index.html",
+    "leadership/brian-shad.html",
+    "m365-security-assessment.html",
+    "microsoft-365-security-assessment-us.html",
+    "services.html",
+}
+for problem in assessment_claims.selftest():
+    V(25, "assessment_claims.py", problem[:200])
+corrected = []
+for name, pg in pages.items():
+    about_assessment = "security-assessment" in name and not name.startswith("blog/")
+    hits = assessment_claims.find(assessment_claims.page_text(pg["src"]), strict=about_assessment)
+    if name in COVERAGE_LATER:
+        corrected += [name] if not hits else []
+        continue
+    for hit in hits[:3]:
+        V(25, name, f"assessment coverage as a number: '{hit[:60]}'; describe it in words")
+if corrected:
+    print(f"NOTE [25] corrected, still on the COVERAGE_LATER list: {', '.join(corrected)}")
+COVERAGE_INPUTS = ["llms.txt", "social_backlog.json", "content_studio.py", "generate_blog.py", "editorial/standards.md",
+                   "editorial/verified_facts.json"]
+COVERAGE_INPUTS += [rel(p) for p in glob.glob(os.path.join(ROOT, "editorial", "pending_linkedin", "*.json"))]
+for name in COVERAGE_INPUTS:
+    path = os.path.join(ROOT, name)
+    if os.path.exists(path):
+        text = read(path)
+        for hit in (assessment_claims.find_all(json.loads(text)) if name.endswith(".json") else assessment_claims.find(text))[:3]:
+            V(25, name, f"assessment coverage as a number: '{hit[:60]}'; describe it in words")
 
 # --------------------------------------------------------------------------- #
 # Report

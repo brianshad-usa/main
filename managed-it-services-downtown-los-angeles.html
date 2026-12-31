@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- PL:CONSENT --><script src="/assets/js/consent.js?v=20261125"></script><!-- /PL:CONSENT -->
+  <!-- PL:CONSENT --><script src="/assets/js/consent.js?v=20261217c"></script><!-- /PL:CONSENT -->
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=AW-1068497497"></script>
   <script>
@@ -556,6 +556,7 @@
     </a>
     <a href="tel:18008906133" class="btn btn-outline-white">Call 1-800-890-6133</a>
   </div>
+  <p class="hero-note">4.9<svg width=".75em" height=".75em" viewBox="0 0 24 24" aria-hidden="true" style="fill:var(--accent,#d98a2b);margin-left:.12em"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg> average Google rating from <a href="https://share.google/ab8YpK16DxCYbt1Hd" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;text-underline-offset:3px">47 Google reviews</a></p>
 </section>
 
 <div class="trust-bar" role="complementary">
@@ -759,7 +760,7 @@
       <a href="/managed-it-services-culver-city" style="color:#0b3d6b;">Culver City</a> &nbsp;&middot;&nbsp;
       <a href="/managed-it-services-koreatown" style="color:#0b3d6b;">Koreatown</a>
     </p>
-    <p style="margin-top:14px;"><a href="/managed-it-services" style="color:#0b3d6b;font-weight:700;">See all Los Angeles managed IT service areas &rarr;</a></p>
+    <p style="margin-top:14px;"><a href="/managed-it-services-los-angeles#areas-heading" style="color:#0b3d6b;font-weight:700;">See all Los Angeles managed IT service areas &rarr;</a></p>
     <p style="margin-top:8px;"><a href="/case-studies" style="color:#0b3d6b;font-weight:700;">Read 14 client success stories &rarr;</a></p>
   </div>
 </section>
@@ -777,7 +778,7 @@
   </div>
 </div>
 
-<!-- LEAD FORM (shared form; handled by /contact-form.js + Turnstile) -->
+<!-- LEAD FORM (shared form; /contact-form.js, posts to /api/contact, works without JavaScript; no robot check: lead-capture policy, CONVENTIONS.md) -->
 <section class="lead-section" id="talk-to-us" aria-labelledby="lead-heading">
   <div class="lead-wrap">
     <div class="lead-copy">
@@ -797,15 +798,15 @@
         <div class="form-card-head">
           <div class="form-badge"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Technology Consultation</div>
           <h3>Schedule a technology consultation</h3>
-          <p>Tell us a little about your business. A Pro Link Systems engineer will follow up within one business day.</p>
+          <p>Tell us a little about your business. A Pro Link Systems engineer will follow up within one business day. Simply provide an email address or phone number so we can get in touch.</p>
         </div>
         <div class="form-body" id="formBody">
-          <form method="post" id="cityForm" novalidate>
+          <form action="/api/contact" method="post" id="cityForm" novalidate data-lead-form>
             <div class="form-row">
               <div class="form-group" id="fg-fname">
-                <label for="lead-first-name">First Name <span class="req">*</span></label>
+                <label for="lead-first-name">First Name</label>
                 <input id="lead-first-name" type="text" name="first_name" placeholder="Alex" autocomplete="given-name">
-                <span class="form-error">Required</span>
+                <span class="form-error"></span>
               </div>
               <div class="form-group" id="fg-lname">
                 <label for="lead-last-name">Last Name</label>
@@ -813,9 +814,9 @@
               </div>
             </div>
             <div class="form-group" id="fg-email">
-              <label for="lead-email">Work Email <span class="req">*</span></label>
+              <label for="lead-email">Email</label>
               <input id="lead-email" type="email" name="email" placeholder="alex@example.com" autocomplete="email">
-              <span class="form-error">Valid email required</span>
+              <span class="form-error"></span>
             </div>
             <div class="form-row">
               <div class="form-group" id="fg-company">
@@ -854,13 +855,11 @@
                 </select>
               </div>
             </div>
-            <div class="cf-turnstile" data-sitekey="0x4AAAAAAE_xODgbk9278VBj" data-action="contact" style="margin:0 0 16px"></div>
             <button type="submit" class="submit-btn" id="submitBtn">
               <span class="btn-label">Request a Consultation</span>
               <svg class="btn-arrow" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               <div class="spinner"></div>
             </button>
-            <p class="form-privacy">We respond within one business day. We use your details to reply to your request and, depending on your privacy choices, send a hashed copy of your contact details to Google to measure our ads. <a href="/privacy#notice-at-collection">Privacy policy</a> &middot; <a href="/privacy#your-choices" data-privacy-choices>Your privacy choices</a></p>
           </form>
         </div>
         <div class="form-success" id="formSuccess">
@@ -935,7 +934,7 @@
     </div>
     <div class="pl-footer-col">
       <h2>Solutions</h2>
-      <a href="/managed-it-services">Managed IT Services</a>
+      <a href="/managed-it-services-los-angeles">Managed IT Services</a>
       <a href="/co-managed-it-services">Co-Managed IT</a>
       <a href="/it-help-desk">24/7 Help Desk</a>
       <a href="/cybersecurity-services">Cybersecurity</a>
@@ -1034,8 +1033,7 @@
     });
   });
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="/contact-form.js?v=20261125b" defer></script>
+<script src="/contact-form.js?v=20261220v56" defer></script>
 <script src="/assets/js/pl.js?v=20261122b" defer></script>
 </body>
 </html>

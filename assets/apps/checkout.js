@@ -2,7 +2,8 @@
  * Load with a ?v=YYYYMMDD cache-buster and bump it on every change (browsers keep JS 24 h + 7 d).
  *
  *  - Every app page: records the session's first touch (same sessionStorage key and format as
- *    /contact-form.js), so a paid order carries the landing page, UTMs and gclid.
+ *    /contact-form.js), so a paid order carries the landing page, UTMs and gclid. Ad click ids are kept and
+ *    sent only while advertising measurement is allowed (see adsAllowed below); an order never depends on it.
  *  - Order page:  <form data-checkout-product="<slug>" data-value="2500" data-currency="USD"> with a
  *    Turnstile widget, [data-checkout-error] and optional [data-checkout-cancelled] / [data-counter-for].
  *    Submits to /api/checkout/start, then shows Authorize.net's hosted payment form INSIDE the page:
@@ -31,24 +32,59 @@
   }
 
   var FT_KEY = "pls_first_touch";
+  var CONSENT_KEY = "pls_consent_v1";       // the visitor's saved choice (/assets/js/consent.js)
   var ATTR = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "msclkid"];
+  var CLICK_IDS = ["gclid", "gbraid", "wbraid", "msclkid", "_gl"];          // + Google's linker parameter
   var ID_RE = /^[A-Z0-9]{2,8}-[0-9]{6}-[A-Z0-9]{4}$/;
   var PHONE = "1-800-890-6133";
+
+  // Ad click ids follow advertising consent: the same rule as /contact-form.js (privacy policy section 7). Off for a
+  // saved opt-out, Global Privacy Control and the EEA until accepted. A saved opt-out also counts when consent.js did
+  // not load, or when another tab saved it after this page opened.
+  function adsAllowed() {
+    try {
+      var c = JSON.parse(localStorage.getItem(CONSENT_KEY) || "null");
+      if (c && c.ads === false) return false;
+    } catch (e) {}
+    try { if (window.plsConsent) return window.plsConsent.ads() === true; } catch (e) {}
+    return navigator.globalPrivacyControl !== true;   // consent.js missing: GPC still turns it off
+  }
+
+  function stripIds(u) {
+    u = String(u || "");
+    var h = u.indexOf("#"), tail = h < 0 ? "" : u.slice(h);
+    if (h >= 0) u = u.slice(0, h);
+    var i = u.indexOf("?");
+    if (i < 0) return u + tail;
+    var keep = u.slice(i + 1).split("&").filter(function (p) {
+      return p && CLICK_IDS.indexOf(p.split("=")[0].toLowerCase()) < 0;
+    });
+    return u.slice(0, i) + (keep.length ? "?" + keep.join("&") : "") + tail;
+  }
 
   function firstTouch() {
     var ft = null;
     try { ft = JSON.parse(sessionStorage.getItem(FT_KEY) || "null"); } catch (e) {}
+    if (!ft || typeof ft !== "object") ft = null;
+    var changed = !ft;
     if (!ft) {
       ft = { landing_page: location.pathname + location.search, first_referrer: document.referrer || "" };
       try {
         var q = new URLSearchParams(location.search);
         ATTR.forEach(function (k) { if (q.get(k)) ft[k] = q.get(k); });
       } catch (e) {}
-      try { sessionStorage.setItem(FT_KEY, JSON.stringify(ft)); } catch (e) {}
     }
+    if (!adsAllowed()) {
+      CLICK_IDS.forEach(function (k) { if (k in ft) { delete ft[k]; changed = true; } });
+      ["landing_page", "first_referrer"].forEach(function (k) {
+        if (ft[k] && stripIds(ft[k]) !== ft[k]) { ft[k] = stripIds(ft[k]); changed = true; }
+      });
+    }
+    if (changed) { try { sessionStorage.setItem(FT_KEY, JSON.stringify(ft)); } catch (e) {} }
     return ft;
   }
-  var ft = firstTouch();
+  firstTouch();
+  window.addEventListener("pls:consent", function () { firstTouch(); });
 
   function ga() {
     if (typeof window.gtag === "function") { try { window.gtag.apply(window, arguments); } catch (e) {} }
@@ -152,7 +188,7 @@
         var data = collect();
         data.product = product;
         data["cf-turnstile-response"] = token;
-        data.source = source();
+        try { data.source = source(); } catch (e) {}      // attribution never stops an order
         return fetch("/api/checkout/start", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -374,10 +410,13 @@
       });
       return out;
     }
+    // Read at submit, so a privacy choice made on this page counts. The server stores a click id only with "on".
     function source() {
-      var s = {};
-      if (ft && ft.landing_page) s.page = ft.landing_page;
-      ["utm_source", "utm_medium", "utm_campaign", "gclid"].forEach(function (k) { if (ft && ft[k]) s[k] = ft[k]; });
+      var ft = firstTouch(), ads = adsAllowed(), s = {};
+      if (ft.landing_page) s.page = ft.landing_page;
+      ["utm_source", "utm_medium", "utm_campaign"].forEach(function (k) { if (ft[k]) s[k] = ft[k]; });
+      if (ads && ft.gclid) s.gclid = ft.gclid;
+      s.ad_measurement = ads ? "on" : "off";
       return s;
     }
     function waitForToken(ms) {

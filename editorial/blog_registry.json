@@ -118,10 +118,10 @@
       "same_as": [
         "https://www.linkedin.com/in/brianshad/"
       ],
-      "bio_short": "Brian Shad founded Pro Link Systems in 1999. His more than 25 years of work span technology leadership, enterprise infrastructure, cybersecurity, strategic consulting and digital transformation.",
+      "bio_short": "Brian Shad founded Pro Link Systems in 1999. His more than 27 years of work span technology leadership, enterprise infrastructure, cybersecurity, strategic consulting and digital transformation.",
       "bio": [
         "Brian Shad is the founder and CEO of Pro Link Systems, which he established in 1999. He leads the firm’s technology direction and works directly with client leadership teams on strategy, architecture and major initiatives.",
-        "Over more than 25 years in technology leadership, his work has spanned enterprise infrastructure, cybersecurity, strategic consulting and digital transformation. He holds a degree in Computer Science from California State University, Northridge.",
+        "Over more than 27 years in technology leadership, his work has spanned enterprise infrastructure, cybersecurity, strategic consulting and digital transformation. He holds a degree in Computer Science from California State University, Northridge.",
         "He served as virtual CIO (vCIO) for CR&R Environmental Services from December 2023 to April 2025, during Pro Link Systems’ co-managed engagement alongside CR&R’s internal technology team. The firm’s longest client relationships include The Waverly School, a client since 2003, and the Law Offices of Alan B. Snitzer, a client since 2006."
       ],
       "focus": [
@@ -134,7 +134,7 @@
       ],
       "profile_page": {
         "title": "Brian Shad, Founder & CEO | Pro Link Systems",
-        "meta": "Brian Shad founded Pro Link Systems in 1999. Profile: 25+ years across technology leadership, enterprise infrastructure, cybersecurity and strategy.",
+        "meta": "Brian Shad founded Pro Link Systems in Woodland Hills in 1999. Profile: technology leadership, enterprise infrastructure, cybersecurity and strategy.",
         "heading": "Biography",
         "photo": "/assets/photos/web/brian-shad-portrait-1100.webp",
         "srcset": "/assets/photos/web/brian-shad-portrait-720.webp 720w, /assets/photos/web/brian-shad-portrait-1100.webp 1100w",
@@ -142,8 +142,18 @@
         "height": 687,
         "alt": "Brian Shad in a navy blazer and striped tie, photographed outdoors",
         "caption": "Brian Shad, Founder & CEO",
-        "lastmod": "2026-11-25",
+        "lastmod": "2026-12-01",
         "flags": [],
+        "facts": [
+          {
+            "label": "Founded",
+            "value": "Pro Link Systems in Woodland Hills in 1999"
+          },
+          {
+            "label": "Education",
+            "value": "Computer Science degree, California State University, Northridge"
+          }
+        ],
         "links": [
           {
             "href": "/case-studies/crr",
@@ -197,6 +207,106 @@
     "lead": "Expert analysis and practical perspectives on technology leadership, cybersecurity, artificial intelligence, and the evolving challenges facing modern organizations."
   },
   "posts": {
+    "2026-12-29-t22-how-burbank-entertainment-and-media-companies-manage-th": {
+      "title": "Burbank Media IT Should Follow the Show",
+      "summary": "Media firms grow and shrink with every show. The real risk is access, links and cloud spend that outlive it, so IT should be built to close cleanly at wrap.",
+      "date_published": "2026-12-29",
+      "date_modified": "2026-12-29",
+      "noindex": false,
+      "canonical": "https://prolinksystems.com/blog/2026-12-29-t22-how-burbank-entertainment-and-media-companies-manage-th",
+      "words": 1288,
+      "category": "Industry Perspectives",
+      "local": true,
+      "executive": false,
+      "author": "pro-link-systems",
+      "reviewers": [],
+      "takeaways": [
+        "In production work, the real risk is access, links and storage that outlive the show they were created for.",
+        "Grant access and tag cloud spend by production, so both can be closed deliberately at wrap.",
+        "Treat wrap day as a security event: accounts, links and devices accounted for, and an archive proven to restore."
+      ],
+      "illustration": "/assets/insights/2026-12-29-t22-how-burbank-entertainment-and-media-companies-manage-th.svg"
+    },
+    "2026-12-22-t21-it-support-for-orange-county-businesses-expanding-into-": {
+      "title": "Expanding Into LA Is an Identity Decision",
+      "summary": "For Orange County firms opening in Los Angeles, the hard IT work is not wiring a new office but extending one identity, policy and support model to both.",
+      "date_published": "2026-12-22",
+      "date_modified": "2026-12-22",
+      "noindex": false,
+      "canonical": "https://prolinksystems.com/blog/2026-12-22-t21-it-support-for-orange-county-businesses-expanding-into-",
+      "words": 1408,
+      "category": "Technology Leadership",
+      "local": true,
+      "executive": false,
+      "author": "pro-link-systems",
+      "reviewers": [],
+      "takeaways": [
+        "A second office is a second trust boundary. Extend one identity and policy model to it rather than writing exceptions for it.",
+        "How you arrive in Los Angeles, by remote hires, a new lease or an acquisition, decides what you inherit and which decision comes first.",
+        "One accountable support model across both counties is easier to govern than two partial ones, and a copy in the other office is not real geographic separation."
+      ],
+      "illustration": "/assets/insights/2026-12-22-t21-it-support-for-orange-county-businesses-expanding-into-.svg"
+    },
+    "2026-12-16-t67-integrating-it-systems-after-a-merger-or-acquisition": {
+      "title": "After the Deal, Merge Identity First",
+      "summary": "An acquisition hands you the target's identities, admin rights and app consents.",
+      "date_published": "2026-12-16",
+      "date_modified": "2026-12-16",
+      "noindex": false,
+      "canonical": "https://prolinksystems.com/blog/2026-12-16-t67-integrating-it-systems-after-a-merger-or-acquisition",
+      "words": 1310,
+      "category": "Technology Leadership",
+      "local": false,
+      "executive": true,
+      "author": "pro-link-systems",
+      "reviewers": [],
+      "takeaways": [
+        "Treat IT integration as a trust decision first. Cost savings come after you know what you are connecting to.",
+        "The weeks between connected and consolidated carry the most risk. Connect narrowly, verify every payment change and prepare the help desk.",
+        "Clean up permissions and identities before you migrate data, especially into an environment where an AI assistant like Copilot can search it."
+      ],
+      "illustration": "/assets/insights/2026-12-16-t67-integrating-it-systems-after-a-merger-or-acquisition.svg"
+    },
+    "2026-12-09-t64-how-to-reduce-it-downtime-at-your-los-angeles-business": {
+      "title": "Stop Measuring Uptime. Measure Recovery.",
+      "summary": "Downtime now starts in identity, SaaS and utilities you don't control. Shorten it with faster detection, decisions made in advance and restore-tested backups.",
+      "date_published": "2026-12-09",
+      "date_modified": "2026-12-09",
+      "noindex": false,
+      "canonical": "https://prolinksystems.com/blog/2026-12-09-t64-how-to-reduce-it-downtime-at-your-los-angeles-business",
+      "words": 1369,
+      "category": "Business Continuity",
+      "local": false,
+      "executive": true,
+      "author": "pro-link-systems",
+      "reviewers": [],
+      "takeaways": [
+        "Modern downtime is often partial and goes unreported, so shortening it starts with detection and with making it easier to call IT than to work around the problem.",
+        "Many failure points now sit in identity, SaaS and utilities you don't control, so the main lever is how quickly you notice, decide and recover.",
+        "Ask for evidence of recovery, not an uptime percentage: who decides, how long a restore takes and when it was last proven by a test."
+      ],
+      "illustration": "/assets/insights/2026-12-09-t64-how-to-reduce-it-downtime-at-your-los-angeles-business.svg"
+    },
+    "2026-12-02-t60-after-windows-10-end-of-life-upgrade-options-for-los-an": {
+      "title": "Every Windows 10 PC Left Is a Decision",
+      "summary": "The PCs still on Windows 10 are the hard cases. Each needs an owner, a reason, a path and a date, because ESU is a priced bridge with an exit, not a strategy.",
+      "date_published": "2026-12-02",
+      "date_modified": "2026-12-02",
+      "noindex": false,
+      "canonical": "https://prolinksystems.com/blog/2026-12-02-t60-after-windows-10-end-of-life-upgrade-options-for-los-an",
+      "words": 1201,
+      "category": "Technology Leadership",
+      "local": false,
+      "executive": true,
+      "author": "pro-link-systems",
+      "reviewers": [],
+      "takeaways": [
+        "The Windows 10 machines still in service are the hard cases, and each one needs a named owner, a documented reason, a path and a date.",
+        "Extended Security Updates are a bridge priced to cost more each year, useful only for a machine with a dated replacement plan.",
+        "Windows 11 matters less for its features than for the hardware-backed identity protections that modern access policy depends on."
+      ],
+      "illustration": "/assets/insights/2026-12-02-t60-after-windows-10-end-of-life-upgrade-options-for-los-an.svg"
+    },
     "2026-11-25-t57-ai-data-security-using-chatgpt-safely-at-your-los-angel": {
       "title": "Who Owns Your Company's AI History?",
       "summary": "Most AI policies police what staff paste. The bigger 2026 exposure is whose account holds the work and what it can reach.",

@@ -25,6 +25,22 @@ function headers(token, withBody) {
 
 const transientStatus = (s) => s >= 500 || s === 429;
 
+/** Read-only, for the order watch: has the intake (or a person) touched this order's issue?
+ *  { state: "handled", attention } | { state: "waiting" } | { state: "unknown", reason } */
+export async function issueState(env, cfg, number) {
+  let r;
+  try {
+    r = await fetch(`${GH}/repos/${cfg.repo}/issues/${number}`, { headers: headers(env[cfg.tokenEnv]) });
+  } catch (e) {
+    return { state: "unknown", reason: "GitHub unreachable" };
+  }
+  if (!r.ok) return { state: "unknown", reason: `GitHub returned ${r.status}` };
+  const d = await r.json().catch(() => ({}));
+  const labels = (Array.isArray(d.labels) ? d.labels : []).map((l) => (l && l.name) || l);
+  if (!labels.length && d.state !== "closed") return { state: "waiting" };
+  return { state: "handled", attention: d.state !== "closed" && labels.includes("needs-attention") };
+}
+
 export async function githubIssueHandoff(env, cfg, order) {
   const token = env[cfg.tokenEnv];
   if (!token) return { ok: false, transient: false, reason: `${cfg.tokenEnv} is not set` };

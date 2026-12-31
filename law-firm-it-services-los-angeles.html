@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- PL:CONSENT --><script src="/assets/js/consent.js?v=20261125"></script><!-- /PL:CONSENT -->
+  <!-- PL:CONSENT --><script src="/assets/js/consent.js?v=20261217c"></script><!-- /PL:CONSENT -->
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=AW-1068497497"></script>
   <script>
@@ -179,8 +179,7 @@
   }
   </script>
 
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script src="/contact-form.js?v=20261125b" defer></script>
+  <script src="/contact-form.js?v=20261220v56" defer></script>
   <link rel="preload" href="/assets/fonts/Manrope-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/Inter-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="_shared.css?v=20261125s">
@@ -843,36 +842,36 @@
             Legal IT Specialists &middot; Since 1999
           </div>
           <h2>Schedule a Legal IT Consultation</h2>
-          <p>We'll review your current infrastructure, flag security gaps, and show you exactly what your firm needs.</p>
+          <p>We'll review your current infrastructure, flag security gaps, and show you exactly what your firm needs. Simply provide an email address or phone number so we can get in touch.</p>
         </div>
         <div class="form-body" id="formBody">
-          <form method="post" id="legalForm" novalidate>
+          <form action="/api/contact" method="post" id="legalForm" novalidate data-lead-form>
             <div class="form-row">
               <div class="form-group" id="fg-fname">
-                <label for="lead-first-name">First Name <span class="req">*</span></label>
+                <label for="lead-first-name">First Name</label>
                 <input id="lead-first-name" type="text" name="first_name" placeholder="Sarah" autocomplete="given-name">
-                <span class="form-error">Required</span>
+                <span class="form-error"></span>
               </div>
               <div class="form-group" id="fg-lname">
                 <label for="lead-last-name">Last Name</label>
                 <input id="lead-last-name" type="text" name="last_name" placeholder="Thompson" autocomplete="family-name">
-                <span class="form-error">Required</span>
+                <span class="form-error"></span>
               </div>
             </div>
             <div class="form-group" id="fg-firm">
               <label for="lead-firm-name">Law Firm / Organization</label>
               <input id="lead-firm-name" type="text" name="firm_name" placeholder="Thompson & Associates LLP" autocomplete="organization">
-              <span class="form-error">Required</span>
+              <span class="form-error"></span>
             </div>
             <div class="form-group" id="fg-email">
-              <label for="lead-email">Work Email <span class="req">*</span></label>
+              <label for="lead-email">Email</label>
               <input id="lead-email" type="email" name="email" placeholder="sarah@thompsonlaw.com" autocomplete="email">
-              <span class="form-error">Valid email required</span>
+              <span class="form-error"></span>
             </div>
             <div class="form-group" id="fg-phone">
               <label for="lead-phone">Phone</label>
               <input id="lead-phone" type="tel" name="phone" placeholder="(310) 555-0100" autocomplete="tel">
-              <span class="form-error">Required</span>
+              <span class="form-error"></span>
             </div>
             <div class="form-row">
               <div class="form-group">
@@ -903,13 +902,11 @@
               <label for="lead-message">Tell us about your IT situation</label>
               <textarea id="lead-message" name="message" placeholder="e.g. We have 12 attorneys across two offices and need better security and faster help desk response&hellip;"></textarea>
             </div>
-            <div class="cf-turnstile" data-sitekey="0x4AAAAAAE_xODgbk9278VBj" data-action="contact" style="margin:0 0 16px"></div>
         <button type="submit" class="submit-btn" id="submitBtn">
               <span class="btn-label">Request a Consultation</span>
               <svg class="btn-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               <div class="spinner"></div>
             </button>
-            <p class="form-privacy">Response within 1 business day. We use your details to reply to your request and, depending on your privacy choices, send a hashed copy of your contact details to Google to measure our ads. <a href="/privacy#notice-at-collection">Privacy policy</a> &middot; <a href="/privacy#your-choices" data-privacy-choices>Your privacy choices</a></p>
           </form>
         </div>
         <div class="form-success" id="formSuccess">
@@ -957,7 +954,7 @@
 <!-- STATS STRIP -->
 <div class="stats-strip">
   <div class="stat-item">
-    <span class="stat-number">25+</span>
+    <span class="stat-number">27+</span>
     <div class="stat-label">Years Serving Los Angeles Businesses</div>
   </div>
   <div class="stat-item">
@@ -1018,7 +1015,7 @@
         <div class="challenge-side-head">
           <span class="section-label">The Pro Link Systems Difference</span>
           <h2 class="section-heading">IT That Understands<br>How Law Firms Work.</h2>
-          <p class="section-sub">We've spent more than 25 years supporting Los Angeles businesses, law firms among them. We know what legal IT actually requires &mdash; from privileged communications to court e-filing infrastructure.</p>
+          <p class="section-sub">We've supported Los Angeles businesses since 1999, law firms among them. We know what legal IT actually requires &mdash; from privileged communications to court e-filing infrastructure.</p>
         </div>
         <div class="challenge-list">
           <div class="challenge-item">
@@ -1188,7 +1185,7 @@
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;">
       <div>
         <span class="section-label">Why Pro Link Systems</span>
-        <h2 class="section-heading">25+ Years. In-House and US-Based. Built for Your Firm.</h2>
+        <h2 class="section-heading">Since 1999. In-House and US-Based. Built for Your Firm.</h2>
         <p class="section-sub" style="margin-bottom:28px;">We didn't start serving law firms last year. Pro Link Systems has supported Los Angeles businesses since 1999 &mdash; law firms among them &mdash; through every technology shift and court system migration.</p>
         <div style="display:flex;flex-direction:column;gap:14px;">
           <div style="display:flex;align-items:center;gap:12px;">
@@ -1223,7 +1220,7 @@
         </figure>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
         <div style="background:var(--off-white);border-radius:var(--r-lg);padding:28px 20px;text-align:center;">
-          <div style="font-size:2.2rem;font-weight:800;color:var(--navy);line-height:1;">25+</div>
+          <div style="font-size:2.2rem;font-weight:800;color:var(--navy);line-height:1;">27+</div>
           <div style="font-size:.8rem;color:var(--text-muted);margin-top:6px;">Years in Business</div>
         </div>
         <div style="background:var(--off-white);border-radius:var(--r-lg);padding:28px 20px;text-align:center;">
@@ -1341,7 +1338,7 @@
     </div>
     <div class="pl-footer-col">
       <h2>Solutions</h2>
-      <a href="/managed-it-services">Managed IT Services</a>
+      <a href="/managed-it-services-los-angeles">Managed IT Services</a>
       <a href="/co-managed-it-services">Co-Managed IT</a>
       <a href="/it-help-desk">24/7 Help Desk</a>
       <a href="/cybersecurity-services">Cybersecurity</a>

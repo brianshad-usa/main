@@ -5,7 +5,7 @@ chrome/form_labels.py -- connect every lead-form label to its field (WCAG 1.3.1 
     python chrome/form_labels.py [--check]
 
 Adds for="lead-<name>" to a bare <label> that directly precedes an input, select or textarea, and id="lead-<name>" to a
-field without an id. Field names, handlers, Turnstile and existing ids are never changed. Also removes the trailing dash
+field without an id. Field names, handlers, form actions and existing ids are never changed. Also removes the trailing dash
 left in three form introductions.
 """
 import glob

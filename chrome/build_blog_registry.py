@@ -86,12 +86,12 @@ AUTHORS = {
         "id": "https://prolinksystems.com/about#brian-shad", "profile": "/leadership/brian-shad",
         "photo": "/assets/photos/web/brian-shad-avatar-160.webp",
         "same_as": ["https://www.linkedin.com/in/brianshad/"],
-        "bio_short": ("Brian Shad founded Pro Link Systems in 1999. His more than 25 years of work span technology "
+        "bio_short": ("Brian Shad founded Pro Link Systems in 1999. His more than 27 years of work span technology "
                       "leadership, enterprise infrastructure, cybersecurity, strategic consulting and digital transformation."),
         "bio": [
             "Brian Shad is the founder and CEO of Pro Link Systems, which he established in 1999. He leads the firm’s "
             "technology direction and works directly with client leadership teams on strategy, architecture and major initiatives.",
-            "Over more than 25 years in technology leadership, his work has spanned enterprise infrastructure, cybersecurity, "
+            "Over more than 27 years in technology leadership, his work has spanned enterprise infrastructure, cybersecurity, "
             "strategic consulting and digital transformation. He holds a degree in Computer Science from California State "
             "University, Northridge.",
         ],
@@ -100,7 +100,7 @@ AUTHORS = {
                   "Digital transformation"],
         "profile_page": {
             "title": "Brian Shad, Founder & CEO | Pro Link Systems",
-            "meta": ("Brian Shad founded Pro Link Systems in 1999. Profile: 25+ years across technology leadership, "
+            "meta": ("Brian Shad founded Pro Link Systems in Woodland Hills in 1999. Profile: technology leadership, "
                      "enterprise infrastructure, cybersecurity and strategy."),
             "heading": "Biography",
             "photo": "/assets/photos/web/brian-shad-portrait-1100.webp",

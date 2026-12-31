@@ -30,6 +30,12 @@ The visual treatment is chosen by social_variety.py (STYLE_RENDER) and threaded
 through content_studio.py via `style`. Brand marks are fixed by the renderer;
 the treatment never changes the brand marks.
 
+2026-12 (website redesign): make_card() now draws every style with
+brand_render.py - the 2026 website's own design system (ink/white/mist panels,
+Manrope headlines, amber rules, square buttons, the site's line art) - through
+headless Chrome. The Pillow builders below are the fallback when Chrome is not
+available, or when SOCIAL_RENDERER=legacy is set.
+
 Fonts: bundled Inter variable font (assets/fonts/Inter.ttf) so local (Windows)
 and CI (Linux) render identically. Pure Pillow, no external services.
 """
@@ -634,13 +640,30 @@ _CARD_BUILDERS = {
 
 def make_card(headline, kicker, cta, out_path, accent=GOLD, style="bold_type",
               photo_path=None, palette_variant=None, stat_value=None,
-              stat_label=None, photo_focal=None, photo_text=None, items=None):
+              stat_label=None, photo_focal=None, photo_text=None, items=None,
+              art_slug=None, art_category=None, seed=None, fact_ids=None,
+              alt_kicker=None):
     """Render a 1080x1080 brand card in one of the distinct visual styles.
 
     style: one of social_graphic.STYLES. Each owns its own ground + layout.
     items: optional list for the checklist style.
-    Brand DNA (real logo, navy + gold, calm voice) is constant across styles.
+    art_slug / art_category / seed: line art for the illustrated styles (the
+      linked article's own scene, else a category pattern).
+    fact_ids: verified facts the post cites, in order (the stat styles show the
+      lead fact's figure, or no figure at all).
+    alt_kicker: label used when a stat style has no figure to show.
     """
+    try:
+        import brand_render
+        if brand_render.available():
+            stat = ((stat_value, stat_label or "") if stat_value
+                    else brand_render.pick_stat(headline, fact_ids or ()))
+            return brand_render.render_social_card(
+                style, headline, kicker, cta, out_path, stat=stat, items=items,
+                photo_path=photo_path, photo_focal=photo_focal, art_slug=art_slug,
+                seed=seed, category=art_category, alt_kicker=alt_kicker)
+    except Exception as e:  # the old look is better than no post
+        print(f"[social_graphic] brand renderer failed ({e}); using the Pillow renderer", file=sys.stderr)
     builder = _CARD_BUILDERS.get(style, _card_bold_type)
     img = builder(headline, kicker, cta, accent,
                   photo_path=photo_path, palette_variant=palette_variant,
@@ -652,9 +675,9 @@ def make_card(headline, kicker, cta, out_path, accent=GOLD, style="bold_type",
 
 if __name__ == "__main__":
     headline = sys.argv[1] if len(sys.argv) > 1 else \
-        "IT support that answers on the first ring."
-    kicker = sys.argv[2] if len(sys.argv) > 2 else "US-Based Help Desk"
-    cta = sys.argv[3] if len(sys.argv) > 3 else "Book a free consultation"
+        "Our own team answers your call during business hours"
+    kicker = sys.argv[2] if len(sys.argv) > 2 else "What you get"
+    cta = sys.argv[3] if len(sys.argv) > 3 else "Talk to our team"
     style = sys.argv[4] if len(sys.argv) > 4 else "bold_type"
     out = sys.argv[5] if len(sys.argv) > 5 else os.path.join(HERE, "scratch", "_card_preview.png")
     os.makedirs(os.path.dirname(out), exist_ok=True)
