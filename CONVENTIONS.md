@@ -737,9 +737,9 @@ Three things are separate measurements and are never mixed up:
 - **How it holds:** `assessment_claims.py` finds a numeric coverage claim and puts it into words. `content_studio.py`,
   `generate_blog.py`, `announce_blog.py` and `gbp_backfill.py` run it before anything is rendered or published, so a stray
   number is reworded and never holds a post back. `site_guard.py` check 25 runs the same detection on every page and on
-  the generators' own inputs (facts, standards, backlog, queued announcements, `llms.txt`). Its `COVERAGE_LATER` list
-  names the pages that still carried a number on 2026-12-28. The list goes away with the scheduled content release that
-  corrects the last of them; never add a page to it to make a build pass.
+  the generators' own inputs (facts, standards, backlog, queued announcements, `llms.txt`). The last
+  pages that carried a number were corrected after the 2026-12-31 SEO measurement, so the check has no exceptions; never
+  add one to make a build pass. To roll a wording commit back, revert the commit that removed the list with it.
 
 ## Google rating and review count (2026-12-08)
 
