@@ -281,6 +281,14 @@
 /network-monitoring-service/                                            /network-support-los-angeles                      301
 /network-monitoring-service                                             /network-support-los-angeles                      301
 
+# -- 2026-12-31 photo refresh: photos that are no longer used. Pages goes on answering for a removed file for days;
+#    a rule here ends that at once and shows a current photo instead.
+/assets/gbp/monitoring-displays.jpg                   /assets/gbp/front-desk-support.jpg            301
+/assets/gbp/technology-planning.jpg                   /assets/gbp/office-exterior.jpg               301
+/assets/photos/tech_laptop_notes.jpg                  /assets/photos/team_brand_polo.jpg            301
+/assets/photos/web/whiteboard-planning-1100.webp      /assets/photos/web/techs-at-desks-921.webp    301
+/assets/photos/web/whiteboard-planning-720.webp       /assets/photos/web/techs-at-desks-720.webp    301
+
 # ===========================================================================
 # DYNAMIC RULES (splats / placeholders) -- keep them all BELOW every static rule.
 # Cloudflare Pages: 2,000 static + 100 dynamic rules, static first. With dynamic rules mixed in
