@@ -1,0 +1,166 @@
+{
+  "post": "Picture a Tuesday afternoon. Your bookkeeper gets a Teams message from an account using your accounting firm's name: new banking details, please update them before Friday's payment. Minutes later, a text that appears to come from you asks her to handle it quickly.\n\nNeither message touched email, so neither passed through the sender checks and filtering your inbox has built up over years. AI writing tools also make the old giveaways, odd wording and bad spelling, easy to avoid. We expect this pattern to become more common, including messages that pose as your own IT support.\n\nThe fix is a house rule anyone can follow. Payment changes, password resets and access requests get confirmed by calling a number you already have on file, never by replying in the same chat. A call that comes to you is not proof either. Write the rule down this week, and tell your team you will never mind being called to check.",
+  "headline": "Impersonation follows trust, not the inbox",
+  "cta_label": "Talk to our team",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/cybersecurity-services",
+  "image_file": "2026-12-31-s049-card.png",
+  "image_file_jpg": "2026-12-31-s049-card.jpg",
+  "theme": "ai_threats",
+  "idea_id": "S049",
+  "core_idea": "Email has spent years learning to doubt strangers, while Teams chats and text messages carry the same trust with fewer habits and settings behind them, so we expect impersonation to shift there, posing both as outside vendors and as the company's own IT support. The executive response is a written channel-authority rule. Fast channels may coordinate payments and access changes but never approve them, staff are told which requests their own IT will never make in chat, and verification happens outside the channel through an outbound call to a number already on file.",
+  "channels": {
+    "linkedin": "Your email has spent years learning to doubt strangers. The chat app and the phone in your hand have not.\n\nEmail picked up its skepticism in layers. SPF, DKIM and DMARC help confirm a message came from the domain it claims. Filtering inspects links and attachments.\n\nNone of that makes email safe; a compromised vendor mailbox passes every check. But faking email takes more work now, and attackers go where the work is lighter.\n\nTeams messages feel internal. A text feels personal. Both invite a quick reply, and their protections, such as limits on external chat and labels on outside senders, depend on settings someone has to choose.\n\nOur prediction: more impersonation will arrive through chat and SMS, written fluently by AI tools, in both directions. One is a \"vendor\" with new bank details. The other is an \"IT support\" account asking staff to approve a sign-in prompt or install a remote-access tool.\n\nThe executive response is a written rule about what each channel may authorize. Chat can coordinate a payment. It never approves one, changes bank details, resets credentials or grants access. Tell staff which requests your own IT will never make in chat.\n\nVerification happens outside the channel being verified: call back on a number already on file, never one in the message. An incoming call proves little now that voices can be cloned; the call you place is the check.\n\nOne question for your IT lead this quarter: which outside organizations can start a Teams chat with our staff? A good answer is a short list of named partners. \"Anyone\" is a decision nobody made on purpose.",
+    "facebook": "Picture a Tuesday afternoon. Your bookkeeper gets a Teams message from an account using your accounting firm's name: new banking details, please update them before Friday's payment. Minutes later, a text that appears to come from you asks her to handle it quickly.\n\nNeither message touched email, so neither passed through the sender checks and filtering your inbox has built up over years. AI writing tools also make the old giveaways, odd wording and bad spelling, easy to avoid. We expect this pattern to become more common, including messages that pose as your own IT support.\n\nThe fix is a house rule anyone can follow. Payment changes, password resets and access requests get confirmed by calling a number you already have on file, never by replying in the same chat. A call that comes to you is not proof either. Write the rule down this week, and tell your team you will never mind being called to check.",
+    "gbp": "For Los Angeles business owners: impersonation does not stay in the inbox. We expect more of it in Teams chats and text messages, posing as a vendor or as your own IT support. One house rule closes much of the gap: any request to change bank details, reset a password or grant access is confirmed by calling a number already on file, never by replying in the same chat. Then ask your IT provider which outside organizations can message your staff in Teams. A short list of named partners is a good answer. If nobody knows, talk to our team in Woodland Hills.",
+    "x": [
+      "Email spent years learning to doubt strangers. Teams and texts haven't. Our prediction: impersonation follows trust, posing as vendors and as your own IT. Chat may coordinate a payment, never approve one. Verify by calling a number already on file."
+    ],
+    "instagram_caption": "Email has spent years learning to doubt strangers. Teams chats and texts have not caught up, and we expect impersonation to follow the trust to where the checks are thinnest, posing as vendors and as your own IT support.\n\nThe response is a written rule. Decide what each channel is allowed to authorize: chat can coordinate a payment, never approve one. Confirm bank-detail changes, password resets and access requests by calling a number already on file, because an incoming call proves little when voices can be cloned.\n\nWorth sharing with whoever approves your payments.\n\n#SocialEngineering #MicrosoftTeams #BusinessEmailCompromise"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "quote",
+    "format": "single_image",
+    "ground": "navy",
+    "layout": "centered",
+    "register": "insight",
+    "channels": {
+      "linkedin": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "facebook": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "gbp": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "instagram": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      },
+      "x": {
+        "style": "quote",
+        "format": "single_image",
+        "ground": "navy",
+        "layout": "centered",
+        "register": "insight"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 97,
+      "timeliness": 95,
+      "originality": 93,
+      "hook_strength": 95,
+      "educational_value": 96,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 95,
+      "visual_sophistication": 94,
+      "platform_fit": 95,
+      "shareability": 95,
+      "saveability": 95,
+      "brand_authority": 95,
+      "trust": 97,
+      "strategic_value": 95
+    }
+  },
+  "claims_audit": [
+    "FACT(general knowledge): SPF, DKIM and DMARC authenticate the sending domain of email.",
+    "FACT(general knowledge): a compromised legitimate mailbox passes SPF, DKIM and DMARC checks.",
+    "ANALYSIS: email has built up more anti-impersonation controls and user habits than chat apps and SMS. No time span or number is stated.",
+    "FACT(general knowledge): Microsoft Teams offers external access controls, including allowing only named domains, and labels external participants. External chat access is a configurable setting.",
+    "ANALYSIS: chat and SMS protections depend on configuration choices and staff habits that are less mature than email's.",
+    "PREDICTION (labeled): more business impersonation will arrive through collaboration platforms and SMS, posing both as vendors and as internal IT support.",
+    "PREDICTION (labeled, within the same claim): AI writing tools make impersonation messages fluent enough that tone and spelling no longer reveal them.",
+    "FACT(general knowledge): impersonating IT support to get users to approve sign-in prompts or install remote-access tools is a known social-engineering pattern. It is described generically, with no incident cited.",
+    "FACT(general knowledge): AI voice cloning exists, so an incoming call is weak verification.",
+    "OPINION: fast channels may coordinate but never approve payments, bank-detail changes, credential resets or access grants. Staff should be told which requests their own IT will never make in chat.",
+    "OPINION: verification should happen outside the channel being verified, by an outbound call to a number already on file.",
+    "OPINION: a good answer on Teams external access is a short list of named partners.",
+    "FACT(F012): Pro Link Systems is based in Woodland Hills (GBP: 'our team in Woodland Hills').",
+    "The Facebook and Instagram scenario is explicitly hypothetical ('Picture'). It is not a client story or a reported incident.",
+    "The package contains no statistics, no time spans presented as facts, no incidents, no named clients and no vendor claims. The company is not named in the copy."
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft has a strong, timely idea, but its executive takeaway is a generic 'use callbacks' rule that any MSP could post. The revision adds a sharper frame: map what each channel is allowed to authorize ('chat can coordinate a payment, never approve one'). An executive can repeat that line and act on it."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The Facebook scenario (bookkeeper, fake accounting-firm Teams message, follow-up text) is the most vivid asset, yet Instagram never uses it. The carousel stays abstract. The revision adds a 'Reality' slide built on the same scenario so the story progresses."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Slide 4 puts meta-language ('Labeled as a prediction') into the body copy, which wastes the slide and reads like an internal note. The prediction now sits in the hook kicker and the caption, and every slide body stays short enough for the renderer's panels."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "'Email is finally getting hard to fake' overstates what SPF, DKIM and DMARC do. They authenticate the sending domain. They do nothing about lookalike domains or compromised legitimate mailboxes, which pass every check. The revision says email faking takes more work, not that email is safe, and states the compromised-mailbox limit plainly."
+    },
+    {
+      "role": "CIO",
+      "finding": "'Teams and texts didn't get checks' is inaccurate for Teams. Teams has external access controls and external-sender labels. The real gap is that these are settings someone must choose and habits staff have not built. The revision says so, and turns the IT question into a precise one: which outside organizations can start a Teams chat with our staff today."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The callback advice misses the key nuance in a voice-clone era: only an outbound call to a number already on file counts. An incoming call or a number supplied in the message proves little. The revision adds this on every channel where space allows."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The AI angle is correctly kept secondary and not hyped. However, the draft labels it as 'analysis' while phrasing it as a certainty ('will make it fluent'). The revision folds it into one clearly marked prediction. It also ties AI to voice cloning in the verification step, where it changes behavior."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "'Impersonation is about to move' manufactures urgency with an implied timeline nobody can support. The GBP line 'attempts that used to arrive by email' wrongly implies email impersonation has stopped. Both are rewritten as calm, labeled expectations."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "'Save this for your next leadership meeting' is generic engagement bait. #Cybersecurity is a dead hashtag. The caption now gives a specific share prompt (whoever approves your payments), and the hashtags become #SocialEngineering #MicrosoftTeams #BusinessEmailCompromise."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "The GBP close 'glad to talk it through' is not website CTA wording. The revision uses 'talk to our team in Woodland Hills', which matches the 'Talk to our team' label and URL. The company is still named zero times in the copy, within the at-most-once rule."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "There are three copy problems, all fixed in the revision. LinkedIn uses 'Our analysis, and we label it as a prediction', which is clunky. The Instagram caption says 'This is a labeled prediction, not a headline', which reads like a process note. The X post ends with a clipped 'Policy fix:' fragment. Consecutive-sentence openings were rechecked on every channel, and LinkedIn stays under 1,600 characters."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "Two phrasings still break the standards. 'Over the past decade' (LinkedIn) and 'a decade' (X) put an unsourced time span on email's history; 'years' says the same thing without a number. 'The response is a policy, not a product' and 'Email is not safe, just harder' sit too close to the banned 'not X, it's Y' construction. All four are rewritten."
+    },
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "On originality and the MSP test, the call-back rule is advice many firms already give. The draft also covered only one direction of the threat: someone posing as a vendor. The revision adds the second: an 'IT support' account in Teams asking staff to approve a sign-in prompt or install a remote-access tool. The channel-authority rule now extends to the company's own IT, and staff are told in advance which requests IT will never make in chat. That framing comes from a firm that runs a help desk and would not come from a generic security post."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The closing question to the IT lead gave the executive no way to judge the answer. The revision adds the criterion: a good answer is a short list of named partners, and 'anyone' is a decision nobody made on purpose. The same line now appears on LinkedIn, the Instagram slide and GBP. 'The response costs nothing' was an unsupported reassurance, so it is removed from the Instagram caption."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
