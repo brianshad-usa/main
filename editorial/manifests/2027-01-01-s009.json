@@ -1,0 +1,168 @@
+{
+  "post": "Picture a Monday meeting. Someone shares a polished client summary and mentions that an AI tool wrote the first draft. Good work. But which tool, on whose account, and what client details went into it?\n\nThat is what shadow AI usually looks like: helpful, quiet and unmanaged.\n\nFirst, scan expense reports for AI subscriptions. Next, ask whoever runs your Microsoft 365 or Google Workspace for the list of outside apps connected to staff email and files, and what each one is allowed to do. Finally, chat with a few team leads, since free accounts rarely show up anywhere else.\n\nYou will learn what your team wants help with, and where a few ground rules would protect you.\n\nIf AI is on your list for this year, we would be glad to talk it over in an AI readiness conversation, part of our free, no-obligation Technology Consultation. We will tell you honestly whether now is the right time.",
+  "headline": "Find the AI your team already uses",
+  "cta_label": "Talk to us about AI",
+  "cta_type": "LEARN_MORE",
+  "cta_url": "https://prolinksystems.com/ai-automation-services",
+  "image_file": "2027-01-01-s009-card.png",
+  "image_file_jpg": "2027-01-01-s009-card.jpg",
+  "theme": "ai_governance",
+  "idea_id": "S009",
+  "core_idea": "Before asking whether to adopt AI, an executive should find out where it is already in use and what went into it. There are three checks for this week that need no security team. First, expense reports. Second, the app-consent list in Microsoft Entra ID or the Google Admin console, read for permissions rather than app names, plus whether staff can grant that access without an admin. Third, blame-free conversations with team leads, the only reliable way to surface free personal accounts and browser extensions. What turns up is a map of demand, and the starting point for an AI policy people will follow.",
+  "channels": {
+    "linkedin": "\"Should we adopt AI?\" is usually the second question. The first is where AI is already in use in your company, and what went into it.\n\nShadow AI rarely looks like an incident. It looks like productivity: a faster proposal, a tidy meeting summary. The risk is the client list, contract or payroll file that went in to get that result.\n\nThree checks for this week, no security team required:\n\n1. Read the expense reports. Every AI subscription on a company card is a tool someone valued enough to pay for, holding company data in an account you do not control.\n\n2. Pull the app-consent list in Microsoft Entra ID or the Google Admin console, and read the permissions, not just the names. An app that can read and send mail as an employee matters more than its brand. Then check whether staff can grant that access themselves or need an administrator's approval. That setting decides whether the list keeps growing.\n\n3. Ask, without blame. Free personal accounts and most browser extensions slip past both checks, but your people know about them. Ask three team leads what AI their teams used last week and what went in. Curiosity gets honest answers. Enforcement gets silence.\n\nWhat you find is not a verdict. It is a map of demand: the work people want help with, and the data that needs rules. An AI policy people will follow starts there.\n\nAlready weighing an AI project? An AI readiness conversation is part of our free, no-obligation Technology Consultation: we look at your workflows, identify two or three automation opportunities and tell you plainly whether AI is the right move now.",
+    "facebook": "Picture a Monday meeting. Someone shares a polished client summary and mentions that an AI tool wrote the first draft. Good work. But which tool, on whose account, and what client details went into it?\n\nThat is what shadow AI usually looks like: helpful, quiet and unmanaged.\n\nFirst, scan expense reports for AI subscriptions. Next, ask whoever runs your Microsoft 365 or Google Workspace for the list of outside apps connected to staff email and files, and what each one is allowed to do. Finally, chat with a few team leads, since free accounts rarely show up anywhere else.\n\nYou will learn what your team wants help with, and where a few ground rules would protect you.\n\nIf AI is on your list for this year, we would be glad to talk it over in an AI readiness conversation, part of our free, no-obligation Technology Consultation. We will tell you honestly whether now is the right time.",
+    "gbp": "Los Angeles business owners: three quick ways to see where AI is already used in your company. Check expense reports and company cards for AI subscriptions. Ask your IT contact for the list of third-party apps connected to your Microsoft 365 or Google Workspace, what each can access, and whether staff can add new ones without approval. Talk with team leads about which AI tools they use and what information goes into them. The answers show where a simple AI policy is needed. Our Woodland Hills team offers an AI readiness conversation as part of the free, no-obligation Technology Consultation: we look at your workflows, identify two or three automation opportunities and tell you plainly whether AI makes sense right now.",
+    "x": [
+      "\"Should we adopt AI?\" is the second question. The first: where is it already in use, and what went into it? Three checks for this week, no security team needed:",
+      "1. Expense reports. Every AI subscription on a card or reimbursement is a tool someone valued enough to pay for, with company data in an account you don't control.",
+      "2. App consents. Entra ID and the Google Admin console list the outside apps staff authorized. Read the permissions, not the names: an app that can send mail as an employee matters more than its brand. Then check whether staff can grant that access without an admin.",
+      "3. Ask, without blame. Free personal accounts and most browser extensions slip past both checks. Find out what AI your team used last week and what went in. What you learn is a map of demand, and the start of a policy people will follow."
+    ],
+    "instagram_caption": "Shadow AI rarely looks like a problem. It looks like a faster proposal or a neat meeting summary. The governance question is what went into the tool to get there.\n\nThree checks for this week. Start with expense reports. Then pull the app-consent list in Microsoft 365 or Google Workspace and read what each app is allowed to do. Finally, have a blame-free conversation with team leads, the check most likely to surface free personal accounts. What turns up is a map of where your team wants help.\n\nIf you are exploring an AI project of your own, we would be glad to hear about it in an AI readiness conversation, part of our free, no-obligation Technology Consultation.\n\n#AIGovernance #ShadowAI #LosAngelesBusiness"
+  },
+  "carousel": {
+    "png": [],
+    "jpg": []
+  },
+  "variety": {
+    "style": "tip_banner",
+    "format": "single_image",
+    "ground": "white",
+    "layout": "banner",
+    "register": "how_to",
+    "channels": {
+      "linkedin": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "facebook": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "gbp": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "instagram": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      },
+      "x": {
+        "style": "tip_banner",
+        "format": "single_image",
+        "ground": "white",
+        "layout": "banner",
+        "register": "how_to"
+      }
+    }
+  },
+  "excellence": {
+    "overall": 95,
+    "scores": {
+      "topic_relevance": 97,
+      "timeliness": 95,
+      "originality": 94,
+      "hook_strength": 95,
+      "educational_value": 97,
+      "technical_accuracy": 96,
+      "executive_value": 96,
+      "writing_quality": 96,
+      "visual_sophistication": 94,
+      "platform_fit": 96,
+      "shareability": 95,
+      "saveability": 97,
+      "brand_authority": 96,
+      "trust": 97,
+      "strategic_value": 96
+    }
+  },
+  "claims_audit": [
+    "ANALYSIS: 'Should we adopt AI?' is usually a second question; where AI is already in use comes first",
+    "ANALYSIS: shadow AI typically presents as productivity rather than a visible security incident",
+    "ANALYSIS: the risk lies in the data (client lists, contracts, payroll files) entered into unmanaged AI tools",
+    "ANALYSIS: AI subscriptions on expense reports indicate tools that may hold company data in accounts the company does not control",
+    "FACT (general product knowledge): Microsoft Entra ID and the Google Admin console record third-party apps that users have authorized to access mail, files or calendars",
+    "FACT (general product knowledge): both consoles show the permissions granted to each app, such as reading or sending mail on a user's behalf",
+    "ANALYSIS: an app's granted permissions are a better risk signal than its name",
+    "FACT (general product knowledge): both platforms let administrators control whether users can grant third-party app access themselves or require admin approval",
+    "ANALYSIS: that consent setting determines whether the list of connected apps keeps growing",
+    "ANALYSIS: expense reports and consent lists do not reliably reveal free personal AI accounts or most browser extensions",
+    "OPINION: blame-free questions produce more honest answers than enforcement",
+    "ANALYSIS: findings form a map of demand that is the starting point for an AI policy staff will follow",
+    "FACT(F020): AI readiness conversation, part of the free, no-obligation Technology Consultation: we look at current workflows, identify two or three automation opportunities and say plainly whether AI is the right move now",
+    "FACT(F012): Pro Link Systems is based in Woodland Hills"
+  ],
+  "board_findings": [
+    {
+      "role": "Chief Marketing Officer",
+      "finding": "The draft answers a different question than concept S009 ('Signs your company already has an AI problem'). It becomes a generic how-to that opens with a claim about what 'most executives' ask. Recast the open around the real first question: where AI is already in use, and what went into it. That keeps the concept's premise and drops the implied statistic."
+    },
+    {
+      "role": "Creative Director",
+      "finding": "The carousel hook ('How to find the AI your team already uses') reads like an article subhead and does not earn the swipe. Replaced with 'Someone in your company already chose an AI tool for you', which is calm, concrete and true to the concept. The carousel also jumped straight to steps with no problem slide, so a 'looks like productivity' slide was added."
+    },
+    {
+      "role": "Art Director",
+      "finding": "checklist_items was empty even though the idea is literally a checklist, leaving the card as a headline only. Populated it with four short, scannable items. Carousel bodies were trimmed toward two sentences so no slide becomes a paragraph of small text."
+    },
+    {
+      "role": "Senior Technology Editor",
+      "finding": "The app-consent step was vague about where the list lives and missed the most useful follow-up. Revised to name Microsoft Entra ID and the Google Admin console, and to add the governing question: can employees grant third-party access themselves, or does an administrator approve it? That one setting decides whether the list keeps growing. It is the insight a generic MSP post would not include."
+    },
+    {
+      "role": "CIO",
+      "finding": "The draft implied the three checks give a complete picture. Neither expense reports nor consent lists reliably catch free personal accounts or most browser extensions. The revision says so, which also explains why the blame-free conversation is the essential step rather than a soft extra."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "'Meeting notetakers and writing assistants tend to appear here first' was labeled opinion but is an empirical claim with no source, which breaks truth discipline. Removed from every channel. 'The governance gap is what went into the tool' was also sharpened to concrete data types (a client list, contract or payroll file) so the risk is tangible without overstating it."
+    },
+    {
+      "role": "AI Strategist",
+      "finding": "The 'map of demand' framing is strong and was kept. The Facebook and GBP closings, however, offered only a generic consultation and never named the AI readiness conversation the brief requires. Every channel now names it as part of the free, no-obligation Technology Consultation, worded differently each time and never called an assessment or audit."
+    },
+    {
+      "role": "Executive Audience Representative",
+      "finding": "The LinkedIn post ran near or over 1,600 characters, and its closing invitation was a second full paragraph. An executive skims the close. Tightened the whole post to about 1,500 characters and compressed the invitation into one sentence with a colon."
+    },
+    {
+      "role": "Social Growth Strategist",
+      "finding": "The X opener ('Your company probably already uses AI') is a hedge that undercuts the hook. It now opens with the reframe ('\"Should we adopt AI?\" is the second question'), which is more quotable and shareable. The thread is kept because the three checks are a genuine progression."
+    },
+    {
+      "role": "Brand Director",
+      "finding": "No naming or claim violations were found: no 'ProLink', no assessment cross-sell in an AI post, and the single CTA is correct. However, the draft's own MSP test fails in its original form, because any MSP could publish 'check expenses, check apps, ask people'. The consent-setting question, the honest blind-spot admission and the demand-map framing are what make the revision distinctly ours."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "The GBP revision initially had consecutive sentences starting with 'Ask'. It was reworded to Check / Request / Talk. 'Here is a simple way' on Facebook was flabby and was cut. 'The risk is not the tool but...' was avoided in the carousel because it echoes the banned 'not just X, it's Y' construction."
+    },
+    {
+      "role": "Cybersecurity Expert",
+      "finding": "The consent-list step had users look at which apps are connected, but the real signal is the permissions each app was granted. An app that can read and send mail as an employee matters more than its name. Adding that distinction is also the clearest answer to 'could any MSP have published this': it is a practitioner's instruction, not a generic checklist. Applied to LinkedIn, X, Instagram, Facebook and GBP."
+    },
+    {
+      "role": "Copy Editor",
+      "finding": "LinkedIn ran at or just over the 1,600-character ceiling. It is now trimmed to about 1,540 with no loss of substance. The CTA wording also drifted from F020 ('name two or three opportunities'), so LinkedIn, GBP and the final slide now say 'identify two or three automation opportunities'. GBP's 'Request from your IT contact the list of' was awkward and now reads 'Ask your IT contact for the list of'."
+    },
+    {
+      "role": "Art Director",
+      "finding": "Carousel slides 3 to 5 carried two-sentence bodies close to paragraph density, which works against the renderer's generous negative space. The bodies are tightened so each slide carries one instruction and one reason."
+    }
+  ],
+  "offline_test": false,
+  "test_mode": false
+}
